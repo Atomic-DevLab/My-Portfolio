@@ -113,14 +113,28 @@ h1 {
   color: var(--color-muted);
 }
 
-.hero > a {
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.button {
   display: inline-block;
-  margin-top: 1rem;
   padding: 0.7rem 1rem;
   border: 1px solid var(--color-accent);
   border-radius: 0.25rem;
-  color: var(--color-accent);
   text-decoration: none;
+}
+
+.button--primary {
+  background: var(--color-accent);
+  color: var(--color-background);
+}
+
+.button--secondary {
+  color: var(--color-accent);
 }
 
 .page-intro {
