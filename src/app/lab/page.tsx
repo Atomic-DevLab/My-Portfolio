@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LabelSection } from "./_sections/LabelSection";
+import { PaletteSection } from "./_sections/PaletteSection";
+import { TypeSection } from "./_sections/TypeSection";
 
 export const metadata: Metadata = {
   title: "Lab",
@@ -12,11 +15,16 @@ export default function LabPage() {
   if (process.env.VERCEL_ENV === "production") notFound();
 
   return (
-    <>
-      <h1 className="text-3xl font-bold uppercase">Lab</h1>
-      <p className="mt-6 max-w-prose">
-        Tokens, type and frame components appear here from Phase 2.
+    <div className="mx-auto max-w-content">
+      <h1 className="type-title">Lab</h1>
+      <p className="mt-6 max-w-prose type-lead text-steel">
+        Every token and component, built and checked here before a page uses it.
       </p>
-    </>
+      <div className="mt-16 space-y-20">
+        <PaletteSection />
+        <TypeSection />
+        <LabelSection />
+      </div>
+    </div>
   );
 }

@@ -52,6 +52,7 @@ How the docs fit together:
 | D13 | Frame vectors | I design the frames in code. When you have a specific frame in mind, you send it as an SVG, and I turn it into a frame component (section 5.5). | Frames drawn in code scale to any content size and can animate. Your vectors cover the shapes that are faster to draw than to describe. |
 | D14 | Design skills | Installed 10 of Emil Kowalski's 21 skills (MIT) into `.claude/skills/` on 2026-11-30: emil-design-eng, animate, choreograph, animation-performance, review-animations, improve-animations, find-animation-opportunities, animation-vocabulary, break-ui, mobile-native. Motion is split into a control layer that follows these skills and a cinematic layer that follows the immersion-first rules (`CLAUDE.md`, Motion). | The skills set a high bar for how controls should feel. The others were left out for three reasons. Some are for other platforms (React Native, Expo, Swift). Some push libraries this project doesn't use (pick-ui-library, ask-sonner, gestures). The rest conflict with the look or the immersion goal (apple-design, remove-animations). |
 | D16 | Next.js 16.4 specifics | Scaffolded with Next.js 16.4.6, React 19.3 and Tailwind 4.3 (via the Turbopack plugin). `cacheComponents` and `partialPrefetching` are kept on. `ensureStatic = "navigation"` is set on the root layout. Unknown project slugs call `notFound()`, because `dynamicParams` breaks the build with Cache Components. The bundled docs in `node_modules/next/dist/docs/` outrank memory (`AGENTS.md`). | Both features become the default in the next major version, and this site is fully static. `ensureStatic` makes the build enforce "every page is static". Without it, an unknown slug streamed a 200 status with an empty shell, which is a soft 404. With it, the response is a real 404 marked `noindex`. **Known issue:** that 404's not-found UI renders in the browser rather than in the plain HTML; revisit in Phase 5. **Phase 7 impact:** Next.js keeps recently visited routes mounted but hidden (React `<Activity>`), so transitions must not rely on pages unmounting. |
+| D17 | Design system (Phase 2) | Tailwind's default colors, font sizes and font families are switched off, so only tokens exist. Nine type roles named by purpose (`type-display` … `type-micro`). Browser surfaces are themed: selection, caret, scrollbars, underlines. The display size keeps "MUHAMMAD" at about 92% of the line from 320 px up, and the large roles wrap long words instead of overflowing. Bracket labels stay, even though Impeccable bans eyebrows above headings, but they must carry real metadata (category, file ID, status), never repeat the heading. | Measured contrast on void: bone 17.09, steel 6.00, line-strong 3.84, signal 4.68, signal-bright 6.63, hazard 15.62. Signal red turned out higher than estimated, so it is safe for normal text too. Small red text still prefers `accent-bright`. Workflow note: on Windows the dev server's file watcher can miss CSS edits, so visual checks run on a production build (`next start`). |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
@@ -420,7 +421,7 @@ Each phase ends with a review point. I explain what was built, you test it local
 
 ### Phase 1: Scaffold and toolchain
 
-Status: built and checked locally on 2026-11-30. The Vercel preview is still to come: it waits for your approval to push `next`.
+Status: done on 2026-11-30. The Vercel preview for `next` builds successfully. Preview links require a Vercel login (Deployment Protection).
 
 - Scaffold the app:
   - Run `create-next-app@latest` with TypeScript, ESLint, Tailwind, the App Router, a `src/` directory and the `@/*` import alias.
@@ -438,6 +439,8 @@ Status: built and checked locally on 2026-11-30. The Vercel preview is still to 
 **You'll learn:** how a Next.js project is laid out, the App Router's file conventions, npm scripts, and the difference between preview and production deployments.
 
 ### Phase 2: Design tokens and the lab
+
+Status: done on 2026-11-30 (D17). Checked visually at 320, 360 and 1440 px.
 
 - Add `@theme` tokens for colors (including the lighter red tint for small text), the type scale, spacing, chamfer sizes and easing curves.
 - Load Archivo and Martian Mono through `next/font`, and set up base typography.

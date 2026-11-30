@@ -26,8 +26,8 @@ export default async function ProjectPage({
 
   return (
     <>
-      <h1 className="text-3xl font-bold uppercase">{project.title}</h1>
-      <p className="mt-6 max-w-prose">
+      <h1 className="type-title">{project.title}</h1>
+      <p className="mt-6 max-w-prose type-body">
         PLACEHOLDER: case study content arrives in Phase 5.
       </p>
     </>

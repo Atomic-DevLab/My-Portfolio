@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "About" };
 export default function AboutPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold uppercase">About</h1>
-      <p className="mt-6 max-w-prose">
+      <h1 className="type-title">About</h1>
+      <p className="mt-6 max-w-prose type-body">
         PLACEHOLDER: operator profile arrives in Phase 5.
       </p>
     </>

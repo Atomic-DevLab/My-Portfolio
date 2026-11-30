@@ -15,16 +15,14 @@ export default function ErrorPage({
 
   return (
     <>
-      <p aria-hidden="true" className="font-mono text-sm text-steel">
+      <p aria-hidden="true" className="type-micro text-steel">
         SYSTEM FAULT {"//"} RETRY
       </p>
-      <h1 className="mt-2 text-3xl font-bold uppercase">
-        Something went wrong
-      </h1>
+      <h1 className="mt-2 type-title">Something went wrong</h1>
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-6 border border-bone px-4 py-2 uppercase"
+        className="mt-6 border border-bone px-4 py-3 type-control"
       >
         Try again
       </button>

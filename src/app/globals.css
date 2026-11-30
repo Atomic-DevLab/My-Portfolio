@@ -1,26 +1,243 @@
 @import "tailwindcss";
 
 /*
-  Phase 1 placeholder tokens. Phase 2 replaces these with the full design
-  system: palette, type scale, spacing, chamfer sizes and easing curves.
+  Design tokens. The rules behind them: CLAUDE.md (Design) and docs/PLAN.md
+  section 2.2. Components use these tokens only, never raw values.
+
+  Tailwind's default colors, font sizes and font families are switched off
+  (`initial`), so a stray `text-red-500` or `text-sm` does not exist here.
+  `static` emits every token as a CSS variable, used or not, because frames
+  and motion read some of them through var() in TypeScript.
 */
-@theme {
+@theme static {
+  --color-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  /* Fonts: next/font defines --font-archivo and --font-martian on <html>. */
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
+
+  /* Palette: Tactical Ink. White lines on black, red used sparingly. */
   --color-void: #050505;
-  --color-bone: #e8e8e6;
-  --color-steel: #8a8a8a;
+  --color-panel: #0c0c0d;
+  --color-panel-raised: #141416;
+  --color-bone: #ecebe7;
+  --color-steel: #8b8b8e;
+  --color-ghost: #4a4a4d;
+  --color-line: #2e2e31;
+  --color-line-strong: #6b6b6f;
+  --color-signal: #e5322d;
+  --color-signal-bright: #ff5a52;
+  --color-hazard: #f2e600;
+
+  /*
+    Type scale: fluid between 320 px and 1440 px viewports. The display size
+    keeps an 8-letter extended word (MUHAMMAD measures 8.05em) at about 92%
+    of the space between the page gutters from 320 px up. Longer words
+    wrap instead of overflowing (overflow-wrap on the large roles).
+  */
+  --text-display: clamp(2rem, 11vw - 0.15rem, 7.5rem);
+  --text-display--line-height: 0.92;
+  --text-title: clamp(2.25rem, 1rem + 5vw, 5rem);
+  --text-title--line-height: 0.95;
+  --text-heading: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  --text-heading--line-height: 1.05;
+  --text-subheading: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --text-subheading--line-height: 1.2;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.55;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.65;
+  --text-control: 0.875rem;
+  --text-control--line-height: 1;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.4;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.4;
+
+  --tracking-display: -0.015em;
+  --tracking-heading: 0.02em;
+  --tracking-control: 0.08em;
+  --tracking-label: 0.1em;
+  --tracking-micro: 0.14em;
+
+  /* Layout */
+  --spacing-gutter: clamp(1rem, 0.25rem + 3.5vw, 3rem);
+  --container-content: 90rem;
+  --container-prose: 68ch;
+
+  /* Frame geometry: 45-degree chamfer cut sizes. */
+  --chamfer-xs: 4px;
+  --chamfer-sm: 8px;
+  --chamfer-md: 14px;
+  --chamfer-lg: 24px;
+  --chamfer-xl: 40px;
+
+  /*
+    Motion. Control layer (Emil Kowalski skills): fast ease-out.
+    Cinematic layer (CLAUDE.md Motion): heavier curves, longer scenes.
+  */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-heavy: cubic-bezier(0.76, 0, 0.24, 1);
+  --duration-control: 160ms;
+  --duration-panel: 320ms;
+  --duration-scene: 900ms;
 }
 
-html {
-  color-scheme: dark;
+/*
+  The accent is a variable so a project page can override it
+  (D2: one accent on screen at a time, signal red by default).
+*/
+:root {
+  --accent: var(--color-signal);
+  --accent-bright: var(--color-signal-bright);
 }
 
-body {
-  background-color: var(--color-void);
-  color: var(--color-bone);
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-bright: var(--accent-bright);
 }
 
-/* Visible keyboard focus everywhere until the frame system adds target lock. */
-:focus-visible {
-  outline: 2px solid var(--color-bone);
-  outline-offset: 3px;
+/*
+  Type roles, named by purpose. Use these instead of combining size,
+  weight and tracking by hand.
+*/
+@utility type-display {
+  font-family: var(--font-sans);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+@utility type-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-stretch: 125%;
+  font-weight: 750;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+@utility type-heading {
+  font-family: var(--font-sans);
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  font-stretch: 125%;
+  font-weight: 700;
+  letter-spacing: var(--tracking-heading);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+@utility type-subheading {
+  font-family: var(--font-sans);
+  font-size: var(--text-subheading);
+  line-height: var(--text-subheading--line-height);
+  font-stretch: 112.5%;
+  font-weight: 650;
+  letter-spacing: var(--tracking-heading);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+@utility type-lead {
+  font-family: var(--font-sans);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
+}
+
+@utility type-control {
+  font-family: var(--font-sans);
+  font-size: var(--text-control);
+  line-height: var(--text-control--line-height);
+  font-stretch: 112.5%;
+  font-weight: 600;
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
+}
+
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-micro {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 400;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+  Browser surfaces: the parts nobody draws still carry the design
+  (selection, caret, scrollbars, focus, underlines).
+*/
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-void);
+    scrollbar-color: var(--color-line-strong) var(--color-void);
+  }
+
+  body {
+    background-color: var(--color-void);
+    color: var(--color-bone);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    caret-color: var(--accent-bright);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-bone);
+    color: var(--color-void);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-bone);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    text-decoration-color: var(--color-line-strong);
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }

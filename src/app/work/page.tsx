@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Work" };
 export default function WorkPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold uppercase">Work</h1>
-      <ul className="mt-6 space-y-2">
+      <h1 className="type-title">Work</h1>
+      <ul className="mt-6 space-y-2 type-body">
         {projects.map((project) => (
           <li key={project.slug}>
             <Link href={`/work/${project.slug}`}>{project.title}</Link>
