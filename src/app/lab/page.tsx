@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ControlsSection } from "./_sections/ControlsSection";
+import { FramesSection } from "./_sections/FramesSection";
 import { LabelSection } from "./_sections/LabelSection";
+import { MediaSection } from "./_sections/MediaSection";
 import { PaletteSection } from "./_sections/PaletteSection";
 import { TypeSection } from "./_sections/TypeSection";
 
@@ -24,6 +27,9 @@ export default function LabPage() {
         <PaletteSection />
         <TypeSection />
         <LabelSection />
+        <FramesSection />
+        <ControlsSection />
+        <MediaSection />
       </div>
     </div>
   );
