@@ -1,0 +1,5 @@
+# Local design references, kept out of the repo (see docs/PLAN.md, decision D8)
+MoodBoard/
+
+# Impeccable downloads its detector binary here on first run; never commit binaries
+.claude/skills/impeccable/scripts/bin/

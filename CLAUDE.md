@@ -1,40 +1,165 @@
-# My Portfolio Project Instructions
+# Portfolio: Project Rules
+
+These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2026-11-30. When they conflict, follow this order: the owner's direct instruction, then this file, then `docs/PLAN.md`.
+
+- `docs/PLAN.md` holds the build plan, the decision log, the in-world glossary, the moodboard log and the reasoning behind these rules.
+- `README.md` is the public description of the repo.
+- The HTML, CSS and JS files at the root are the old vanilla site, preserved in the git tag `vanilla-v0`. Phase 1 removes them. Do not build on them or take design cues from them.
 
 ## Project
 
-This is a portfolio temporarily named "My Portfolio," focused on cyberpunk, futuristic, and gaming brand identities. The visual style is dark, cold, and minimal. Section labels use bracket notation such as `[ BRANDING // GAMING ]`. Do not use emojis. Follow designs in the `/design` folder. Use placeholder text and images until real content is provided.
+- This is the professional portfolio of **Muhammad Abdullah**. It contains six brand identity projects (cyberpunk, futuristic and gaming) and **Nexus**, a multithreaded HTTP server written in C++.
+- Purpose: get the owner hired. Audience: recruiters, studios and clients.
+- Experience: visitors open a dossier through a futuristic, game-like interface with a boot sequence, a HUD, an archive of files and cinematic scene transitions.
+- Goals:
+  - The main goal is the look. The site must look like the owner's Subject 25 and Tactical Ink work: white hairline frames on black, dossier layouts, dense micro-data, and red used sparingly as a glowing signal. When look and game mechanics conflict, the look wins.
+  - Immersion is the goal of the motion layer.
+  - Clarity is the goal of the content.
+- Visual source of truth: the owner's own Talos work in `MoodBoard/` (`1-05.png`, `123231-01.png`, `Redbubble Cover-01.png`). The other images there are supporting references.
+- At the start of design work, check `MoodBoard/` for new images and log them in `docs/PLAN.md`.
 
-Pages:
-- Home
-- Work, with a project grid
-- A project case study
-- About
-- Contact
+## Identity and content
 
-The portfolio contains six brand design projects and Nexus, a multithreaded HTTP server built in C++.
+- The brand is the owner's name. The experience is "the Dossier". Name strings live only in `src/content/site.ts`.
+- There are two voices, and they never mix:
+  - The **system voice** is in-world HUD micro-copy. It is decoration and is hidden from screen readers.
+  - The **operator voice** is clear first-person English and carries all real content.
+- Real information never appears only in the system voice.
+- Use the in-world vocabulary from the glossary in `docs/PLAN.md` (Archive, File, Operator, Comms).
+- URLs, page titles and headings stay in plain English: `/work`, `/about`, `/contact`.
+- Section labels use bracket notation such as `[ BRANDING // GAMING ]`. Screen readers skip the brackets and slashes as decoration.
+- No emojis anywhere in the site.
+- Use placeholder text and images until the owner supplies real content. Mark every placeholder with `PLACEHOLDER` in the content files so none ships by accident.
 
-## Technology and accessibility
+## Stack
 
-- Use plain HTML, CSS, and JavaScript only. Do not use libraries, frameworks, or build tools.
-- Use JavaScript ES modules with `import` and `export`.
-- Explain how to run the site with a simple local server.
-- Make the site mobile-friendly and accessible. Use semantic HTML, real buttons, useful image alt text, and visible keyboard focus.
-- Animate only `transform` and `opacity`. Respect `prefers-reduced-motion`.
-- Keep implementation as simple as possible and do not add unrequested features.
+- Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, Motion (`motion/react`), Vercel, Node.js LTS.
+- Approved for later phases:
+  - Vitest (Phase 3)
+  - Zod and Resend (Phase 8)
+  - three, @react-three/fiber and @react-three/drei (Phase 10)
+- Any other dependency needs a clear reason. Record the reason in the decision log and tell the owner.
+- Not used: GSAP, smooth-scroll libraries, UI kits, global state libraries, CSS-in-JS.
 
-## Learning workflow
+## Architecture
 
-- The user is a BSCS student aiming to become an AI-assisted design engineer, with a future interest in 3D web work. The goal is to build real software efficiently and understand enough to direct, review, debug, modify, and maintain it.
-- Generate boilerplate, repetitive code, and complete self-contained features when that is the most useful approach. Do not force manual typing or divide work into artificially tiny steps.
-- Keep changes cohesive and reviewable. Avoid dumping large amounts of unexplained code; explain meaningful chunks rather than narrating every line.
-- For each meaningful implementation, explain what is being built, what it does, the important concepts, how it fits the rest of the project, and key technical decisions.
-- Encourage inspection and experimentation. Ask for predictions or offer small modification challenges when useful, but do not turn every task into a quiz or require a hand-written TODO function.
-- When debugging, identify the cause, explain the fix and why it works, and point out how to recognize similar issues.
-- Do not silently remove existing behavior or overwrite working code. Explain meaningful impacts and challenge questionable decisions honestly.
-- Adjust explanation depth as the user demonstrates understanding. Prioritize practical learning, engineering judgment, and sustainable progress over speed alone or excessive theory.
+- Follow the folder structure in `docs/PLAN.md` section 4.1.
+- Components are Server Components by default. Use `"use client"` only for components that animate, handle events or use browser APIs.
+- Keep Client Components small and low in the tree. Pass server-rendered children into them.
+- Content is typed data in `src/content/`. Pages never hard-code project content.
+- Project images sit next to their content and are imported statically.
+- Every page is statically generated. The contact Server Action is the only server code that runs at request time.
+- Design tokens live in `@theme` in `src/app/globals.css`. Components use tokens, never raw hex values, raw durations or magic numbers.
+- Frames come from `src/components/frames/`. Pages never build one-off chamfers or clip-paths. Extend the frame system instead.
+- Design frames yourself in code. When the owner supplies SVG frame vectors, convert them into components with the process in `docs/PLAN.md` section 5.5.
+- Build and check new visual components on `/lab` before pages use them.
 
-## Project learning path
+## Design
 
-Build the first portfolio with vanilla HTML, CSS, and JavaScript. Progress from semantic page structure and styling to responsive layouts, project data and rendering, URL-driven case studies, interactions, and a validated contact form. Add advanced transitions or other polish only when the fundamentals are working and the feature is valuable.
+- Colors:
+  - Near-black base, bone-white text, steel-grey hairlines.
+  - Only one accent color on screen at a time. Signal red is the default, and a project can set its own accent.
+  - Hazard yellow is only for warnings and system alerts.
+- Shapes: 45-degree chamfers, never rounded corners. Hairlines, corner brackets, notches, `//` stripes and crosshairs.
+- Type: Archivo for display (extended width) and body text. Martian Mono for micro labels, HUD data and decoding text.
+- Design at 360 px first. Every layout and frame must work from 360 px to wide desktop with no horizontal scroll.
 
-Work feature by feature. Make practical progress without requiring approval after every small edit; pause for review when a meaningful milestone or decision calls for it. Do not introduce frameworks prematurely. Later, help the user move toward TypeScript, React, Next.js, and Three.js when relevant, without treating mastery of every vanilla detail as a prerequisite.
+## Motion
+
+Motion has two layers, and each follows its own rules:
+
+- **The control layer:** buttons, hovers, focus, menus, filters, tabs and form feedback.
+  - It follows the Emil Kowalski design skills in `.claude/skills/`: ease-out, 150–250 ms, and at most 500 ms for dialogs and menus.
+  - Actions repeated many times or started from the keyboard get no animation or near-instant animation.
+  - Controls must feel immediate.
+- **The cinematic layer:** the boot sequence, scene transitions, frame draw-ins, entrances and ambient HUD. It follows the immersion-first rules below.
+- Where a skill conflicts with these rules, these rules win. For example, skills may say "remove the animation" or "keep everything under 300 ms".
+
+## Design skills
+
+- `.claude/skills/` holds Emil Kowalski's skills and Impeccable. They are advisory. When they conflict, this file wins.
+- These choices are intentional, so findings against them are expected and must not be "fixed":
+  - glow on focal elements
+  - Martian Mono for HUD micro-data
+  - chamfered frames
+  - in-world micro-copy
+- Impeccable's automatic detector hook stays off. Run its detector manually only when asked.
+
+1. **Immersion first.** A sequence lasts as long as the moment needs. The only hard cap is the boot sequence:
+   - It lasts under 2 s.
+   - Any key, click or tap skips it.
+   - It shows once per session.
+2. **No dead time.** Anything longer than about 1 s must:
+   - fast-forward on any input
+   - switch to the new destination if the visitor picks one mid-transition
+   - overlap with loading, using prefetch so it never waits on the network
+   - show useful information, such as the destination, file ID or status
+3. **Full the first time, shorter after.** A sequence plays in full the first time in a session and in a shorter form when it repeats.
+4. **Properties.**
+   - Anything that moves or loops animates only `transform` and `opacity`.
+   - Signature effects may also animate paint-only properties: `clip-path`, SVG stroke and path, color, decoding text, and filters on small elements.
+   - Never animate layout properties (`width`, `height`, `top`, `left`, `margin`, `padding`, `font-size`). Use transforms or Motion layout animations instead.
+5. **Performance.**
+   - Motion stays smooth on a mid-range laptop and phone.
+   - Profile every signature effect in the DevTools Performance panel before calling it done.
+   - Pause loops when they are off-screen or the tab is hidden.
+   - Use `LazyMotion` with `m` components.
+6. **Tokens.** All durations and easing curves come from `src/lib/motion.ts`.
+7. **Reduced motion.** Respect `prefers-reduced-motion` and the site's FX toggle. In reduced mode:
+   - There is no movement, parallax, scroll-linked motion or camera motion.
+   - Transitions become short crossfades.
+   - Decoding text shows its final text immediately.
+   - Content and functionality stay the same.
+8. **Flash safety.** Nothing flashes more than three times per second. Glitch flicker stays small. No full-screen flashes of saturated red.
+9. **Content first.** The server HTML already contains the final content above the fold. Motion enhances content that is already there and never holds its only copy.
+
+## Accessibility
+
+- Use semantic landmarks, one `h1` per page, logical heading order and a skip link.
+- Use links for navigation and buttons for actions.
+- Everything works with the keyboard. Every interactive element has a visible focus state: target-lock brackets or a clear outline.
+- Contrast:
+  - Text needs at least 4.5:1. Large text and UI shapes need at least 3:1.
+  - Use signal red for large text and shapes. Small red text uses the lighter tint token.
+- Mark decorative SVG, HUD readouts and system-voice text `aria-hidden`. Animated text exposes its final text to screen readers.
+- Dialogs move focus inside, close on Esc and make the background inert.
+- Meaningful images get useful `alt` text. Decorative images get `alt=""`.
+
+## Performance
+
+- Targets, measured on the mobile profile of the preview deployment:
+  - LCP under 2.5 s
+  - CLS under 0.1
+  - INP under 200 ms
+- Load fonts through `next/font`.
+- Load images through `next/image` with `sizes`.
+- Load 3D through a dynamic import, with a poster image as the fallback.
+
+## Workflow
+
+- Work phase by phase from `docs/PLAN.md` section 8. Each phase ends with a review point.
+- Before every review point, run `lint`, `typecheck`, `test` and `build`, and report failures honestly.
+- Never commit or push without the owner's explicit approval.
+- Make architecture and implementation decisions yourself and explain them. Record them in the decision log in `docs/PLAN.md`, and mark finished phases there.
+- Ask the owner about identity, personal content and taste.
+
+## Working with the owner
+
+- The owner is a BSCS student becoming an AI-assisted design engineer, with a future interest in 3D web work. The goal is to understand enough to direct, review, debug and maintain the code.
+- Generate complete, cohesive features. Don't force manual typing or split work into artificially tiny steps, and don't hand over large amounts of unexplained code.
+- For each meaningful piece, explain:
+  - what it does
+  - the key concepts
+  - how it fits the project
+  - why the decisions were made
+- Explain each new concept the first time it appears, such as Server versus Client Components or discriminated unions. Adjust the depth as the owner shows understanding.
+- Encourage inspection and experiments. A prediction question or a small modification challenge is welcome when it helps, but not on every task.
+- When debugging, name the cause, explain the fix, and say how to recognize the issue next time.
+- Never silently remove behavior or overwrite working code. Challenge questionable ideas honestly, including the owner's.
+
+## Running locally
+
+From Phase 1 on:
+
+- Run `npm install`, then `npm run dev`, then open http://localhost:3000.
+- Checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
