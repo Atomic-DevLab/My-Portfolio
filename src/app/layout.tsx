@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { HudChrome } from "@/components/hud/HudChrome";
+import { SiteFooter } from "@/components/hud/SiteFooter";
+import { SiteHeader } from "@/components/hud/SiteHeader";
 import { site } from "@/content/site";
 import { archivo, martianMono } from "@/lib/fonts";
 import "./globals.css";
@@ -18,40 +20,36 @@ export const metadata: Metadata = {
   description: site.description,
 };
 
-// Phase 2 shell: just enough structure to move between routes.
-// Phase 4 replaces the header with the HUD chrome and pause menu.
+/*
+  The shell: skip link, sticky header, main, footer, then the decorative HUD
+  layer last in the DOM so it never sits in the reading or tab order.
+  `scroll-pt-header` keeps in-page links and focused elements out from
+  under the sticky header. <main> takes focus from the skip link
+  (tabIndex -1); it is a container, so it shows no focus ring.
+*/
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${martianMono.variable}`}>
-      <body className="min-h-dvh">
+    <html
+      lang="en"
+      className={`${archivo.variable} ${martianMono.variable} scroll-pt-header`}
+    >
+      <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
-          className="sr-only type-control focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-bone focus:px-4 focus:py-3 focus:text-void"
+          className="sr-only type-control focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-bone focus:px-4 focus:py-3 focus:text-void"
         >
           Skip to content
         </a>
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-gutter py-4">
-          <Link href="/" className="type-label text-bone no-underline">
-            {site.shortName}
-          </Link>
-          <nav aria-label="Main">
-            <ul className="flex gap-6">
-              {site.nav.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="type-control text-steel no-underline hover:text-bone"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </header>
-        <main id="main" className="px-gutter py-12">
+        <SiteHeader />
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-content flex-1 px-gutter py-12 focus-visible:outline-none"
+        >
           {children}
         </main>
+        <SiteFooter />
+        <HudChrome />
       </body>
     </html>
   );

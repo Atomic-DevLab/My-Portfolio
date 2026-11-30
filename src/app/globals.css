@@ -65,6 +65,7 @@
 
   /* Layout */
   --spacing-gutter: clamp(1rem, 0.25rem + 3.5vw, 3rem);
+  --spacing-header: 4rem;
   --container-content: 90rem;
   --container-prose: 68ch;
 
@@ -200,6 +201,26 @@
 }
 
 /*
+  HUD textures: static, decorative overlays. Film grain is fractal noise
+  rendered once into a small tile. Scanlines darken one pixel row in three,
+  which only shows over bright surfaces, like a CRT. Both are hidden for
+  people who ask for more contrast and in forced-colors mode (HudChrome).
+*/
+@utility hud-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.07;
+}
+
+@utility hud-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    color-mix(in srgb, var(--color-void) 14%, transparent) 2px 3px
+  );
+}
+
+/*
   Browser surfaces: the parts nobody draws still carry the design
   (selection, caret, scrollbars, focus, underlines).
 */
@@ -239,5 +260,10 @@
 
   a:hover {
     text-decoration-color: currentColor;
+  }
+
+  /* The page behind an open modal (the pause menu) does not scroll. */
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 }
