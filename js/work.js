@@ -8,6 +8,7 @@ let activeCategory = "all";
 function createProjectCard(project) {
   const card = document.createElement("article");
   card.className = "project-card";
+  card.setAttribute("data-reveal", "");
 
   const visual = document.createElement("div");
   visual.className = "project-card__visual";

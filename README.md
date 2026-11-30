@@ -54,7 +54,8 @@ Build the first version in vanilla technologies. Later, introduce TypeScript, Re
 - Level 3 is complete. Each project card opens `project.html?id=<project-id>`, and `js/project.js` finds the matching record using `URLSearchParams`, renders the case study, and shows a clear not-found state for missing or unknown IDs. The owner has verified the expected behavior.
 - Roadmap Step 1 is complete: the site is deployed on Vercel and available on a public link.
 - Roadmap Step 2 is complete: `js/projects.js` includes richer per-project fields (`role`, `year`, `tools`, `problem`, `process`, `result`, `images`) for all projects, and `js/project.js` renders those details (with fallbacks) instead of the same generic case-study text. The portfolio currently features one project: MultiThreaded-HTTP-Server.
-- Roadmap Step 3 is in progress: real copy has been added to the Home hero (`index.html`), About page (`about.html`), Work intro (`work.html`), and the MultiThreaded-HTTP-Server case-study data (including its image in the card/case-study visual). The Contact page still uses placeholder contact details and does not yet have a form (Step 5).
+- Roadmap Step 3 is complete for the current scope: real copy has been added to the Home hero (`index.html`), About page (`about.html`), Work intro (`work.html`), and the MultiThreaded-HTTP-Server case-study data (including its image in the card/case-study visual). The Contact page still uses placeholder contact details and does not yet have a form (Step 5).
+- Roadmap Step 4 is implemented and ready for browser review: one restrained hero glitch, hover/focus feedback, and IntersectionObserver scroll reveals are present. Only `transform` and `opacity` are animated, and all effects reduce to static content with `prefers-reduced-motion: reduce`.
 - The project grid and case-study pages are generated from data rather than duplicated in HTML. Interactions (Step 4) and contact form submission (Step 5) are later steps.
 - The Work page was initially opened from disk and its modules were blocked by the browser. The owner installed VS Code Live Server and confirmed the page works when served over HTTP. JavaScript ES modules must be tested through a local server, not `file://`.
 - The skip link is intentionally visually moved above the viewport until it receives keyboard focus. After reloading, press `Tab` before clicking elsewhere to reveal it. Clicking empty space moves focus away, so the link stays hidden; this is expected behavior.
@@ -68,6 +69,7 @@ Build the first version in vanilla technologies. Later, introduce TypeScript, Re
 - `work.html` — Work page with project filters, live count, and a dynamic grid mount point.
 - `js/projects.js` — project records and per-project case-study fields (`role`, `year`, `tools`, `problem`, `process`, `result`, `images`).
 - `js/work.js` — project card rendering, filter state, and case-study links.
+- `js/motion.js` — scroll reveals and reduced-motion-aware motion setup.
 - `project.html` — case-study page shell with a dynamic content mount.
 - `js/project.js` — URL parameter lookup, dynamic case-study rendering, and not-found state.
 - `about.html`, `contact.html` — supporting static pages (placeholder content; contact is a mailto link, not yet a form).

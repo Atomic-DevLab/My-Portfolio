@@ -34,6 +34,14 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+a,
+button,
+.project-card,
+.project-card__visual img,
+.case-study__visual img {
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
 .skip-link {
   position: absolute;
   top: 0;
@@ -84,6 +92,11 @@ nav a[aria-current="page"] {
   color: var(--color-text);
 }
 
+nav a:hover,
+nav a:focus-visible {
+  transform: translateY(-1px);
+}
+
 main {
   width: min(var(--page-width), calc(100% - 2 * var(--space-page)));
   margin-inline: auto;
@@ -92,6 +105,44 @@ main {
 .hero {
   max-width: 48rem;
   padding-block: clamp(5rem, 16vh, 10rem);
+}
+
+.hero h1[data-glitch] {
+  position: relative;
+  width: fit-content;
+}
+
+.hero h1[data-glitch]::before,
+.hero h1[data-glitch]::after {
+  content: attr(data-glitch);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hero h1[data-glitch]::before {
+  color: var(--color-accent);
+  transform: translateX(-2px);
+  animation: hero-glitch-before 5s steps(1, end) infinite;
+}
+
+.hero h1[data-glitch]::after {
+  color: var(--color-muted);
+  transform: translateX(2px);
+  animation: hero-glitch-after 5s steps(1, end) infinite;
+}
+
+@keyframes hero-glitch-before {
+  0%, 92%, 94%, 96%, 100% { opacity: 0; transform: translateX(0); }
+  93% { opacity: 0.7; transform: translateX(-3px); }
+  95% { opacity: 0.4; transform: translateX(3px); }
+}
+
+@keyframes hero-glitch-after {
+  0%, 91%, 95%, 97%, 100% { opacity: 0; transform: translateX(0); }
+  92% { opacity: 0.5; transform: translateX(4px); }
+  96% { opacity: 0.35; transform: translateX(-3px); }
 }
 
 .label {
@@ -137,6 +188,12 @@ h1 {
   color: var(--color-accent);
 }
 
+.button:hover,
+.button:focus-visible {
+  transform: translateY(-3px);
+  opacity: 0.88;
+}
+
 .page-intro {
   max-width: 52rem;
   padding-block: clamp(4rem, 12vh, 7rem) 3rem;
@@ -180,6 +237,11 @@ h1 {
 .filter-button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+.filter-button:hover,
+.filter-button:focus-visible {
+  transform: translateY(-2px);
 }
 
 .project-count {
@@ -243,6 +305,16 @@ h1 {
 
 .project-card:hover {
   border-color: var(--color-accent);
+}
+
+.project-card:hover,
+.project-card:focus-within {
+  transform: translateY(-4px);
+}
+
+.project-card:hover .project-card__visual img,
+.project-card:focus-within .project-card__visual img {
+  transform: scale(1.02);
 }
 
 .project-card:focus-within {
@@ -348,6 +420,14 @@ h1 {
   color: var(--color-accent);
 }
 
+.back-link a:hover,
+.back-link a:focus-visible,
+.contact-email:hover,
+.contact-email:focus-visible {
+  opacity: 0.75;
+  transform: translateX(3px);
+}
+
 .about-content {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -382,6 +462,53 @@ h1 {
 .site-footer p {
   max-width: var(--page-width);
   margin: 0 auto;
+}
+
+.motion-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(1.25rem);
+}
+
+.motion-ready [data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform 600ms ease, opacity 600ms ease;
+}
+
+.motion-ready [data-reveal][data-reveal-delay="1"].is-visible {
+  transition-delay: 80ms;
+}
+
+.motion-ready [data-reveal][data-reveal-delay="2"].is-visible {
+  transition-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .hero h1[data-glitch]::before,
+  .hero h1[data-glitch]::after {
+    display: none;
+  }
+
+  .motion-ready [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+
+  a,
+  button,
+  .project-card,
+  .project-card__visual img,
+  .case-study__visual img {
+    transition: none;
+  }
 }
 
 @media (max-width: 38rem) {

@@ -28,6 +28,7 @@ function renderProject(projectToRender) {
 
   const intro = document.createElement("header");
   intro.className = "page-intro";
+  intro.setAttribute("data-reveal", "");
 
   const label = document.createElement("p");
   label.className = "label";
@@ -42,6 +43,7 @@ function renderProject(projectToRender) {
 
   const caseStudy = document.createElement("section");
   caseStudy.className = "case-study";
+  caseStudy.setAttribute("data-reveal", "");
   caseStudy.setAttribute("aria-label", `${projectToRender.title} project details`);
 
   const visual = document.createElement("div");
