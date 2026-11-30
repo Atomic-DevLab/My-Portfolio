@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/*
+  Phase 1 placeholder tokens. Phase 2 replaces these with the full design
+  system: palette, type scale, spacing, chamfer sizes and easing curves.
+*/
+@theme {
+  --color-void: #050505;
+  --color-bone: #e8e8e6;
+  --color-steel: #8a8a8a;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-bone);
+}
+
+/* Visible keyboard focus everywhere until the frame system adds target lock. */
+:focus-visible {
+  outline: 2px solid var(--color-bone);
+  outline-offset: 3px;
+}

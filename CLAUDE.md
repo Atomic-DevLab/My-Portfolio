@@ -43,6 +43,11 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 ## Architecture
 
+- This is Next.js 16.4, which is newer than training data. Before using a Next.js API, read its guide in `node_modules/next/dist/docs/` (see `AGENTS.md`).
+- Cache Components is on, and the root layout sets `ensureStatic = "navigation"`, so the build fails if any route would render per request.
+  - Don't use `dynamicParams`.
+  - Unknown slugs call `notFound()`.
+  - `generateStaticParams` returns at least one entry.
 - Follow the folder structure in `docs/PLAN.md` section 4.1.
 - Components are Server Components by default. Use `"use client"` only for components that animate, handle events or use browser APIs.
 - Keep Client Components small and low in the tree. Pass server-rendered children into them.
@@ -139,7 +144,9 @@ Motion has two layers, and each follows its own rules:
 
 - Work phase by phase from `docs/PLAN.md` section 8. Each phase ends with a review point.
 - Before every review point, run `lint`, `typecheck`, `test` and `build`, and report failures honestly.
-- Never commit or push without the owner's explicit approval.
+- The owner granted standing permission to commit and push (2026-11-30). Commit after each finished phase or cohesive chunk and push it.
+- Never force-push, rewrite published history, or delete branches or tags without asking.
+- Chain several phases in one session when the checks stay green and quality holds.
 - Make architecture and implementation decisions yourself and explain them. Record them in the decision log in `docs/PLAN.md`, and mark finished phases there.
 - Ask the owner about identity, personal content and taste.
 

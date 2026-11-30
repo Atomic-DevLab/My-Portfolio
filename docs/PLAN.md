@@ -51,6 +51,7 @@ How the docs fit together:
 | D12 | Visual priority | The Subject 25 and Tactical Ink style is the primary goal. The game structure serves it. The yellow references (cyberpunk.net and the phone frame) are secondary, so yellow stays rare. | Owner direction, 2026-11-30. |
 | D13 | Frame vectors | I design the frames in code. When you have a specific frame in mind, you send it as an SVG, and I turn it into a frame component (section 5.5). | Frames drawn in code scale to any content size and can animate. Your vectors cover the shapes that are faster to draw than to describe. |
 | D14 | Design skills | Installed 10 of Emil Kowalski's 21 skills (MIT) into `.claude/skills/` on 2026-11-30: emil-design-eng, animate, choreograph, animation-performance, review-animations, improve-animations, find-animation-opportunities, animation-vocabulary, break-ui, mobile-native. Motion is split into a control layer that follows these skills and a cinematic layer that follows the immersion-first rules (`CLAUDE.md`, Motion). | The skills set a high bar for how controls should feel. The others were left out for three reasons. Some are for other platforms (React Native, Expo, Swift). Some push libraries this project doesn't use (pick-ui-library, ask-sonner, gestures). The rest conflict with the look or the immersion goal (apple-design, remove-animations). |
+| D16 | Next.js 16.4 specifics | Scaffolded with Next.js 16.4.6, React 19.3 and Tailwind 4.3 (via the Turbopack plugin). `cacheComponents` and `partialPrefetching` are kept on. `ensureStatic = "navigation"` is set on the root layout. Unknown project slugs call `notFound()`, because `dynamicParams` breaks the build with Cache Components. The bundled docs in `node_modules/next/dist/docs/` outrank memory (`AGENTS.md`). | Both features become the default in the next major version, and this site is fully static. `ensureStatic` makes the build enforce "every page is static". Without it, an unknown slug streamed a 200 status with an empty shell, which is a soft 404. With it, the response is a real 404 marked `noindex`. **Known issue:** that 404's not-found UI renders in the browser rather than in the plain HTML; revisit in Phase 5. **Phase 7 impact:** Next.js keeps recently visited routes mounted but hidden (React `<Activity>`), so transitions must not rely on pages unmounting. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
@@ -409,7 +410,7 @@ Each phase ends with a review point. I explain what was built, you test it local
 - [x] `CLAUDE.md` rewritten with the new rules. `README.md` rewritten as the public description of the repo.
 - [x] Old roadmap archived. `MoodBoard/` git-ignored.
 - [x] Node.js installed (v26.13.1).
-- [ ] You review and commit the Phase 0 changes on `next`.
+- [x] Phase 0 changes committed on `next` (28a4890, f18986d, 26837f9).
 - Optional: start `MoodBoard/NOTES.md`.
 
 **Done when:**
@@ -418,6 +419,8 @@ Each phase ends with a review point. I explain what was built, you test it local
 - The Phase 0 changes are committed on `next`.
 
 ### Phase 1: Scaffold and toolchain
+
+Status: built and checked locally on 2026-11-30. The Vercel preview is still to come: it waits for your approval to push `next`.
 
 - Scaffold the app:
   - Run `create-next-app@latest` with TypeScript, ESLint, Tailwind, the App Router, a `src/` directory and the `@/*` import alias.
