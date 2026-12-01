@@ -1,6 +1,6 @@
 # Portfolio v2: Structural Plan
 
-Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 4 are done; Phase 5 (content and pages) is next. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
+Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 4 are done. Phase 4.5 (rebalance, D20) is next, then Phase 5 (content and pages). This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
 
 How the docs fit together:
 - `CLAUDE.md` holds the rules. It is short and loaded in every session.
@@ -9,14 +9,14 @@ How the docs fit together:
 
 ## 0. At a glance
 
-- **Main goal: the look.** The site must look like your Subject 25 and Tactical Ink work. That means white hairline frames on black, dossier layouts, wide tech type, dense micro-data, and red used sparingly as a glowing signal. The game structure is how the visitor moves through that world. Whenever look and mechanics conflict, the look wins.
-- **What it is.** Muhammad Abdullah's professional portfolio. Visitors open a *dossier* through a futuristic, game-like interface, which includes:
-  - a boot sequence
-  - a persistent HUD
+- **Main goal: the look.** The site must look like your Subject 25 and Tactical Ink work: cyberpunk in subject, minimal in execution (D20). That means crisp white hairlines on black, big extended type, lots of empty space, a few meaningful labels, and red used rarely as a signal. Whenever look and mechanics conflict, the look wins.
+- **What it is.** Muhammad Abdullah's professional portfolio: a *dossier* with the feel of a game. The feel comes from motion and pacing, never from game interface chrome:
+  - a short intro
   - an archive of project files
   - cinematic scene transitions
+  - frames that draw themselves in
 
-  Its signature is a system of custom HUD frames.
+  Its signature is a small system of custom frames, used sparingly.
 - **Who it's for.** Recruiters, studios and clients. Immersion is the main goal of the visual layer, and clarity is the main goal of the content.
 - **Stack.** Next.js (App Router) with React and TypeScript, Tailwind CSS v4 and Motion, deployed on Vercel. React Three Fiber comes later.
 - **Strategy.** The rebuild happens on the `next` branch. The tag `vanilla-v0` preserves the vanilla site, and production stays on `main` until the new site is better in every respect. That switch is tagged `v1.0`.
@@ -55,6 +55,7 @@ How the docs fit together:
 | D17 | Design system (Phase 2) | Tailwind's default colors, font sizes and font families are switched off, so only tokens exist. Nine type roles named by purpose (`type-display` … `type-micro`). Browser surfaces are themed: selection, caret, scrollbars, underlines. The display size keeps "MUHAMMAD" at about 92% of the line from 320 px up, and the large roles wrap long words instead of overflowing. Bracket labels stay, even though Impeccable bans eyebrows above headings, but they must carry real metadata (category, file ID, status), never repeat the heading. | Measured contrast on void: bone 17.09, steel 6.00, line-strong 3.84, signal 4.68, signal-bright 6.63, hazard 15.62. Signal red turned out higher than estimated, so it is safe for normal text too. Small red text still prefers `accent-bright`. Workflow note: on Windows the dev server's file watcher can miss CSS edits, so visual checks run on a production build (`next start`). |
 | D18 | Frame system (Phase 3) | `geometry.ts` holds pure functions (28 Vitest tests, values worked out by hand). Tier 1 `ChamferSurface` clips only a background layer, never content or focus. Its outlined variant shrinks the inner cut by `0.586px` so 45-degree edges match straight ones. Tier 2 `Frame` measures its box and draws SVG. `useElementSize` measures when React attaches the element, so frames are present on the first paint, then a ResizeObserver tracks changes. `TitleBar` uses a clip-path one line tall (`1lh`) plus container queries. Bars are 6 px. `@types/node` is on 24 (Vercel's runtime line). Vitest 5 config is `.mts`. | **Bugs caught in the lab:** frames only appeared one frame after the first paint, a `var()` inside an SVG `fill` attribute, and the title bar's skewed background clipping letters when the title wrapped. **Content fix:** the Nexus image shows the Notes Board REST demo, not the GitHub repo the old alt text described. Alt text corrected and the file renamed `rest-demo.png`. Visual checks use headless Edge screenshots at 320, 360 and 1440 px, kept outside the repo. |
 | D19 | App shell and HUD (Phase 4) | Sticky header: an MA mark with the name stacked like an ID plate, a sector readout, and inline navigation from 768 px. Below 768 px, a full-screen pause menu: a native `<dialog>` opened with `showModal()`, which gives focus management, Esc and an inert background. Footer with its own navigation. `HudChrome` is one fixed, decorative layer: a viewport frame (phone and wide variants), a tick ridge, vertical readouts in the side gutters, film grain and scanlines (14%). The textures are hidden with `prefers-contrast: more` and forced colors, and the layer is never printed. `scroll-pt-header` keeps focus and anchors clear of the sticky header. `aria-current` is `page` on the exact page and `true` inside a section. | **Bug found by testing:** after Esc, Chromium sometimes closed the dialog without firing `close` (in about 1 of 3 automated runs, with or without the fade), so `aria-expanded` stayed `true`. The page was never left blocked. The fix derives the state from the dialog `open` attribute through a MutationObserver instead of the event. Verified with a DevTools Protocol harness on headless Edge (scratchpad, not in the repo) using real phone viewports and key presses: no sideways scroll at 320 and 360 px on 8 routes, correct landmarks, one `h1` per page, the full keyboard flow, and 28 Esc rounds without a stale state. |
+| D20 | Balance: minimal cyberpunk (2026-12-01) | **Owner direction:** the site keeps a game's *feel* but must not look like a game; balance cyberpunk with minimalism, like the references. The static look becomes minimal (rules in section 2.2), and the game feel moves into motion and pacing (Phases 6 and 7). Phase 4.5 rebalances the existing system before Phase 5. The CLAUDE.md rule that shielded decoration from the design skills' warnings is removed, and Impeccable's `quieter` and `distill` guidance now applies. No skill was removed, because none caused this. | **Audit at the owner's real settings** (1536 × 864 at 125% scaling, zoomed device-pixel crops) found two causes: <br>1. **Rendering roughness.** Scanlines band unevenly, grain speckles the black, and 1px outlines built from two clip-path layers render soft and uneven, with jagged small corners. All of these look clean only at 100%. <br>2. **Stacked decoration.** A viewport frame with notches and bars, a tick ridge, vertical readouts, a sector readout, side tabs, status lights and a status line, plus sci-fi jargon. <br>**Underlying causes:** supporting references were weighted like the source of truth, "game-like" was read as interface chrome, and the skill-override rule. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
@@ -82,29 +83,33 @@ Optional: add a `MoodBoard/NOTES.md` with one line per image saying what you lik
 
 ### 2.2 Design rules from the board
 
+**The balance (D20).** Your references are cyberpunk in subject and minimal in execution: crisp vector lines, big extended type, lots of black, a few meaningful labels, and red as a rare signal. The site borrows a game's *feel* through motion and pacing, never its interface chrome.
+
 - **Color.**
   - Near-black base rather than pure `#000`, so layers can separate.
   - Bone white for text, steel greys for hairlines.
-  - One accent on screen at a time (see D2).
-  - Glow only on focal elements.
+  - One accent on screen at a time (see D2), used rarely: the current-page marker, one action, or one line.
+  - No glow, except on one focal element at most.
 - **Shape.**
-  - 45-degree chamfers everywhere instead of rounded corners.
-  - 1px hairlines, corner brackets, notches and tabs on edges.
-  - Groups of `//` stripes, crosshair marks, and connector lines that end in dots.
+  - Small 45-degree chamfers on filled shapes and frames. Never rounded corners.
+  - Hairlines for structure. Corner brackets mark keyboard focus.
+  - Notches, tabs, bars and `//` stripes are signature details, used once per page at most.
 - **Type.** There are three roles:
   - *Display*: extended, uppercase and huge.
   - *Body*: readable, for text people actually read.
-  - *Micro*: mono and uppercase with wide tracking, using `//` separators, `UNDER_SCORES`, serials and coordinates.
-
-  Vertical text is an accent.
+  - *Micro*: mono, uppercase, wide tracking, and only for real data such as file IDs, years and categories.
 - **Composition.**
-  - A visible grid with hairlines and crosshairs.
-  - Plenty of empty black, with dense clusters of micro-data at the edges.
-  - One large focal element per screen.
-  - Occasional inverted (light) panels, as in AKIRA, for dramatic contrast.
-- **Texture.** Film grain and faint scanlines. A subtle chromatic offset appears only during glitch moments.
+  - Lots of empty black, and one large focal element per screen.
+  - Each screen has at most one signature element and at most three mono labels.
+  - Occasional inverted (light) panels, as in AKIRA, for contrast.
+- **Texture.** None. Vector only: no grain, no scanlines, no noise.
+- **Rendering.**
+  - Straight hairlines are CSS borders, which browsers snap to whole device pixels.
+  - Diagonals are SVG strokes snapped to device pixels.
+  - No repeating 1px patterns.
+  - Check every visual change at 125% display scaling, as well as 100%.
 - **Voice.** There are two voices, and they never mix.
-  - The *system voice* is in-world micro-copy. It is decoration and is hidden from screen readers.
+  - The *system voice* is a whisper: quiet in-world names (Archive, File) and real data. No status jargon (uplink, deployment, paused, sector). It is hidden from screen readers.
   - The *operator voice* is you, in clear first-person English. It carries everything a recruiter needs to read.
 
 ### 2.3 In-world vocabulary
@@ -126,13 +131,13 @@ Optional: add a `MoodBoard/NOTES.md` with one line per image saying what you lik
 
 | Route | In-world role | Content | Signature moments |
 |---|---|---|---|
-| first visit | Boot sequence | "Establishing secure link", then "access granted" | Shards assemble into the MA mark, a segmented progress bar runs, the shutter opens. Under 2 s, can be skipped, once per session |
-| `/` | Title screen (the dossier's cover) | Name, role, one-line pitch, featured files, menu | A giant wordmark, menu items with target lock, ambient HUD readouts. A 3D object comes later |
-| `/work` | Archive | Seven files in a grid, with category filters | Frames draw in, filter tabs have a sliding indicator, hovering shows a glitch preview |
-| `/work/[slug]` | File | Header with file ID, status and specs, then brief, process, result and gallery | Each file has its own accent color, chapters respond to scroll, a link leads to the next file |
-| `/about` | Operator profile | Bio, capabilities, loadout (tools), log (timeline) | A portrait inside a scanning frame, hatched stat bars |
-| `/contact` | Comms | A form plus direct channels | Transmission states: transmitting, received, failed |
-| 404 and errors | File not found, system fault | A way back to the archive | Static and glitch effects |
+| first visit | Intro | The MA mark and the name | The mark draws itself in and the page appears. Under 1.5 s, can be skipped, once per session |
+| `/` | The dossier's cover | Name, role, one-line pitch, featured files | The giant extended name and one quiet label. A 3D nano-gel object comes later (Phase 10) |
+| `/work` | Archive | Seven files in a grid, with category filters | Frames draw in on entry, and filter tabs have a sliding indicator |
+| `/work/[slug]` | File | Header with file ID and specs, then brief, process, result and gallery | Each file has its own accent color and one title bar. Chapters reveal on scroll, and a link leads to the next file |
+| `/about` | Operator profile | Bio, capabilities, tools, timeline | A portrait in a hairline frame |
+| `/contact` | Comms | A form plus direct channels | Clear form states: sending, sent, failed |
+| 404 and errors | File not found | A way back to the archive | A calm, clear screen |
 
 ## 3. Stack
 
@@ -187,7 +192,7 @@ src/
     hud/                HudChrome, Header, PauseMenu, BootSequence, StatusReadout, FxToggle
     motion/             MotionProvider, Reveal, DecodeText, FrameDraw, TargetLock,
                         TransitionProvider, TransitionLink, Shutter
-    ui/                 Button, Label, Tag, StatBar, Field
+    ui/                 Button, Label, Tag, Field
     project/            ProjectCard, FileHeader, one renderer per section kind
     three/              R3F scenes, loaded on demand (Phase 10)
   content/
@@ -312,7 +317,6 @@ The geometry lives in `frames/geometry.ts` as pure functions. They take a size a
 | `ImageFrame` | `next/image` inside a chamfered mask |
 | `Button` | A chamfered button with a side tab, as on cyberpunk.net |
 | `Tag` | Tag and status chip |
-| `StatBar` | A hatched bar, from the OPRD poster |
 | `Connector` | Lines between frames, desktop only |
 
 ### 5.5 Frame vectors you supply
@@ -342,7 +346,7 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
   - Paint-only properties cost more but are fine on small areas.
   - Layout properties force the browser to recompute the page on every frame. They are the usual cause of janky animation.
 - **FX toggle.** Heavy motion is part of the site's identity, so the site has its own settings switch, as games do. It works alongside the operating system's reduced-motion setting.
-- **Flash safety.** Glitch styles come close to flashing. More than three flashes per second can trigger seizures (WCAG 2.3.1), so this limit is never broken.
+- **Flash safety.** More than three flashes per second can trigger seizures (WCAG 2.3.1), so this limit is never broken. Glitch effects are out entirely (D20).
 - **Bundle size.** Motion's `LazyMotion` loads only the features we use, and the lightweight `m` component keeps the initial JavaScript small.
 
 ### 6.2 Effects
@@ -351,14 +355,10 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
 |---|---|---|---|
 | Reveal | Sections slide and fade in on scroll | `whileInView`, transform and opacity | Fade only |
 | FrameDraw | Frame outlines draw themselves | SVG `pathLength` | The frame appears already drawn |
-| DecodeText | Labels decrypt from random glyphs | Text swaps in fixed-width mono, with space reserved | The final text appears immediately |
-| TargetLock | Brackets snap onto the hovered or focused item | Motion `layoutId` | The brackets jump without moving across |
-| Glitch | RGB split and slicing on hover and during transitions | Layered copies, transform, stepped `clip-path` | Off |
-| Scroll HUD | A "SYNC 64%" readout and parallax layers in files | `useScroll` and `useTransform` | The readout only, with no parallax |
-| StatFill | Stat bars and counters fill up | transform `scaleX` | The final state appears immediately |
+| DecodeText | One label per page at most decodes from random glyphs | Text swaps in fixed-width mono, with space reserved | The final text appears immediately |
+| TargetLock | Brackets snap onto the keyboard-focused item | Motion `layoutId` | The brackets jump without moving across |
 | Shutter | The scene transition between routes | Panels translate in and out | A short crossfade |
-| Boot | The first-visit boot sequence | A sequenced timeline | One quick fade |
-| Ambient | Grain and scanlines | A static texture, or an oversized tile shifted in steps | Static |
+| Intro | The MA mark draws itself in, then the page appears | SVG `pathLength`, then a fade | One quick fade |
 
 DecodeText gives screen readers the final text and hides the scrambling glyphs with `aria-hidden`.
 
@@ -491,6 +491,58 @@ Status: done on 2026-11-30 (D19). Every check in the done-when list passes in au
 
 **You'll learn:** nested layouts, the Metadata API, accessible dialogs, and `inert`.
 
+### Phase 4.5: Rebalance (minimal cyberpunk)
+
+Status: planned on 2026-12-01 (D20). It comes before Phase 5, so the content pages are built on the calmer system.
+
+**Audit of the Phase 4 build: keep, refine or remove**
+
+| Element | Verdict | Change |
+|---|---|---|
+| Palette, tokens, contrast | Keep | Unchanged |
+| Extended Archivo display type | Keep | One weight step lighter below display: title 700, heading 650, subheading 600 |
+| Martian Mono micro type | Refine | Real data only (file IDs, years, categories), at most three labels per screen |
+| Bracket labels | Keep | Real metadata only |
+| Film grain and scanlines | Remove | Vector only |
+| Viewport frame, tick ridge, vertical readouts | Remove | Replaced by four small corner marks on wide screens, the only fixed decoration left |
+| Sector readout, footer status line, menu status lines | Remove | No status jargon |
+| Button side tabs, brackets on hover | Remove | Hover brightens the border. Brackets mark keyboard focus only, and are smaller |
+| Outline buttons and tags | Refine | Plain rectangles with CSS borders, crisp at any scaling. Chamfers stay on filled shapes |
+| Two-layer clip-path outline | Remove | It renders soft at 125%. Outlines become CSS borders, or SVG strokes for diagonals |
+| Frame strokes | Refine | Snapped to device pixels: true 1-device-pixel hairlines at 100%, 125% and 150% |
+| Status lights, hazard tag demo | Remove | One status light allowed later for a real status, such as "Available for work" |
+| Stat bars | Remove | Facts are written as text |
+| Title bar (Subject 25, Talos) | Keep | The signature element, once per page at most |
+| Frame system | Keep | Notched and tabbed frames once per page at most. Default panels are plain |
+| Image frame corner dots | Remove | — |
+| Mobile menu | Refine | A plain "Menu" with large links and quiet in-world names. No status lines and no "you are here" text; `aria-current` and the red marker remain |
+| Footer | Refine | Name, role and year. Its navigation goes, because it repeats the header |
+
+**Tasks**
+1. **Tooling in the repo.** Move the verification harness into `scripts/verify/`:
+   - the DevTools Protocol driver
+   - the Phase 4 accessibility suite
+   - captures at 1×, 1.25× and 1.5× with zoomed crops
+
+   Screenshots go to a git-ignored folder. The session scratchpad that held these is temporary.
+2. **Rendering fixes.**
+   - Delete the grain and scanlines.
+   - Snap Frame strokes to device pixels.
+   - Switch straight outlines to CSS borders.
+   - Retire the two-layer clip-path outline.
+3. **Decoration.** Apply the audit table to the HUD layer, header, footer, menu, buttons, tags, image frame and lab.
+4. **Copy pass.** Remove the status jargon. The harness fails if banned words appear in the rendered pages: uplink, deployment, paused, sector, override, neural, status.
+5. **Before-and-after captures** for you, at your real settings.
+
+**Done when:**
+- No textures remain, and every hairline is even and crisp in zoomed captures at 1×, 1.25× and 1.5×.
+- Each screen has at most one signature element and at most three mono labels.
+- The banned-words check passes.
+- Every Phase 4 accessibility check still passes.
+- You approve the before-and-after captures.
+
+**You'll learn:** device pixel ratio and why 1px lines blur at 125%, why browsers snap borders but not SVG, and restraint as a design skill.
+
 ### Phase 5: Content and pages
 
 - Add `types.ts` and `content/projects/`:
@@ -516,7 +568,7 @@ Status: done on 2026-11-30 (D19). Every check in the done-when list passes in au
 ### Phase 6: Motion foundations
 
 - Add `MotionProvider` (`LazyMotion` and `MotionConfig`) and the motion tokens.
-- Add the FX toggle to the HUD. It is saved per visitor and combined with the operating system's setting.
+- Add the motion toggle to the menu and the footer. It is saved per visitor and combined with the operating system's setting.
 - Build the effects from section 6.2 and apply them to the pages.
 
 **Done when:**
@@ -530,7 +582,7 @@ Status: done on 2026-11-30 (D19). Every check in the done-when list passes in au
 ### Phase 7: Scene transitions and boot sequence
 
 - Build `TransitionProvider`, `TransitionLink`, `Shutter`, and the enter animations in `template.tsx`.
-- Build the boot sequence with the no-flash script.
+- Build the intro (the MA mark drawing itself in, under 1.5 s) with the no-flash script.
 - Add the full-first, shorter-after behavior.
 
 **Done when:**
@@ -608,7 +660,8 @@ Each of these would be a separate decision and is not part of v1:
 ## 9. Guardrails
 
 - **The fiction wraps the content and never replaces it.** Project and About copy stays plain and specific, and URLs, titles and headings stay in plain English. Otherwise the site looks impressive and says nothing.
-- **Stat bars show honest facts.** Percentage skill bars such as "React 80%" are a known portfolio anti-pattern, because the numbers mean nothing. Use the visual for real facts instead: years, projects shipped, or levels such as ACTIVE and TRAINING.
+- **Restraint keeps the balance (D20).** Each screen gets at most one signature element and at most three mono labels. No textures, no game widgets, no status jargon. The game feel comes from motion and pacing.
+- **No skill bars.** Percentage skill bars such as "React 80%" are a known portfolio anti-pattern, because the numbers mean nothing. Facts are written as text.
 - **3D comes last.** It is the most expensive part and the least essential. Frames, type and motion carry most of the impression. 3D adds to a site that already works.
 
 ## 10. Working agreement

@@ -10,9 +10,12 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 - This is the professional portfolio of **Muhammad Abdullah**. It contains six brand identity projects (cyberpunk, futuristic and gaming) and **Nexus**, a multithreaded HTTP server written in C++.
 - Purpose: get the owner hired. Audience: recruiters, studios and clients.
-- Experience: visitors open a dossier through a futuristic, game-like interface with a boot sequence, a HUD, an archive of files and cinematic scene transitions.
+- Experience: a dossier with the *feel* of a game. Motion and pacing create that feel: a short intro, cinematic scene transitions and frames drawing in. Game interface chrome never does. The site must not look like a game.
 - Goals:
-  - The main goal is the look. The site must look like the owner's Subject 25 and Tactical Ink work: white hairline frames on black, dossier layouts, dense micro-data, and red used sparingly as a glowing signal. When look and game mechanics conflict, the look wins.
+  - The main goal is the look: the owner's Subject 25 and Tactical Ink work, cyberpunk in subject and minimal in execution.
+    - Crisp white hairlines on black, big extended type and lots of empty space.
+    - A few meaningful labels, and red used rarely as a signal.
+    - When look and game mechanics conflict, the look wins.
   - Immersion is the goal of the motion layer.
   - Clarity is the goal of the content.
 - Visual source of truth: the owner's own Talos work in `MoodBoard/` (`1-05.png`, `123231-01.png`, `Redbubble Cover-01.png`). The other images there are supporting references.
@@ -61,12 +64,27 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 ## Design
 
+- Balance: cyberpunk in subject, minimal in execution, like the references (D20 in `docs/PLAN.md`).
 - Colors:
   - Near-black base, bone-white text, steel-grey hairlines.
-  - Only one accent color on screen at a time. Signal red is the default, and a project can set its own accent.
-  - Hazard yellow is only for warnings and system alerts.
-- Shapes: 45-degree chamfers, never rounded corners. Hairlines, corner brackets, notches, `//` stripes and crosshairs.
-- Type: Archivo for display (extended width) and body text. Martian Mono for micro labels, HUD data and decoding text.
+  - Only one accent color on screen at a time, used rarely. Signal red is the default, and a project can set its own accent.
+  - Hazard yellow is only for real warnings.
+  - No glow, except on one focal element at most.
+- Shapes:
+  - Small 45-degree chamfers on filled shapes and frames, never rounded corners.
+  - Hairlines for structure. Corner brackets mark keyboard focus.
+  - Notches, tabs, bars and `//` stripes are signature details, used once per page at most.
+- Restraint, per screen:
+  - At most one signature element and at most three mono labels.
+  - No textures: no grain, scanlines or noise.
+  - No game widgets: no stat bars, no HUD readouts, and no status lights except for a real status.
+  - No status jargon in the system voice: no uplink, deployment, paused, sector, override, neural or status.
+- Rendering:
+  - Straight hairlines are CSS borders.
+  - Diagonals are SVG strokes snapped to device pixels.
+  - No repeating 1px patterns.
+  - Check visual changes at 125% display scaling, the owner's setting, as well as at 100%.
+- Type: Archivo for display (extended width) and body text. Martian Mono only for real data (file IDs, years, categories) and decoding text.
 - Design at 360 px first. Every layout and frame must work from 360 px to wide desktop with no horizontal scroll.
 
 ## Motion
@@ -77,18 +95,8 @@ Motion has two layers, and each follows its own rules:
   - It follows the Emil Kowalski design skills in `.claude/skills/`: ease-out, 150–250 ms, and at most 500 ms for dialogs and menus.
   - Actions repeated many times or started from the keyboard get no animation or near-instant animation.
   - Controls must feel immediate.
-- **The cinematic layer:** the boot sequence, scene transitions, frame draw-ins, entrances and ambient HUD. It follows the immersion-first rules below.
+- **The cinematic layer:** the intro, scene transitions, frame draw-ins and entrances. It follows the immersion-first rules below.
 - Where a skill conflicts with these rules, these rules win. For example, skills may say "remove the animation" or "keep everything under 300 ms".
-
-## Design skills
-
-- `.claude/skills/` holds Emil Kowalski's skills and Impeccable. They are advisory. When they conflict, this file wins.
-- These choices are intentional, so findings against them are expected and must not be "fixed":
-  - glow on focal elements
-  - Martian Mono for HUD micro-data
-  - chamfered frames
-  - in-world micro-copy
-- Impeccable's automatic detector hook stays off. Run its detector manually only when asked.
 
 1. **Immersion first.** A sequence lasts as long as the moment needs. The only hard cap is the boot sequence:
    - It lasts under 2 s.
@@ -115,8 +123,19 @@ Motion has two layers, and each follows its own rules:
    - Transitions become short crossfades.
    - Decoding text shows its final text immediately.
    - Content and functionality stay the same.
-8. **Flash safety.** Nothing flashes more than three times per second. Glitch flicker stays small. No full-screen flashes of saturated red.
+8. **Flash safety.** Nothing flashes more than three times per second. No glitch effects. No full-screen flashes of saturated red.
 9. **Content first.** The server HTML already contains the final content above the fold. Motion enhances content that is already there and never holds its only copy.
+
+## Design skills
+
+- `.claude/skills/` holds Emil Kowalski's skills and Impeccable. They are advisory, and when they conflict with this file, this file wins.
+- Use Impeccable's craft floor and its `quieter` and `distill` guidance to keep the balance. Its warnings about decoration, glow and monospace used as a costume apply here.
+- Only the identity choices are protected from "fixing":
+  - Archivo extended display type
+  - bracket labels that carry real metadata
+  - Martian Mono for real data
+  - small 45-degree chamfers
+- Impeccable's automatic detector hook stays off. Run its detector manually only when asked.
 
 ## Accessibility
 
