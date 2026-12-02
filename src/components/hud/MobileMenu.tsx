@@ -3,13 +3,13 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { PauseMenuPanel } from "./PauseMenuPanel";
+import { MobileMenuPanel } from "./MobileMenuPanel";
 
-const DIALOG_ID = "pause-menu";
-const TITLE_ID = "pause-menu-title";
+const DIALOG_ID = "site-menu";
+const TITLE_ID = "site-menu-title";
 
 /**
- * The phone navigation: a full-screen pause menu.
+ * The phone navigation: a full-screen menu.
  *
  * It is a native <dialog> opened with showModal(), so the browser handles
  * the hard parts of an accessible dialog: focus moves inside, Esc closes
@@ -20,7 +20,7 @@ const TITLE_ID = "pause-menu-title";
  * and `transition-discrete` keeps the dialog visible while it fades out.
  * A fade is allowed with reduced motion, so it needs no motion-safe guard.
  */
-export function PauseMenu() {
+export function MobileMenu() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -72,7 +72,7 @@ export function PauseMenu() {
         aria-labelledby={TITLE_ID}
         className="m-0 size-full max-h-none max-w-none bg-void p-3 text-bone opacity-0 transition-[opacity,display,overlay] transition-discrete duration-(--duration-panel) ease-out-strong backdrop:bg-void open:opacity-100 starting:open:opacity-0"
       >
-        <PauseMenuPanel titleId={TITLE_ID} onClose={close} />
+        <MobileMenuPanel titleId={TITLE_ID} onClose={close} />
       </dialog>
     </>
   );

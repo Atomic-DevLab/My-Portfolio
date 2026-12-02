@@ -1,7 +1,11 @@
 import Image, { type StaticImageData } from "next/image";
 import { cn } from "@/lib/cn";
-import { chamferSizes, type ChamferSize } from "./ChamferSurface";
-import { chamferClipPath, insetCut } from "./geometry";
+import { Frame } from "./Frame";
+import { chamferClipPath, insetChamfer } from "./geometry";
+import { chamfer, type ChamferSize } from "./tokens";
+
+/** Space between the hairline frame and the image, in px. */
+const GAP = 6;
 
 type ImageFrameProps = {
   image: StaticImageData;
@@ -15,8 +19,9 @@ type ImageFrameProps = {
 };
 
 /**
- * A static image inside a chamfered hairline frame, with the corner dots of
- * the Subject 25 portrait frames. Static imports give Next.js the width,
+ * A static image clipped to a chamfer, inside a crisp hairline frame with
+ * the same cut. The image's own cut is reduced so the gap between the two
+ * stays even along the diagonal too. Static imports give Next.js the width,
  * height and a blur placeholder, so the image never shifts the layout.
  */
 export function ImageFrame({
@@ -27,35 +32,25 @@ export function ImageFrame({
   size = "lg",
   className,
 }: ImageFrameProps) {
-  const cut = chamferSizes[size];
-  const outer = chamferClipPath({ tl: cut, br: cut });
-  const inner = chamferClipPath({ tl: insetCut(cut, 1), br: insetCut(cut, 1) });
+  const cut = chamfer[size];
+  const imageCut = `${insetChamfer(cut, GAP)}px`;
 
   return (
     <figure className={cn("relative", className)}>
-      <div className="relative isolate p-px">
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-line-strong"
-          style={{ clipPath: outer }}
-        />
-        <Image
-          src={image}
-          alt={alt}
-          sizes={sizes}
-          placeholder="blur"
-          className="block h-auto w-full"
-          style={{ clipPath: inner }}
-        />
-        <span
-          aria-hidden="true"
-          className="absolute top-3 right-3 size-1 bg-bone"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute bottom-3 left-3 size-1 bg-bone"
-        />
-      </div>
+      <Frame shape={{ cuts: { tl: cut, br: cut } }}>
+        <div style={{ padding: GAP }}>
+          <Image
+            src={image}
+            alt={alt}
+            sizes={sizes}
+            placeholder="blur"
+            className="block h-auto w-full"
+            style={{
+              clipPath: chamferClipPath({ tl: imageCut, br: imageCut }),
+            }}
+          />
+        </div>
+      </Frame>
       {caption && (
         <figcaption className="mt-3 type-micro text-steel">
           {caption}

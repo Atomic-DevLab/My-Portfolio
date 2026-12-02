@@ -2,10 +2,12 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useDevicePixelRatio } from "@/lib/hooks/useDevicePixelRatio";
 import { useElementSize } from "@/lib/hooks/useElementSize";
 import {
   barRect,
   framePoints,
+  toSegmentPaths,
   toSvgPath,
   type FrameShape,
   type Rect,
@@ -28,6 +30,7 @@ const fills = {
 type FrameProps = {
   shape?: FrameShape;
   tone?: keyof typeof tones;
+  /** Nominal width in CSS px, rounded to whole device pixels (see below). */
   strokeWidth?: 1 | 2;
   /** Thickness of the bars laid along edges, in px. */
   barThickness?: number;
@@ -41,12 +44,15 @@ type FrameProps = {
  * Tier 2 frame: measures its element and draws the exact outline in SVG,
  * with corner cuts, notches, tabs and bars from geometry.ts.
  *
- * The outline appears just after hydration, once the element is measured.
- * It is absolutely positioned, so that causes no layout shift, and it reads
- * as the interface booting up. Phase 6 animates the stroke drawing in.
+ * Crisp at any display scaling (D21). The stroke is a whole number of
+ * device pixels, the way browsers draw CSS borders: 1 CSS px becomes 1
+ * device pixel at 125% and 150%, and 2 at 200%. Straight segments render
+ * with crisp edges so they land on the pixel grid; only the 45-degree
+ * diagonals stay anti-aliased.
  *
- * `isolate` plus `-z-10` keeps the SVG behind the content inside this box.
- * Tabs with a negative depth stick out of the box: leave room around it.
+ * The outline appears once the element is measured, which happens before
+ * the first paint after hydration. `isolate` plus `-z-10` keeps the SVG
+ * behind the content inside this box.
  */
 export function Frame({
   shape = {},
@@ -59,11 +65,12 @@ export function Frame({
   children,
 }: FrameProps) {
   const [ref, size] = useElementSize<HTMLElement>();
-  const inset = strokeWidth / 2;
+  const dpr = useDevicePixelRatio();
 
-  const outline = size
-    ? toSvgPath(framePoints(size.width, size.height, shape, inset))
-    : "";
+  const stroke = Math.max(1, Math.floor(strokeWidth * dpr + 1e-6)) / dpr;
+  const inset = stroke / 2;
+  const points = size ? framePoints(size.width, size.height, shape, inset) : [];
+  const { straight, diagonal } = toSegmentPaths(points);
   const bars = size
     ? (shape.bars ?? [])
         .map((bar) =>
@@ -74,7 +81,7 @@ export function Frame({
 
   return (
     <Tag ref={ref} className={cn("relative isolate", className)}>
-      {size && outline && (
+      {size && points.length > 0 && (
         <svg
           aria-hidden="true"
           focusable="false"
@@ -85,17 +92,35 @@ export function Frame({
           width={size.width}
           height={size.height}
         >
-          <path
-            d={outline}
+          {fill !== "none" && (
             // In `style`, not the fill attribute: CSS variables are not
             // reliably resolved inside SVG presentation attributes.
-            style={{ fill: fills[fill] }}
+            <path d={toSvgPath(points)} style={{ fill: fills[fill] }} />
+          )}
+          <path
+            d={straight}
+            fill="none"
             stroke="currentColor"
-            strokeWidth={strokeWidth}
-            strokeLinejoin="miter"
+            strokeWidth={stroke}
+            strokeLinecap="square"
+            shapeRendering="crispEdges"
           />
+          {diagonal && (
+            <path
+              d={diagonal}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={stroke}
+              strokeLinecap="square"
+            />
+          )}
           {bars.map((rect, index) => (
-            <rect key={index} {...rect} fill="currentColor" />
+            <rect
+              key={index}
+              {...rect}
+              fill="currentColor"
+              shapeRendering="crispEdges"
+            />
           ))}
         </svg>
       )}

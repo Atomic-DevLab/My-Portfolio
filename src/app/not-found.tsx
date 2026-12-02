@@ -1,15 +1,18 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
+import { Label } from "@/components/ui/Label";
 
 export default function NotFound() {
   return (
     <>
-      <p aria-hidden="true" className="type-micro text-steel">
-        FILE NOT FOUND {"//"} ACCESS PATH INVALID
+      <Label parts={["Error", "404"]} />
+      <h1 className="mt-3 type-title">Page not found</h1>
+      <p className="mt-6 max-w-prose type-body text-steel">
+        This file is not in the archive. It may have moved, or the link may be
+        mistyped.
       </p>
-      <h1 className="mt-2 type-title">Page not found</h1>
-      <p className="mt-6">
-        <Link href="/work">Back to the work archive</Link>
-      </p>
+      <ButtonLink href="/work" variant="outline" className="mt-8">
+        Back to the archive
+      </ButtonLink>
     </>
   );
 }

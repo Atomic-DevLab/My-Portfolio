@@ -1,29 +1,18 @@
 import { site } from "@/content/site";
-import { NavLinks } from "./NavLinks";
 
+/**
+ * Name, role and year. No navigation: it would repeat the header (D20).
+ * Contact channels join it in Phase 8.
+ */
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-content flex-col gap-8 px-gutter pt-10 pb-8 md:flex-row md:items-end md:justify-between">
+      <div className="mx-auto flex max-w-content flex-wrap items-end justify-between gap-x-8 gap-y-4 px-gutter py-10">
         <div>
-          <p className="type-label text-bone">{site.name}</p>
-          <p className="mt-1 type-micro text-steel">{site.role}</p>
-          <p className="mt-6 type-micro text-steel">
-            © {site.established} {site.name}
-          </p>
+          <p className="type-control text-bone">{site.name}</p>
+          <p className="mt-2 type-control text-steel">{site.role}</p>
         </div>
-        <nav aria-label="Footer">
-          <NavLinks variant="footer" />
-        </nav>
-      </div>
-      <div
-        aria-hidden="true"
-        className="mx-auto flex max-w-content items-center gap-4 px-gutter pb-10"
-      >
-        <p className="type-micro text-ghost">
-          &gt; Status: deployment confirmed {"//"} uplink stable
-        </p>
-        <span className="h-px min-w-8 flex-1 bg-line" />
+        <p className="type-micro text-steel">© {site.established}</p>
       </div>
     </footer>
   );

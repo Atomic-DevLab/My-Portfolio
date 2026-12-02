@@ -13,7 +13,11 @@ export function Wordmark() {
   const initials = words.map((word) => word[0]).join("");
 
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-3 no-underline">
+    <Link
+      href="/"
+      data-brand
+      className="flex shrink-0 items-center gap-3 no-underline"
+    >
       <span
         aria-hidden="true"
         className="relative isolate px-1.5 py-1 type-label font-bold text-void"

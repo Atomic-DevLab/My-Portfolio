@@ -8,22 +8,20 @@ type Variant = "primary" | "outline";
 
 /*
   Control layer (CLAUDE.md Motion, Emil Kowalski skills): feedback is fast
-  and ease-out. The press scales to 0.97. Hover styles only apply on
+  and ease-out, the press scales to 0.97, and hover styles only apply on
   devices that can hover (Tailwind v4's hover variant checks that).
-  Everything that moves is behind motion-safe.
+
+  Restraint (D20): no side tabs, no brackets on hover. Brackets mark
+  keyboard focus only. The outline is a CSS border, which browsers snap to
+  whole device pixels, so it stays crisp at 125% scaling.
 */
 const base =
-  "group relative isolate inline-flex min-h-11 items-center justify-center gap-3 px-6 type-control no-underline select-none focus-visible:outline-hidden motion-safe:transition-transform motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
+  "group relative isolate inline-flex min-h-11 items-center justify-center px-6 type-control no-underline select-none focus-visible:outline-hidden motion-safe:transition-[transform,color,border-color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
 
-const text: Record<Variant, string> = {
+const variants: Record<Variant, string> = {
   primary: "text-void",
-  outline: "text-bone",
-};
-
-const tab: Record<Variant, string> = {
-  primary: "bg-bone",
   outline:
-    "bg-line-strong group-hover:bg-bone group-focus-visible:bg-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)",
+    "border border-line-strong text-bone hover:border-bone focus-visible:border-bone",
 };
 
 function ButtonFace({
@@ -35,30 +33,18 @@ function ButtonFace({
 }) {
   return (
     <>
-      {variant === "primary" ? (
-        <ChamferSurface size="sm" fill="bone" className="-z-10" />
-      ) : (
+      {variant === "primary" && (
         <ChamferSurface
           size="sm"
-          fill="void"
-          line="line-strong"
-          interactive
+          corners={["br"]}
+          fill="bone"
           className="-z-10"
         />
       )}
-      {/* The side tab from the cyberpunk.net buttons. */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute top-1/2 -left-1.5 h-3 w-0.5 -translate-y-1/2",
-          tab[variant],
-        )}
-      />
-      {/* Target lock: appears on hover and on keyboard focus. */}
       <CornerBrackets
-        size={8}
-        offset={6}
-        className="text-bone opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-(--duration-control) motion-safe:ease-out-strong"
+        size={6}
+        offset={5}
+        className="text-bone opacity-0 group-focus-visible:opacity-100"
       />
       {/* Block span so a future text-box trim reaches the label itself. */}
       <span className="block">{children}</span>
@@ -83,7 +69,7 @@ export function Button({
       type={type}
       className={cn(
         base,
-        text[variant],
+        variants[variant],
         "disabled:pointer-events-none disabled:opacity-40",
         className,
       )}
@@ -108,7 +94,7 @@ export function ButtonLink({
   ...props
 }: ButtonLinkProps) {
   return (
-    <Link className={cn(base, text[variant], className)} {...props}>
+    <Link className={cn(base, variants[variant], className)} {...props}>
       <ButtonFace variant={variant}>{children}</ButtonFace>
     </Link>
   );

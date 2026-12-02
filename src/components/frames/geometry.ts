@@ -316,12 +316,31 @@ export function chamferClipPath(cuts: Partial<Record<Corner, string>>) {
 }
 
 /**
- * The cut for a shape inset by `inset` px inside another one, so the
- * 45-degree edge of an outline keeps the same thickness as its straight
- * edges. With the same cut, the diagonal would come out about 1.41 times
- * thicker. The difference is inset * (2 - sqrt(2)).
+ * Splits an outline into its straight (horizontal or vertical) segments and
+ * its diagonals, as two SVG paths. Frame draws the straight ones with crisp
+ * edges, landing on whole device pixels like CSS borders, and the diagonals
+ * anti-aliased, so a hairline stays sharp at 100%, 125% and 150% scaling.
  */
-export function insetCut(cut: string, inset: number) {
-  const shrink = Math.round(inset * (2 - Math.SQRT2) * 1000) / 1000;
-  return `max(0px, calc(${cut} - ${shrink}px))`;
+export function toSegmentPaths(points: readonly Point[]) {
+  let straight = "";
+  let diagonal = "";
+  points.forEach(([x1, y1], index) => {
+    const [x2, y2] = points[(index + 1) % points.length];
+    const segment = `M${format(x1)} ${format(y1)}L${format(x2)} ${format(y2)}`;
+    if (Math.abs(x2 - x1) < 1e-6 || Math.abs(y2 - y1) < 1e-6) {
+      straight += segment;
+    } else {
+      diagonal += segment;
+    }
+  });
+  return { straight, diagonal };
+}
+
+/**
+ * The cut for a shape inset by `inset` px inside a chamfered one, so their
+ * 45-degree edges stay parallel and the gap between them stays even:
+ * cut − inset × (2 − √2), never below zero.
+ */
+export function insetChamfer(cut: number, inset: number) {
+  return Math.max(0, cut - inset * (2 - Math.SQRT2));
 }

@@ -4,8 +4,9 @@ import {
   chamferClipPath,
   clampCuts,
   framePoints,
-  insetCut,
+  insetChamfer,
   toClipPolygon,
+  toSegmentPaths,
   toSvgPath,
 } from "./geometry";
 
@@ -225,10 +226,28 @@ describe("output formats", () => {
       "polygon(8px 0, calc(100% - 0px) 0, 100% 0px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0px 100%, 0 calc(100% - 0px), 0 8px)",
     );
   });
+});
 
-  it("shrinks an inner cut so the diagonal matches the straight edges", () => {
-    expect(insetCut("var(--chamfer-md)", 1)).toBe(
-      "max(0px, calc(var(--chamfer-md) - 0.586px))",
+describe("toSegmentPaths", () => {
+  it("puts a plain rectangle entirely in the straight path", () => {
+    expect(toSegmentPaths(framePoints(100, 50))).toEqual({
+      straight: "M0 0L100 0M100 0L100 50M100 50L0 50M0 50L0 0",
+      diagonal: "",
+    });
+  });
+
+  it("separates a cut corner into the diagonal path", () => {
+    const { straight, diagonal } = toSegmentPaths(
+      framePoints(100, 50, { cuts: { tl: 10 } }),
     );
+    expect(diagonal).toBe("M0 10L10 0");
+    expect(straight).toBe("M10 0L100 0M100 0L100 50M100 50L0 50M0 50L0 10");
+  });
+});
+
+describe("insetChamfer", () => {
+  it("shrinks the cut by inset × (2 − √2), never below zero", () => {
+    expect(insetChamfer(16, 6)).toBeCloseTo(12.485, 3);
+    expect(insetChamfer(2, 6)).toBe(0);
   });
 });

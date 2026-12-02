@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { HudChrome } from "@/components/hud/HudChrome";
 import { SiteFooter } from "@/components/hud/SiteFooter";
 import { SiteHeader } from "@/components/hud/SiteHeader";
+import { ViewportMarks } from "@/components/hud/ViewportMarks";
 import { site } from "@/content/site";
 import { archivo, martianMono } from "@/lib/fonts";
 import "./globals.css";
@@ -49,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
-        <HudChrome />
+        <ViewportMarks />
       </body>
     </html>
   );

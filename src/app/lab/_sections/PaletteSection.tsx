@@ -27,7 +27,7 @@ const swatches: Swatch[] = [
   },
   { token: "signal", use: "large", role: "Accent for large text and shapes" },
   { token: "signal-bright", use: "text", role: "Accent for small text" },
-  { token: "hazard", use: "text", role: "Warnings and system alerts only" },
+  { token: "hazard", use: "text", role: "Real warnings only" },
 ];
 
 export function PaletteSection() {

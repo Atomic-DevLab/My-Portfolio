@@ -1,6 +1,6 @@
 # Portfolio v2: Structural Plan
 
-Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 4 are done. Phase 4.5 (rebalance, D20) is next, then Phase 5 (content and pages). This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
+Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 4.5 are done. Phase 5 (content and pages) is next. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
 
 How the docs fit together:
 - `CLAUDE.md` holds the rules. It is short and loaded in every session.
@@ -56,6 +56,7 @@ How the docs fit together:
 | D18 | Frame system (Phase 3) | `geometry.ts` holds pure functions (28 Vitest tests, values worked out by hand). Tier 1 `ChamferSurface` clips only a background layer, never content or focus. Its outlined variant shrinks the inner cut by `0.586px` so 45-degree edges match straight ones. Tier 2 `Frame` measures its box and draws SVG. `useElementSize` measures when React attaches the element, so frames are present on the first paint, then a ResizeObserver tracks changes. `TitleBar` uses a clip-path one line tall (`1lh`) plus container queries. Bars are 6 px. `@types/node` is on 24 (Vercel's runtime line). Vitest 5 config is `.mts`. | **Bugs caught in the lab:** frames only appeared one frame after the first paint, a `var()` inside an SVG `fill` attribute, and the title bar's skewed background clipping letters when the title wrapped. **Content fix:** the Nexus image shows the Notes Board REST demo, not the GitHub repo the old alt text described. Alt text corrected and the file renamed `rest-demo.png`. Visual checks use headless Edge screenshots at 320, 360 and 1440 px, kept outside the repo. |
 | D19 | App shell and HUD (Phase 4) | Sticky header: an MA mark with the name stacked like an ID plate, a sector readout, and inline navigation from 768 px. Below 768 px, a full-screen pause menu: a native `<dialog>` opened with `showModal()`, which gives focus management, Esc and an inert background. Footer with its own navigation. `HudChrome` is one fixed, decorative layer: a viewport frame (phone and wide variants), a tick ridge, vertical readouts in the side gutters, film grain and scanlines (14%). The textures are hidden with `prefers-contrast: more` and forced colors, and the layer is never printed. `scroll-pt-header` keeps focus and anchors clear of the sticky header. `aria-current` is `page` on the exact page and `true` inside a section. | **Bug found by testing:** after Esc, Chromium sometimes closed the dialog without firing `close` (in about 1 of 3 automated runs, with or without the fade), so `aria-expanded` stayed `true`. The page was never left blocked. The fix derives the state from the dialog `open` attribute through a MutationObserver instead of the event. Verified with a DevTools Protocol harness on headless Edge (scratchpad, not in the repo) using real phone viewports and key presses: no sideways scroll at 320 and 360 px on 8 routes, correct landmarks, one `h1` per page, the full keyboard flow, and 28 Esc rounds without a stale state. |
 | D20 | Balance: minimal cyberpunk (2026-12-01) | **Owner direction:** the site keeps a game's *feel* but must not look like a game; balance cyberpunk with minimalism, like the references. The static look becomes minimal (rules in section 2.2), and the game feel moves into motion and pacing (Phases 6 and 7). Phase 4.5 rebalances the existing system before Phase 5. The CLAUDE.md rule that shielded decoration from the design skills' warnings is removed, and Impeccable's `quieter` and `distill` guidance now applies. No skill was removed, because none caused this. | **Audit at the owner's real settings** (1536 × 864 at 125% scaling, zoomed device-pixel crops) found two causes: <br>1. **Rendering roughness.** Scanlines band unevenly, grain speckles the black, and 1px outlines built from two clip-path layers render soft and uneven, with jagged small corners. All of these look clean only at 100%. <br>2. **Stacked decoration.** A viewport frame with notches and bars, a tick ridge, vertical readouts, a sector readout, side tabs, status lights and a status line, plus sci-fi jargon. <br>**Underlying causes:** supporting references were weighted like the source of truth, "game-like" was read as interface chrome, and the skill-override rule. |
+| D21 | Rebalance build (Phase 4.5) | **Crisp lines.** `Frame` rounds its stroke to whole device pixels, as browsers do for CSS borders. Straight segments render with `crispEdges` and only diagonals are anti-aliased (`toSegmentPaths`). Straight outlines are CSS borders. `ChamferSurface` is fill-only, so the two-layer clip-path outline is retired. `ImageFrame` is a crisp SVG frame with an even 6 px gap around the clipped image (`insetChamfer`). <br>**Tokens and components.** Chamfer sizes moved into `src/components/frames/tokens.ts` and became smaller (3 / 6 / 10 / 16 / 24), because the geometry code does math with them. The HUD layer, sector readout, stat bar, side tabs, hover brackets and status jargon were removed. `ViewportMarks` (four CSS-border corner marks, from 1024 px) is the only fixed decoration. The pause menu became `MobileMenu` (dialog `#site-menu`), and the footer is name, role and year. <br>**Tooling.** `scripts/verify/` holds the DevTools Protocol harness: `npm run verify` runs the checks and `npm run shots` takes captures at 1×, 1.25× and 1.5× into git-ignored `.verify/`. | The captures at the owner's settings showed the clip-path outlines and scanlines going soft or banded at 125%. CSS borders and `crispEdges` are snapped to the device grid; anti-aliased geometry is not. Moving the harness into the repo makes the checks repeatable by anyone. They used to live in a session scratchpad, which a restart wiped. The verify suite now fails on game-UI jargon, on fixed textures, and on more than three mono labels in view, so the balance cannot drift back unnoticed. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
@@ -189,7 +190,8 @@ src/
     robots.ts           (Phase 9)
   components/
     frames/             Frame, Chamfer, CornerBrackets, TitleBar, ImageFrame, geometry.ts and tests
-    hud/                HudChrome, Header, PauseMenu, BootSequence, StatusReadout, FxToggle
+    hud/                SiteHeader, SiteFooter, Wordmark, NavLinks, MobileMenu, ViewportMarks
+                        (Intro and MotionToggle arrive in Phases 6 and 7)
     motion/             MotionProvider, Reveal, DecodeText, FrameDraw, TargetLock,
                         TransitionProvider, TransitionLink, Shutter
     ui/                 Button, Label, Tag, Field
@@ -210,6 +212,7 @@ public/                 favicon and other static files only
 docs/
   PLAN.md               this file
   archive/              the vanilla-era roadmap
+scripts/verify/         browser checks and screenshots (npm run verify, npm run shots)
 MoodBoard/              local references, git-ignored, never deployed
 ```
 
@@ -493,7 +496,7 @@ Status: done on 2026-11-30 (D19). Every check in the done-when list passes in au
 
 ### Phase 4.5: Rebalance (minimal cyberpunk)
 
-Status: planned on 2026-12-01 (D20). It comes before Phase 5, so the content pages are built on the calmer system.
+Status: done on 2026-12-03 (D21). `npm run verify` passes, including the restraint checks, and the 125% captures show even, crisp hairlines. It came before Phase 5, so the content pages are built on the calmer system.
 
 **Audit of the Phase 4 build: keep, refine or remove**
 

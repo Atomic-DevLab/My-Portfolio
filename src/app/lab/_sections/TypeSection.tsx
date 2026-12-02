@@ -41,13 +41,13 @@ const roles = [
   },
   {
     className: "type-label",
-    use: "Real metadata: category, file ID, status",
-    sample: "File MA-007 // Status: active // 2026",
+    use: "Real metadata: category, file ID, year",
+    sample: "File MA-007 // Brand identity // 2026",
   },
   {
     className: "type-micro",
-    use: "HUD data: coordinates, serials, readouts",
-    sample: "TRK_SIGNAL 48°52.6 S123°23.6 W // NODE_04",
+    use: "Small data: years, counts, dimensions",
+    sample: "© 2026 // 1920 × 1080 // 7 files",
   },
 ] as const;
 

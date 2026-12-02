@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify": "node scripts/verify/checks.mjs",
+    "shots": "node scripts/verify/shots.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

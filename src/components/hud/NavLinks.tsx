@@ -6,19 +6,16 @@ import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 
 type NavLinksProps = {
-  variant: "header" | "menu" | "footer";
-  /** Called when a link is chosen, e.g. to close the pause menu. */
+  variant: "header" | "menu";
+  /** Called when a link is chosen, e.g. to close the mobile menu. */
   onNavigate?: () => void;
 };
 
-const fade =
-  "motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong";
-
 /**
- * The site navigation, in three layouts. It marks where the visitor is:
- * aria-current="page" on the exact page, and "true" inside a section (a
+ * The site navigation, in two layouts. It marks where the visitor is:
+ * aria-current="page" on the exact page and "true" inside a section (a
  * project file is inside Work). Screen readers announce both; sighted
- * visitors see a signal-red status light.
+ * visitors see a small signal-red square.
  */
 export function NavLinks({ variant, onNavigate }: NavLinksProps) {
   const pathname = usePathname();
@@ -26,16 +23,14 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
   return (
     <ul
       className={cn(
-        variant === "header" && "flex items-center gap-8",
-        variant === "menu" && "space-y-7",
-        variant === "footer" && "flex flex-wrap gap-x-6",
+        variant === "header" ? "flex items-center gap-8" : "space-y-7",
       )}
     >
       {site.nav.map((item) => {
         const isPage = pathname === item.href;
         const isSection = !isPage && pathname.startsWith(`${item.href}/`);
         const current = isPage || isSection;
-        const light = (
+        const marker = (
           <span
             aria-hidden="true"
             className={cn(
@@ -56,9 +51,8 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
                 variant === "menu"
                   ? "block text-bone"
                   : cn(
-                      "inline-flex min-h-11 items-center gap-2 type-control",
+                      "inline-flex min-h-11 items-center gap-2 type-control motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong",
                       current ? "text-bone" : "text-steel hover:text-bone",
-                      fade,
                     ),
               )}
             >
@@ -69,13 +63,12 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
                     aria-hidden="true"
                     className="mt-2 flex items-center gap-2 type-micro text-steel"
                   >
-                    {current && light}[ {item.world} ]
-                    {current && " // You are here"}
+                    {current && marker}[ {item.world} ]
                   </span>
                 </>
               ) : (
                 <>
-                  {variant === "header" && light}
+                  {marker}
                   {item.label}
                 </>
               )}

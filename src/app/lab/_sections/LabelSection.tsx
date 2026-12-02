@@ -12,7 +12,7 @@ export function LabelSection() {
       <div className="flex flex-col items-start gap-4">
         <Label parts={["Branding", "Gaming"]} />
         <Label parts={["File MA-007", "Software", "C++"]} tone="bone" />
-        <Label parts={["Status", "Active"]} tone="accent" />
+        <Label parts={["Featured", "2026"]} tone="accent" />
         <Label
           parts={[
             "A very long category label",

@@ -16,7 +16,7 @@ The site is being rebuilt with a new stack on the `next` branch. The live site s
 
 ## Running locally
 
-You need the current LTS version of Node.js. These commands work once the app is scaffolded in Phase 1:
+You need the current LTS version of Node.js.
 
 ```
 npm install
@@ -24,6 +24,22 @@ npm run dev
 ```
 
 Then open http://localhost:3000.
+
+## Checks
+
+```
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+Browser checks run against the production build. Start it with `npm run start`, then in a second terminal:
+
+- `npm run verify`: accessibility, layout and design-restraint checks in a headless browser
+- `npm run shots`: screenshots at 100%, 125% and 150% display scaling, saved in `.verify/shots/`
+
+Both use Edge or Chrome. Set `BROWSER_PATH` if neither is found.
 
 ## Documentation
 

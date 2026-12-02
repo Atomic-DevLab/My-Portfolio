@@ -1,70 +1,43 @@
 import { Chamfer } from "@/components/frames/Chamfer";
 import { Frame } from "@/components/frames/Frame";
 import type { FrameShape } from "@/components/frames/geometry";
+import { chamfer } from "@/components/frames/tokens";
 import { Label } from "@/components/ui/Label";
 import { LabSection } from "../_components/LabSection";
 import { WidthSpecimens } from "../_components/WidthSpecimens";
 
 const shapes: {
   name: string;
-  reference: string;
+  use: string;
   shape: FrameShape;
-  tone: "line-strong" | "bone";
-  strokeWidth: 1 | 2;
-  fill: "none" | "panel";
   spacing: string;
 }[] = [
   {
     name: "Panel",
-    reference: "Two cut corners. The default container.",
-    shape: { cuts: { tl: 14, br: 14 } },
-    tone: "line-strong",
-    strokeWidth: 1,
-    fill: "panel",
+    use: "Two small cuts. The default when a block needs a frame at all.",
+    shape: { cuts: { tl: chamfer.md, br: chamfer.md } },
     spacing: "",
   },
   {
-    name: "Dossier log",
-    reference: "Subject 25 log panel: one deep cut, bars along two edges.",
+    name: "Dossier",
+    use: "One deep cut and one bar, from Subject 25. A signature: once per page.",
     shape: {
-      cuts: { br: 40 },
-      bars: [
-        { edge: "top", length: 72 },
-        { edge: "left", offset: 24, length: 56 },
-      ],
+      cuts: { br: chamfer.xl },
+      bars: [{ edge: "top", length: 64 }],
     },
-    tone: "bone",
-    strokeWidth: 2,
-    fill: "none",
     spacing: "",
   },
   {
     name: "Title window",
-    reference:
-      "Subject 25 image frame: a raised tab on top, a notch in the bottom.",
+    use: "A raised tab and a bottom notch, from the Subject 25 image frame. A signature: once per page.",
     shape: {
-      cuts: { tl: 24, tr: 24, br: 24, bl: 24 },
+      cuts: { tl: chamfer.lg, tr: chamfer.lg, br: chamfer.lg, bl: chamfer.lg },
       notches: [
-        { edge: "top", align: "center", length: 140, depth: -10 },
-        { edge: "bottom", align: "center", length: 96, depth: 8 },
+        { edge: "top", align: "center", length: 120, depth: -8 },
+        { edge: "bottom", align: "center", length: 80, depth: 6 },
       ],
     },
-    tone: "bone",
-    strokeWidth: 1,
-    fill: "none",
     spacing: "mt-3",
-  },
-  {
-    name: "Side notch",
-    reference: "One cut corner and a notch on the right edge.",
-    shape: {
-      cuts: { tr: 14 },
-      notches: [{ edge: "right", offset: 24, length: 40, depth: 6 }],
-    },
-    tone: "line-strong",
-    strokeWidth: 1,
-    fill: "none",
-    spacing: "",
   },
 ];
 
@@ -73,27 +46,25 @@ export function FramesSection() {
     <LabSection
       id="frames"
       title="Frames"
-      phase="Phase 3"
-      description="Tier 2 frames measure their box and draw the exact outline in SVG: cuts, notches, tabs and bars. They appear just after the page loads. Tier 1 surfaces below need no JavaScript."
+      phase="Phase 4.5"
+      description="SVG frames measure their box and draw the exact outline. Straight lines land on whole device pixels, like CSS borders, so they stay crisp at 125% and 150% display scaling."
     >
       <div className="space-y-16">
         {shapes.map((item) => (
           <div key={item.name}>
             <h3 className="type-subheading">{item.name}</h3>
-            <p className="mt-1 type-body text-steel">{item.reference}</p>
+            <p className="mt-1 type-body text-steel">{item.use}</p>
             <div className="mt-6">
               <WidthSpecimens>
                 <Frame
                   shape={item.shape}
-                  tone={item.tone}
-                  strokeWidth={item.strokeWidth}
-                  fill={item.fill}
                   className={`p-6 sm:p-8 ${item.spacing}`}
                 >
-                  <Label parts={["Intel", "20/03/2047"]} />
+                  <Label parts={["File MA-001", "2026"]} />
                   <p className="mt-3 max-w-prose type-body">
-                    We are observing a terrifying evolution. The power graph is
-                    no longer a linear progression; it is a vertical line.
+                    Built the identity system first: a mark, a typeface and a
+                    frame language that holds from a phone screen to a stadium
+                    banner.
                   </p>
                 </Frame>
               </WidthSpecimens>
@@ -102,31 +73,16 @@ export function FramesSection() {
         ))}
 
         <div>
-          <h3 className="type-subheading">Tier 1 surfaces</h3>
+          <h3 className="type-subheading">Filled surface</h3>
           <p className="mt-1 type-body text-steel">
-            CSS only. A filled surface, and an outline whose 45-degree edges
-            match the straight ones.
+            CSS only, for filled shapes such as the primary button and the MA
+            mark. Outlines are never built this way.
           </p>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            <Chamfer size="lg" fill="panel" className="p-6">
-              <p className="type-label text-bone">Filled</p>
-              <p className="mt-2 type-body text-steel">
-                Panel fill, cut top-left and bottom-right.
-              </p>
-            </Chamfer>
-            <Chamfer
-              size="lg"
-              fill="void"
-              line="line-strong"
-              corners={["tl", "tr", "br", "bl"]}
-              className="p-6"
-            >
-              <p className="type-label text-bone">Outline</p>
-              <p className="mt-2 type-body text-steel">
-                All four corners, 1px line.
-              </p>
-            </Chamfer>
-          </div>
+          <Chamfer size="lg" fill="panel" className="mt-6 max-w-md p-6">
+            <p className="type-body text-steel">
+              Panel fill, cut top-left and bottom-right.
+            </p>
+          </Chamfer>
         </div>
       </div>
     </LabSection>

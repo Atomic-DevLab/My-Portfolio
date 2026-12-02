@@ -1,6 +1,8 @@
 "use client"; // Error boundaries must be Client Components.
 
 import { useEffect } from "react";
+import { Button } from "@/components/ui/Button";
+import { Label } from "@/components/ui/Label";
 
 export default function ErrorPage({
   error,
@@ -15,17 +17,14 @@ export default function ErrorPage({
 
   return (
     <>
-      <p aria-hidden="true" className="type-micro text-steel">
-        SYSTEM FAULT {"//"} RETRY
+      <Label parts={["Error"]} />
+      <h1 className="mt-3 type-title">Something went wrong</h1>
+      <p className="mt-6 max-w-prose type-body text-steel">
+        This page failed to load. Trying again usually fixes it.
       </p>
-      <h1 className="mt-2 type-title">Something went wrong</h1>
-      <button
-        type="button"
-        onClick={() => retry()}
-        className="mt-6 border border-bone px-4 py-3 type-control"
-      >
+      <Button variant="outline" onClick={() => retry()} className="mt-8">
         Try again
-      </button>
+      </Button>
     </>
   );
 }

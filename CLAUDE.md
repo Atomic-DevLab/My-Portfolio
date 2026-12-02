@@ -57,7 +57,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 - Content is typed data in `src/content/`. Pages never hard-code project content.
 - Project images sit next to their content and are imported statically.
 - Every page is statically generated. The contact Server Action is the only server code that runs at request time.
-- Design tokens live in `@theme` in `src/app/globals.css`. Components use tokens, never raw hex values, raw durations or magic numbers.
+- Design tokens live in `@theme` in `src/app/globals.css`. Components use tokens, never raw hex values, raw durations or magic numbers. Chamfer sizes are the exception: they live in `src/components/frames/tokens.ts`, because the geometry code does math with them.
 - Frames come from `src/components/frames/`. Pages never build one-off chamfers or clip-paths. Extend the frame system instead.
 - Design frames yourself in code. When the owner supplies SVG frame vectors, convert them into components with the process in `docs/PLAN.md` section 5.5.
 - Build and check new visual components on `/lab` before pages use them.
@@ -83,7 +83,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
   - Straight hairlines are CSS borders.
   - Diagonals are SVG strokes snapped to device pixels.
   - No repeating 1px patterns.
-  - Check visual changes at 125% display scaling, the owner's setting, as well as at 100%.
+  - Check visual changes at 125% display scaling, the owner's setting, as well as at 100% (`npm run shots`).
 - Type: Archivo for display (extended width) and body text. Martian Mono only for real data (file IDs, years, categories) and decoding text.
 - Design at 360 px first. Every layout and frame must work from 360 px to wide desktop with no horizontal scroll.
 
@@ -162,7 +162,7 @@ Motion has two layers, and each follows its own rules:
 ## Workflow
 
 - Work phase by phase from `docs/PLAN.md` section 8. Each phase ends with a review point.
-- Before every review point, run `lint`, `typecheck`, `test` and `build`, and report failures honestly.
+- Before every review point, run `lint`, `typecheck`, `test` and `build`, then `npm run verify` against the running build, and report failures honestly.
 - The owner granted standing permission to commit and push (2026-11-30). Commit after each finished phase or cohesive chunk and push it.
 - Never force-push, rewrite published history, or delete branches or tags without asking.
 - Chain several phases in one session when the checks stay green and quality holds.
@@ -189,3 +189,4 @@ From Phase 1 on:
 
 - Run `npm install`, then `npm run dev`, then open http://localhost:3000.
 - Checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
+- Browser checks need the site running (`npm run build` then `npm run start`): `npm run verify` for accessibility, layout and restraint, and `npm run shots` for screenshots at 100%, 125% and 150% in `.verify/shots/`. They drive Edge or Chrome; set `BROWSER_PATH` if neither is found.

@@ -14,14 +14,3 @@ export const site = {
     { href: "/contact", label: "Contact", world: "Comms" },
   ],
 } as const;
-
-/** The in-world sector a route belongs to, for the HUD readouts. */
-export function sectorFor(pathname: string) {
-  if (pathname === "/") return "Cover";
-  if (pathname === "/work") return "Archive";
-  if (pathname.startsWith("/work/")) return "File";
-  if (pathname === "/about") return "Operator";
-  if (pathname === "/contact") return "Comms";
-  if (pathname === "/lab") return "Lab";
-  return "Unknown";
-}

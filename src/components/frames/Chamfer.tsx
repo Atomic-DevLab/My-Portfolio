@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ChamferSurface, type ChamferSurfaceProps } from "./ChamferSurface";
 
-type ChamferProps = Omit<ChamferSurfaceProps, "className" | "interactive"> & {
+type ChamferProps = Omit<ChamferSurfaceProps, "className"> & {
   as?: "div" | "section" | "article" | "aside" | "span";
   className?: string;
   children?: ReactNode;
 };
 
 /**
- * A box with a chamfered background (Tier 1). The content is never clipped.
- * `isolate` keeps the background layer behind the content without it
- * slipping behind the page.
+ * A box with a filled, chamfered background (Tier 1). The content is never
+ * clipped. `isolate` keeps the background layer behind the content without
+ * it slipping behind the page.
  */
 export function Chamfer({
   as: Tag = "div",

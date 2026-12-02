@@ -69,13 +69,6 @@
   --container-content: 90rem;
   --container-prose: 68ch;
 
-  /* Frame geometry: 45-degree chamfer cut sizes. */
-  --chamfer-xs: 4px;
-  --chamfer-sm: 8px;
-  --chamfer-md: 14px;
-  --chamfer-lg: 24px;
-  --chamfer-xl: 40px;
-
   /*
     Motion. Control layer (Emil Kowalski skills): fast ease-out.
     Cinematic layer (CLAUDE.md Motion): heavier curves, longer scenes.
@@ -123,7 +116,7 @@
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);
   font-stretch: 125%;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: var(--tracking-display);
   text-transform: uppercase;
   text-wrap: balance;
@@ -135,7 +128,7 @@
   font-size: var(--text-heading);
   line-height: var(--text-heading--line-height);
   font-stretch: 125%;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: var(--tracking-heading);
   text-transform: uppercase;
   text-wrap: balance;
@@ -147,7 +140,7 @@
   font-size: var(--text-subheading);
   line-height: var(--text-subheading--line-height);
   font-stretch: 112.5%;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: var(--tracking-heading);
   text-transform: uppercase;
   text-wrap: balance;
@@ -198,26 +191,6 @@
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-}
-
-/*
-  HUD textures: static, decorative overlays. Film grain is fractal noise
-  rendered once into a small tile. Scanlines darken one pixel row in three,
-  which only shows over bright surfaces, like a CRT. Both are hidden for
-  people who ask for more contrast and in forced-colors mode (HudChrome).
-*/
-@utility hud-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-  opacity: 0.07;
-}
-
-@utility hud-scanlines {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 2px,
-    color-mix(in srgb, var(--color-void) 14%, transparent) 2px 3px
-  );
 }
 
 /*

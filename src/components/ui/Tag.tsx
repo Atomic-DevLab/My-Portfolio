@@ -1,28 +1,26 @@
 import type { ReactNode } from "react";
-import { ChamferSurface } from "@/components/frames/ChamferSurface";
 import { cn } from "@/lib/cn";
 
 const tones = {
-  default: { text: "text-steel", dot: "bg-steel" },
-  accent: {
-    text: "text-accent-bright",
-    dot: "bg-accent shadow-[0_0_8px_var(--accent)]",
-  },
-  hazard: { text: "text-hazard", dot: "bg-hazard" },
+  default: "border-line text-steel",
+  accent: "border-accent text-accent-bright",
+  hazard: "border-hazard text-hazard",
 } as const;
 
 type TagProps = {
   tone?: keyof typeof tones;
-  /** Shows a status light before the text. */
+  /**
+   * A small square before the text, for one real status such as
+   * "Available for work". The word carries the meaning, never the color.
+   */
   status?: boolean;
   className?: string;
   children: ReactNode;
 };
 
 /**
- * A small chamfered chip for metadata and statuses, like the SurveilTrack
- * ACTIVE / INACTIVE chips. The status light is decoration: the word carries
- * the meaning, so color is never the only signal.
+ * A small metadata chip with a crisp hairline border. Hazard is only for
+ * real warnings.
  */
 export function Tag({
   tone = "default",
@@ -33,17 +31,13 @@ export function Tag({
   return (
     <span
       className={cn(
-        "relative isolate inline-flex items-center gap-2 px-2.5 py-1 type-label",
-        tones[tone].text,
+        "inline-flex items-center gap-2 border px-2 py-0.5 type-label",
+        tones[tone],
         className,
       )}
     >
-      <ChamferSurface size="xs" fill="panel-raised" className="-z-10" />
       {status && (
-        <span
-          aria-hidden="true"
-          className={cn("size-1.5 shrink-0", tones[tone].dot)}
-        />
+        <span aria-hidden="true" className="size-1.5 shrink-0 bg-current" />
       )}
       {children}
     </span>
