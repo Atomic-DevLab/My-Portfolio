@@ -75,7 +75,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
   - Hairlines for structure. Corner brackets mark keyboard focus.
   - Notches, tabs, bars and `//` stripes are signature details, used once per page at most.
 - Restraint, per screen:
-  - At most one signature element and at most three mono labels.
+  - At most one signature element and at most three mono labels. A repeated list, such as a card grid, counts once.
   - No textures: no grain, scanlines or noise.
   - No game widgets: no stat bars, no HUD readouts, and no status lights except for a real status.
   - No status jargon in the system voice: no uplink, deployment, paused, sector, override, neural or status.

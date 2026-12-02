@@ -8,6 +8,7 @@ const ROUTES = [
   "/",
   "/work",
   "/work/nexus",
+  "/work/project-talos",
   "/about",
   "/contact",
   "/lab",
@@ -73,8 +74,12 @@ try {
           .join(" ");
         const h1 = [...document.querySelectorAll("h1")].filter(visible).length;
         const banned = (document.body.innerText.match(${BANNED}) || [""])[0];
-        const mono = [...document.querySelectorAll(".type-label, .type-micro")]
-          .filter((el) => visible(el) && inView(el) && !el.closest("[data-brand]")).length;
+        // A repeated list (a card grid) counts once: the budget is about
+        // decoration density, not about how many files are listed.
+        const labels = [...document.querySelectorAll(".type-label, .type-micro")]
+          .filter((el) => visible(el) && inView(el) && !el.closest("[data-brand]"));
+        const mono = labels.filter((el) => !el.closest("li")).length
+          + (labels.some((el) => el.closest("li")) ? 1 : 0);
         const textures = [...document.querySelectorAll("*")].filter((el) => {
           const s = getComputedStyle(el);
           return s.position === "fixed" && s.backgroundImage !== "none";
@@ -225,6 +230,35 @@ try {
   check('Work is aria-current="page" on /work', (await current()) === "page");
   await page.goto(BASE + "/work/nexus", 500);
   check('Work is aria-current="true" on a file', (await current()) === "true");
+
+  // 5. The archive filter follows the URL.
+  await page.goto(BASE + "/work?type=software", 700);
+  const filtered = await page.eval(`({
+    cards: document.querySelectorAll("main ul > li").length,
+    current: document.querySelector('[aria-label="Filter by category"] [aria-current="true"]')?.textContent.trim(),
+  })`);
+  check(
+    "?type=software shows only software files",
+    filtered.cards === 1 && filtered.current === "Software",
+    JSON.stringify(filtered),
+  );
+
+  // 6. Old vanilla URLs redirect permanently.
+  for (const [from, to] of [
+    ["/index.html", "/"],
+    ["/work.html", "/work"],
+    ["/about.html", "/about"],
+    ["/project.html?id=multithreaded-http-server", "/work/nexus"],
+  ]) {
+    const response = await fetch(BASE + from, { redirect: "manual" });
+    const location = new URL(response.headers.get("location") ?? "", BASE)
+      .pathname;
+    check(
+      `${from} redirects to ${to}`,
+      response.status === 308 && location === to,
+      `${response.status} ${location}`,
+    );
+  }
 } finally {
   await page.close();
 }

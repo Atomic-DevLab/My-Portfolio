@@ -15,6 +15,13 @@ type ImageFrameProps = {
   sizes: string;
   caption?: string;
   size?: ChamferSize;
+  /** Load early: use for the largest image on screen (the LCP element). */
+  preload?: boolean;
+  /**
+   * A fixed shape such as "16 / 10": the image is cropped to fill it, so
+   * covers in a grid line up whatever their original proportions.
+   */
+  ratio?: string;
   className?: string;
 };
 
@@ -30,6 +37,8 @@ export function ImageFrame({
   sizes,
   caption,
   size = "lg",
+  preload = false,
+  ratio,
   className,
 }: ImageFrameProps) {
   const cut = chamfer[size];
@@ -39,16 +48,21 @@ export function ImageFrame({
     <figure className={cn("relative", className)}>
       <Frame shape={{ cuts: { tl: cut, br: cut } }}>
         <div style={{ padding: GAP }}>
-          <Image
-            src={image}
-            alt={alt}
-            sizes={sizes}
-            placeholder="blur"
-            className="block h-auto w-full"
-            style={{
-              clipPath: chamferClipPath({ tl: imageCut, br: imageCut }),
-            }}
-          />
+          <div style={ratio ? { aspectRatio: ratio } : undefined}>
+            <Image
+              src={image}
+              alt={alt}
+              sizes={sizes}
+              placeholder="blur"
+              preload={preload}
+              className={
+                ratio ? "block size-full object-cover" : "block h-auto w-full"
+              }
+              style={{
+                clipPath: chamferClipPath({ tl: imageCut, br: imageCut }),
+              }}
+            />
+          </div>
         </div>
       </Frame>
       {caption && (
