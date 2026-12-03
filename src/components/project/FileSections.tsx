@@ -1,4 +1,5 @@
 import { ImageFrame } from "@/components/frames/ImageFrame";
+import { Reveal } from "@/components/motion/Reveal";
 import { TitleBar } from "@/components/frames/TitleBar";
 import type { Section } from "@/lib/types";
 
@@ -17,7 +18,7 @@ function FileSection({ section }: { section: Section }) {
   switch (section.kind) {
     case "text":
       return (
-        <section className="grid gap-6 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12">
+        <section className="grid gap-6 border-t border-line pt-10 xl:grid-cols-2 xl:gap-12">
           <h2 className="type-heading">{section.heading}</h2>
           <div className="max-w-prose space-y-4">
             {section.body.map((paragraph) => (
@@ -69,7 +70,9 @@ export function FileSections({ sections }: { sections: readonly Section[] }) {
   return (
     <div className="space-y-20">
       {sections.map((section, index) => (
-        <FileSection key={index} section={section} />
+        <Reveal key={index}>
+          <FileSection section={section} />
+        </Reveal>
       ))}
     </div>
   );

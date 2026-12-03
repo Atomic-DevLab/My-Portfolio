@@ -1,7 +1,9 @@
+import { Reveal } from "@/components/motion/Reveal";
 import { ProjectCard } from "@/components/project/ProjectCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { featured } from "@/content/projects";
 import { site } from "@/content/site";
+import { reveal } from "@/lib/motion";
 
 const CARD_SIZES = "(min-width: 768px) 45vw, 100vw";
 
@@ -27,9 +29,11 @@ export default function HomePage() {
           Selected work
         </h2>
         <ul className="mt-10 grid gap-x-8 gap-y-16 md:grid-cols-2">
-          {featured.map((project) => (
+          {featured.map((project, index) => (
             <li key={project.slug}>
-              <ProjectCard project={project} as="h3" sizes={CARD_SIZES} />
+              <Reveal delay={index * reveal.stagger}>
+                <ProjectCard project={project} as="h3" sizes={CARD_SIZES} />
+              </Reveal>
             </li>
           ))}
         </ul>

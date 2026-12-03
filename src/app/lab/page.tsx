@@ -4,6 +4,7 @@ import { ControlsSection } from "./_sections/ControlsSection";
 import { FramesSection } from "./_sections/FramesSection";
 import { LabelSection } from "./_sections/LabelSection";
 import { MediaSection } from "./_sections/MediaSection";
+import { MotionSection } from "./_sections/MotionSection";
 import { ShellSection } from "./_sections/ShellSection";
 import { PaletteSection } from "./_sections/PaletteSection";
 import { TypeSection } from "./_sections/TypeSection";
@@ -32,6 +33,7 @@ export default function LabPage() {
         <ControlsSection />
         <MediaSection />
         <ShellSection />
+        <MotionSection />
       </div>
     </div>
   );

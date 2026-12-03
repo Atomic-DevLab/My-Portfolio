@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Reveal } from "@/components/motion/Reveal";
 import { about } from "@/content/about";
 
 export const metadata: Metadata = {
@@ -15,19 +16,18 @@ export default function AboutPage() {
 
       <div className="mt-20 space-y-16">
         {about.sections.map((section) => (
-          <section
-            key={section.heading}
-            className="grid gap-6 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12"
-          >
-            <h2 className="type-heading">{section.heading}</h2>
-            <div className="max-w-prose space-y-4">
-              {section.body.map((paragraph) => (
-                <p key={paragraph} className="type-body">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </section>
+          <Reveal key={section.heading}>
+            <section className="grid gap-6 border-t border-line pt-10 xl:grid-cols-2 xl:gap-12">
+              <h2 className="type-heading">{section.heading}</h2>
+              <div className="max-w-prose space-y-4">
+                {section.body.map((paragraph) => (
+                  <p key={paragraph} className="type-body">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </section>
+          </Reveal>
         ))}
       </div>
     </>

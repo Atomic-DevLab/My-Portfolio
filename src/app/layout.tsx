@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/hud/SiteFooter";
 import { SiteHeader } from "@/components/hud/SiteHeader";
 import { ViewportMarks } from "@/components/hud/ViewportMarks";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 import { site } from "@/content/site";
 import { archivo, martianMono } from "@/lib/fonts";
 import "./globals.css";
@@ -26,13 +27,28 @@ export const metadata: Metadata = {
   `scroll-pt-header` keeps in-page links and focused elements out from
   under the sticky header. <main> takes focus from the skip link
   (tabIndex -1); it is a container, so it shows no focus ring.
+
+  The inline script restores the visitor's "Reduce motion" choice before
+  the first paint, so a reload never flashes full motion. It changes an
+  attribute on <html> before React hydrates, hence suppressHydrationWarning
+  (which covers that one element only). The <noscript> style keeps every
+  revealed block visible if JavaScript never runs.
 */
+const restoreMotionSetting = `try{if(localStorage.getItem("motion")==="reduced")document.documentElement.dataset.motion="reduced"}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${archivo.variable} ${martianMono.variable} scroll-pt-header`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: restoreMotionSetting }} />
+        <noscript>
+          <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
+      </head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
@@ -40,15 +56,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-content flex-1 px-gutter py-12 focus-visible:outline-none"
-        >
-          {children}
-        </main>
-        <SiteFooter />
+        <MotionProvider>
+          <SiteHeader />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-content flex-1 px-gutter py-12 focus-visible:outline-none"
+          >
+            {children}
+          </main>
+          <SiteFooter />
+        </MotionProvider>
         <ViewportMarks />
       </body>
     </html>

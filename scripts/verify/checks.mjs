@@ -259,6 +259,168 @@ try {
       `${response.status} ${location}`,
     );
   }
+
+  // 7. Motion (Phase 6).
+  const scrollThrough = () =>
+    page.eval(`(async () => {
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += innerHeight / 2) {
+        scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      await new Promise((r) => setTimeout(r, 1200));
+    })()`);
+  for (const route of ["/", "/work", "/work/project-talos", "/about"]) {
+    await page.viewport(1536, 864, layouts[2]);
+    await page.goto(BASE + route, 300);
+    // Content first: nothing in view at load is hidden.
+    const hiddenAtLoad =
+      await page.eval(`[...document.querySelectorAll("[data-reveal]")]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })
+      .filter((el) => getComputedStyle(el).opacity !== "1").length`);
+    check(
+      `content first: nothing in view hidden at load ${route}`,
+      hiddenAtLoad === 0,
+      `${hiddenAtLoad}`,
+    );
+    await page.eval(`window.__cls = 0; new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value;
+    }).observe({ type: "layout-shift", buffered: true })`);
+    await scrollThrough();
+    const after = await page.eval(`({
+      unrevealed: [...document.querySelectorAll("[data-reveal]")].filter((el) => getComputedStyle(el).opacity !== "1").length,
+      cls: Math.round(window.__cls * 1000) / 1000,
+    })`);
+    check(
+      `every block revealed after scrolling ${route}`,
+      after.unrevealed === 0,
+      `${after.unrevealed} hidden`,
+    );
+    check(
+      `layout shift under 0.1 ${route}`,
+      after.cls < 0.1,
+      `CLS ${after.cls}`,
+    );
+  }
+
+  // The toggle persists, survives a reload and switches CSS motion off too.
+  await page.goto(BASE + "/", 500);
+  await page.eval(
+    `document.querySelector("footer button[aria-pressed]").click()`,
+  );
+  await page.wait(200);
+  const toggled = await page.eval(`({
+    attr: document.documentElement.dataset.motion,
+    pressed: document.querySelector("footer button[aria-pressed]").getAttribute("aria-pressed"),
+    stored: localStorage.getItem("motion"),
+  })`);
+  check(
+    "toggle marks <html> and saves the choice",
+    toggled.attr === "reduced" &&
+      toggled.pressed === "true" &&
+      toggled.stored === "reduced",
+    JSON.stringify(toggled),
+  );
+  await page.goto(BASE + "/work", 500);
+  const persisted = await page.eval(`({
+    attr: document.documentElement.dataset.motion,
+    transition: getComputedStyle(document.querySelector('nav[aria-label="Main"] a')).transitionDuration,
+  })`);
+  check(
+    "choice survives a reload, CSS transitions off",
+    persisted.attr === "reduced" && persisted.transition === "0s",
+    JSON.stringify(persisted),
+  );
+  await page.eval(
+    `document.querySelector("footer button[aria-pressed]").click()`,
+  );
+  await page.wait(200);
+  check(
+    "toggle turns full motion back on",
+    (await page.eval("document.documentElement.dataset.motion ?? 'full'")) ===
+      "full",
+  );
+
+  // With the operating system asking for reduced motion, reveals do not move.
+  await page.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  await page.goto(BASE + "/about", 400);
+  const moved = await page.eval(`(async () => {
+    const last = [...document.querySelectorAll("[data-reveal]")].at(-1);
+    last.scrollIntoView({ block: "center" });
+    await new Promise((r) => setTimeout(r, 120));
+    return getComputedStyle(last).transform;
+  })()`);
+  check(
+    "reduced motion: reveals fade without moving",
+    moved === "none" || moved === "matrix(1, 0, 0, 1, 0, 0)",
+    moved,
+  );
+  await page.send("Emulation.setEmulatedMedia", { features: [] });
+
+  // 8. No heading splits a word across two lines (the overflow safety net
+  // wraps long words rather than scrolling sideways, but a heading must
+  // never need it). A word that wraps has more than one line box.
+  for (const layout of layouts) {
+    await page.viewport(layout.width, layout.height, layout);
+    for (const route of ROUTES) {
+      await page.goto(BASE + route, 400);
+      const split = await page.eval(`(() => {
+        const found = [];
+        for (const heading of document.querySelectorAll("h1, h2, h3")) {
+          if (!heading.checkVisibility()) continue;
+          const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const match of node.data.matchAll(/\\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+              if (lines.size > 1) found.push(match[0]);
+            }
+          }
+        }
+        return found;
+      })()`);
+      check(
+        `no word split across lines ${layout.width}px ${route}`,
+        split.length === 0,
+        split.join(", "),
+      );
+    }
+  }
+
+  // Frame rate while revealing, on a phone with the CPU slowed 4x, measured
+  // in a fresh browser like a new visitor's. (After minutes of scripted
+  // navigation the long-lived session stopped delivering animation frames.)
+  // Reported only: headless rendering differs from a real phone's GPU.
+  const fresh = await launch();
+  await fresh.viewport(360, 780, layouts[1]);
+  await fresh.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await fresh.goto(BASE + "/work", 600);
+  // Gaps between consecutive frame timestamps. (Measuring from
+  // performance.now() is wrong: a frame's timestamp marks when it started,
+  // which can be earlier.)
+  const fps = await fresh.eval(`(async () => {
+    const stamps = [];
+    let running = true;
+    const tick = (now) => { stamps.push(now); if (running) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 260) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 160));
+    }
+    await new Promise((r) => setTimeout(r, 600));
+    running = false;
+    const gaps = stamps.slice(1).map((t, i) => t - stamps[i]).sort((a, b) => a - b);
+    if (gaps.length === 0) return { average: 0, p95: 0 };
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    return { average: Math.round(1000 / mean), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]) };
+  })()`);
+  await fresh.close();
+  console.log(
+    `INFO  frame rate on /work, phone, CPU 4x slower: ${fps.average} fps average, 95th percentile frame ${fps.p95} ms`,
+  );
 } finally {
   await page.close();
 }

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Reveal } from "@/components/motion/Reveal";
 import { cn } from "@/lib/cn";
+import { reveal } from "@/lib/motion";
 import type { Category, Project } from "@/lib/types";
 import { ProjectCard } from "./ProjectCard";
 
@@ -79,9 +81,12 @@ export function ArchiveView({
         </p>
       </div>
       <ul className="mt-12 grid gap-x-8 gap-y-16 sm:grid-cols-2 xl:grid-cols-3">
-        {shown.map((project) => (
+        {shown.map((project, index) => (
           <li key={project.slug}>
-            <ProjectCard project={project} sizes={SIZES} />
+            {/* A small stagger across each row of three. */}
+            <Reveal delay={(index % 3) * reveal.stagger}>
+              <ProjectCard project={project} sizes={SIZES} />
+            </Reveal>
           </li>
         ))}
       </ul>

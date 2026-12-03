@@ -1,9 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useInView } from "motion/react";
+import * as m from "motion/react-m";
+import { useCallback, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useDevicePixelRatio } from "@/lib/hooks/useDevicePixelRatio";
 import { useElementSize } from "@/lib/hooks/useElementSize";
+import { draw as drawTokens, ease } from "@/lib/motion";
+import { useReducedMotionPreference } from "@/lib/motion-preference";
 import {
   barRect,
   framePoints,
@@ -35,6 +39,8 @@ type FrameProps = {
   /** Thickness of the bars laid along edges, in px. */
   barThickness?: number;
   fill?: keyof typeof fills;
+  /** Draw the outline in when the frame first scrolls into view. */
+  draw?: boolean;
   as?: "div" | "section" | "article" | "aside" | "header" | "figure";
   className?: string;
   children?: ReactNode;
@@ -50,9 +56,10 @@ type FrameProps = {
  * with crisp edges so they land on the pixel grid; only the 45-degree
  * diagonals stay anti-aliased.
  *
- * The outline appears once the element is measured, which happens before
- * the first paint after hydration. `isolate` plus `-z-10` keeps the SVG
- * behind the content inside this box.
+ * Draw-in (Phase 6): the outline traces itself (`pathLength` 0 to 1) the
+ * first time the frame is in view, then the bars fade in. With reduced
+ * motion the frame simply appears drawn. Decoration only: the content
+ * inside is never hidden or delayed.
  */
 export function Frame({
   shape = {},
@@ -60,13 +67,26 @@ export function Frame({
   strokeWidth = 1,
   barThickness = 6,
   fill = "none",
+  draw = true,
   as: Tag = "div",
   className,
   children,
 }: FrameProps) {
-  const [ref, size] = useElementSize<HTMLElement>();
-  const dpr = useDevicePixelRatio();
+  const [sizeRef, size] = useElementSize<HTMLElement>();
+  const viewRef = useRef<HTMLElement | null>(null);
+  const ref = useCallback(
+    (node: HTMLElement | null) => {
+      viewRef.current = node;
+      return sizeRef(node);
+    },
+    [sizeRef],
+  );
+  const inView = useInView(viewRef, { once: true, amount: drawTokens.amount });
+  const reduced = useReducedMotionPreference();
+  const animated = draw && !reduced;
+  const drawn = !animated || inView;
 
+  const dpr = useDevicePixelRatio();
   const stroke = Math.max(1, Math.floor(strokeWidth * dpr + 1e-6)) / dpr;
   const inset = stroke / 2;
   const points = size ? framePoints(size.width, size.height, shape, inset) : [];
@@ -78,6 +98,12 @@ export function Frame({
         )
         .filter((rect): rect is Rect => rect !== null)
     : [];
+
+  const trace = {
+    initial: animated ? { pathLength: 0 } : false,
+    animate: { pathLength: drawn ? 1 : 0 },
+    transition: { duration: drawTokens.duration, ease: ease.outExpo },
+  } as const;
 
   return (
     <Tag ref={ref} className={cn("relative isolate", className)}>
@@ -97,29 +123,37 @@ export function Frame({
             // reliably resolved inside SVG presentation attributes.
             <path d={toSvgPath(points)} style={{ fill: fills[fill] }} />
           )}
-          <path
+          <m.path
             d={straight}
             fill="none"
             stroke="currentColor"
             strokeWidth={stroke}
             strokeLinecap="square"
             shapeRendering="crispEdges"
+            {...trace}
           />
           {diagonal && (
-            <path
+            <m.path
               d={diagonal}
               fill="none"
               stroke="currentColor"
               strokeWidth={stroke}
               strokeLinecap="square"
+              {...trace}
             />
           )}
           {bars.map((rect, index) => (
-            <rect
+            <m.rect
               key={index}
               {...rect}
               fill="currentColor"
               shapeRendering="crispEdges"
+              initial={animated ? { opacity: 0 } : false}
+              animate={{ opacity: drawn ? 1 : 0 }}
+              transition={{
+                duration: drawTokens.duration / 2,
+                delay: animated ? drawTokens.duration / 2 : 0,
+              }}
             />
           ))}
         </svg>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { ImageFrame } from "@/components/frames/ImageFrame";
+import { Reveal } from "@/components/motion/Reveal";
 import { FileSections } from "@/components/project/FileSections";
 import { Label } from "@/components/ui/Label";
 import { getProject, nextProject, projects } from "@/content/projects";
@@ -37,7 +38,10 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
 
   return (
     <article style={accent}>
-      <Label parts={[project.fileId, ...project.tags, String(project.year)]} />
+      <Label
+        decode
+        parts={[project.fileId, ...project.tags, String(project.year)]}
+      />
       <h1 className="mt-3 type-title">{project.title}</h1>
       <p className="mt-8 max-w-prose type-lead text-steel">{project.summary}</p>
 
@@ -68,7 +72,7 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
         <FileSections sections={project.sections} />
       </div>
 
-      <div className="mt-24 border-t border-line pt-8">
+      <Reveal className="mt-24 border-t border-line pt-8">
         <p className="type-control text-steel">Next file</p>
         <Link
           href={`/work/${next.slug}`}
@@ -78,7 +82,7 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
             {next.title}
           </span>
         </Link>
-      </div>
+      </Reveal>
     </article>
   );
 }

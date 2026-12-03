@@ -1,6 +1,20 @@
 @import "tailwindcss";
 
 /*
+  `motion-safe:` also respects the site's motion toggle: it applies only
+  when the operating system allows motion AND <html> is not marked
+  data-motion="reduced" (src/lib/motion-preference.ts sets it, and an
+  inline script in the root layout restores it before the first paint).
+*/
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion="reduced"]) *) {
+      @slot;
+    }
+  }
+}
+
+/*
   Design tokens. The rules behind them: CLAUDE.md (Design) and docs/PLAN.md
   section 2.2. Components use these tokens only, never raw values.
 
