@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Scene } from "@/components/motion/Scene";
 import { ControlsSection } from "./_sections/ControlsSection";
 import { FramesSection } from "./_sections/FramesSection";
 import { LabelSection } from "./_sections/LabelSection";
@@ -20,21 +21,24 @@ export default function LabPage() {
   if (process.env.VERCEL_ENV === "production") notFound();
 
   return (
-    <div className="mx-auto max-w-content">
-      <h1 className="type-title">Lab</h1>
-      <p className="mt-6 max-w-prose type-lead text-steel">
-        Every token and component, built and checked here before a page uses it.
-      </p>
-      <div className="mt-16 space-y-20">
-        <PaletteSection />
-        <TypeSection />
-        <LabelSection />
-        <FramesSection />
-        <ControlsSection />
-        <MediaSection />
-        <ShellSection />
-        <MotionSection />
+    <Scene>
+      <div className="mx-auto max-w-content">
+        <h1 className="type-title">Lab</h1>
+        <p className="mt-6 max-w-prose type-lead text-steel">
+          Every token and component, built and checked here before a page uses
+          it.
+        </p>
+        <div className="mt-16 space-y-20">
+          <PaletteSection />
+          <TypeSection />
+          <LabelSection />
+          <FramesSection />
+          <ControlsSection />
+          <MediaSection />
+          <ShellSection />
+          <MotionSection />
+        </div>
       </div>
-    </div>
+    </Scene>
   );
 }

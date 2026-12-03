@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from "next/image";
+import { ViewTransition } from "react";
 import { cn } from "@/lib/cn";
 import { Frame } from "./Frame";
 import { chamferClipPath, insetChamfer } from "./geometry";
@@ -22,6 +23,11 @@ type ImageFrameProps = {
    * covers in a grid line up whatever their original proportions.
    */
   ratio?: string;
+  /**
+   * Pairs this image with one on another page: when a navigation swaps
+   * one for the other, the image travels between them (D24).
+   */
+  transitionName?: string;
   className?: string;
 };
 
@@ -39,29 +45,45 @@ export function ImageFrame({
   size = "lg",
   preload = false,
   ratio,
+  transitionName,
   className,
 }: ImageFrameProps) {
   const cut = chamfer[size];
   const imageCut = `${insetChamfer(cut, GAP)}px`;
+
+  const picture = (
+    <Image
+      src={image}
+      alt={alt}
+      sizes={sizes}
+      placeholder="blur"
+      preload={preload}
+      className={ratio ? "block size-full object-cover" : "block h-auto w-full"}
+      style={{
+        clipPath: chamferClipPath({ tl: imageCut, br: imageCut }),
+      }}
+    />
+  );
 
   return (
     <figure className={cn("relative", className)}>
       <Frame shape={{ cuts: { tl: cut, br: cut } }}>
         <div style={{ padding: GAP }}>
           <div style={ratio ? { aspectRatio: ratio } : undefined}>
-            <Image
-              src={image}
-              alt={alt}
-              sizes={sizes}
-              placeholder="blur"
-              preload={preload}
-              className={
-                ratio ? "block size-full object-cover" : "block h-auto w-full"
-              }
-              style={{
-                clipPath: chamferClipPath({ tl: imageCut, br: imageCut }),
-              }}
-            />
+            {transitionName ? (
+              // Only the image travels; each page's frame stays and draws
+              // around it. `share` names the CSS class for the trip, and
+              // `default="none"` keeps it still in every other transition.
+              <ViewTransition
+                name={transitionName}
+                share="cover"
+                default="none"
+              >
+                {picture}
+              </ViewTransition>
+            ) : (
+              picture
+            )}
           </div>
         </div>
       </Frame>

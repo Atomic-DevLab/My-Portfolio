@@ -24,7 +24,12 @@ const KEYS = {
   Escape: { code: "Escape", keyCode: 27 },
 };
 
-export async function launch() {
+/**
+ * `intro: false` (the default) marks the once-per-session intro as already
+ * seen in every page this browser opens, so checks and screenshots see the
+ * page itself. Pass `intro: true` to test the intro.
+ */
+export async function launch({ intro = false } = {}) {
   const browser = CANDIDATES.find((path) => path && existsSync(path));
   if (!browser) throw new Error("No Chromium browser found. Set BROWSER_PATH.");
 
@@ -98,6 +103,11 @@ export async function launch() {
 
   await send("Page.enable");
   await send("Runtime.enable");
+  if (!intro) {
+    await send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `try{sessionStorage.setItem("intro","1")}catch(e){}`,
+    });
+  }
 
   const page = {
     send,
@@ -147,6 +157,37 @@ export async function launch() {
       });
       await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
       await delay(120);
+    },
+    /**
+     * A real mouse click (move, press, release) at a point in the viewport.
+     * `modifiers`: 2 is Ctrl, 4 is Cmd (Meta), 8 is Shift.
+     */
+    async clickAt(x, y, modifiers = 0) {
+      for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+        await send("Input.dispatchMouseEvent", {
+          type,
+          x,
+          y,
+          modifiers,
+          button: type === "mouseMoved" ? "none" : "left",
+          buttons: type === "mousePressed" ? 1 : 0,
+          clickCount: 1,
+        });
+      }
+    },
+    /** Scrolls the first match for `selector` into view and clicks it. */
+    async click(selector, modifiers = 0) {
+      const point = await page.eval(`(async () => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        const before = el.getBoundingClientRect();
+        if (before.top < 0 || before.bottom > innerHeight) {
+          el.scrollIntoView({ block: "center" });
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 40) };
+      })()`);
+      await page.clickAt(point.x, point.y, modifiers);
     },
     /** A short description of the focused element. */
     focused() {

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { Intro } from "@/components/hud/Intro";
 import { SiteFooter } from "@/components/hud/SiteFooter";
 import { SiteHeader } from "@/components/hud/SiteHeader";
 import { ViewportMarks } from "@/components/hud/ViewportMarks";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { SceneDirector } from "@/components/motion/SceneDirector";
 import { site } from "@/content/site";
 import { archivo, martianMono } from "@/lib/fonts";
+import { introScript } from "@/lib/intro-script";
 import "./globals.css";
 
 // Every route must be fully static (CLAUDE.md: every page is statically
@@ -28,11 +31,13 @@ export const metadata: Metadata = {
   under the sticky header. <main> takes focus from the skip link
   (tabIndex -1); it is a container, so it shows no focus ring.
 
-  The inline script restores the visitor's "Reduce motion" choice before
-  the first paint, so a reload never flashes full motion. It changes an
-  attribute on <html> before React hydrates, hence suppressHydrationWarning
-  (which covers that one element only). The <noscript> style keeps every
-  revealed block visible if JavaScript never runs.
+  Two inline scripts run before the first paint. The first restores the
+  visitor's "Reduce motion" choice, so a reload never flashes full motion.
+  The second starts the intro on a session's first page (Intro.tsx). Both
+  change attributes on <html> before React hydrates, hence
+  suppressHydrationWarning (which covers that one element only). The
+  <noscript> style keeps every revealed block visible if JavaScript never
+  runs; the intro needs no such rule, because only its script shows it.
 */
 const restoreMotionSetting = `try{if(localStorage.getItem("motion")==="reduced")document.documentElement.dataset.motion="reduced"}catch(e){}`;
 
@@ -45,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreMotionSetting }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <noscript>
           <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>
         </noscript>
@@ -66,8 +72,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <SceneDirector />
         </MotionProvider>
         <ViewportMarks />
+        <Intro />
       </body>
     </html>
   );

@@ -6,6 +6,7 @@ import { useCallback, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useDevicePixelRatio } from "@/lib/hooks/useDevicePixelRatio";
 import { useElementSize } from "@/lib/hooks/useElementSize";
+import { useIntroDone } from "@/lib/intro-gate";
 import { draw as drawTokens, ease } from "@/lib/motion";
 import { useReducedMotionPreference } from "@/lib/motion-preference";
 import {
@@ -57,7 +58,8 @@ type FrameProps = {
  * diagonals stay anti-aliased.
  *
  * Draw-in (Phase 6): the outline traces itself (`pathLength` 0 to 1) the
- * first time the frame is in view, then the bars fade in. With reduced
+ * first time the frame is in view, then the bars fade in. While the intro
+ * covers the page it waits, so the drawing is seen (Phase 7). With reduced
  * motion the frame simply appears drawn. Decoration only: the content
  * inside is never hidden or delayed.
  */
@@ -82,9 +84,10 @@ export function Frame({
     [sizeRef],
   );
   const inView = useInView(viewRef, { once: true, amount: drawTokens.amount });
+  const introDone = useIntroDone();
   const reduced = useReducedMotionPreference();
   const animated = draw && !reduced;
-  const drawn = !animated || inView;
+  const drawn = !animated || (inView && introDone);
 
   const dpr = useDevicePixelRatio();
   const stroke = Math.max(1, Math.floor(strokeWidth * dpr + 1e-6)) / dpr;

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Scene cuts between pages and the intro (Phase 7). */
+@import "./transitions.css";
 
 /*
   `motion-safe:` also respects the site's motion toggle: it applies only
@@ -93,6 +95,14 @@
   --duration-control: 160ms;
   --duration-panel: 320ms;
   --duration-scene: 900ms;
+  /* Scene cuts and the intro (transitions.css, D24). */
+  --duration-exit: 200ms;
+  --duration-wipe: 700ms;
+  --duration-morph: 600ms;
+  --duration-intro-draw: 500ms;
+  --duration-intro-fill: 300ms;
+  --duration-intro-exit: 550ms;
+  --distance-rise: 16px;
 }
 
 /*

@@ -1,3 +1,4 @@
+import { Scene } from "@/components/motion/Scene";
 import { Reveal } from "@/components/motion/Reveal";
 import { ProjectCard } from "@/components/project/ProjectCard";
 import { ButtonLink } from "@/components/ui/Button";
@@ -9,7 +10,7 @@ const CARD_SIZES = "(min-width: 768px) 45vw, 100vw";
 
 export default function HomePage() {
   return (
-    <>
+    <Scene>
       <h1 className="type-display">{site.name}</h1>
       <p className="mt-4 type-subheading text-steel">{site.role}</p>
       <p className="mt-12 max-w-prose type-lead">{site.tagline}</p>
@@ -38,6 +39,6 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
-    </>
+    </Scene>
   );
 }

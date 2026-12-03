@@ -1,3 +1,4 @@
+import { Scene } from "@/components/motion/Scene";
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
 import { about } from "@/content/about";
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <>
+    <Scene>
       <h1 className="type-title">About</h1>
       <p className="mt-8 max-w-prose type-lead">{about.lead}</p>
       <p className="mt-4 max-w-prose type-body text-steel">{about.intro}</p>
@@ -30,6 +31,6 @@ export default function AboutPage() {
           </Reveal>
         ))}
       </div>
-    </>
+    </Scene>
   );
 }

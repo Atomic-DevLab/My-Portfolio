@@ -260,6 +260,18 @@ try {
     );
   }
 
+  // Unknown addresses get a real 404 whose page is in the HTML itself,
+  // not drawn later by JavaScript (D16, fixed in Phase 7).
+  for (const path of ["/work/fake", "/work/nexus-2", "/nope"]) {
+    const response = await fetch(BASE + path);
+    const html = await response.text();
+    check(
+      `${path} is a 404 with its heading in the HTML`,
+      response.status === 404 && /<h1[^>]*>Page not found/.test(html),
+      `${response.status}`,
+    );
+  }
+
   // 7. Motion (Phase 6).
   const scrollThrough = () =>
     page.eval(`(async () => {
@@ -388,6 +400,241 @@ try {
         split.join(", "),
       );
     }
+  }
+
+  // 9. Scene cuts between pages (Phase 7). A fresh browser: these time
+  // animations, which a long-lived session stops delivering (see below).
+  const scenes = await launch();
+  try {
+    await scenes.viewport(1440, 900, layouts[2]);
+    await scenes.goto(BASE + "/", 600);
+    // Record every view transition: its scene, animations and length.
+    const record = () =>
+      scenes.eval(`(() => {
+        window.__cuts = [];
+        if (window.__recording) return;
+        window.__recording = true;
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (arg) => {
+          const transition = start(arg);
+          const cut = { at: performance.now(), scene: document.documentElement.dataset.scene };
+          window.__cuts.push(cut);
+          transition.ready.then(() => {
+            cut.animations = document.getAnimations()
+              .map((a) => (a.effect?.pseudoElement ?? "") + " " + (a.animationName ?? ""))
+              .filter((name) => name.startsWith("::view-transition"));
+          }, () => {});
+          transition.finished.then(() => { cut.ms = Math.round(performance.now() - cut.at); });
+          return transition;
+        };
+      })()`);
+    const cuts = () => scenes.eval("window.__cuts");
+    const nav = (href) => `nav[aria-label="Main"] a[href="${href}"]`;
+    const settled = () =>
+      scenes.eval(`({
+        path: location.pathname,
+        h1: getComputedStyle(document.querySelector("main h1")).opacity,
+        cutRunning: Boolean(document.activeViewTransition),
+      })`);
+
+    await record();
+    await scenes.click(nav("/work"));
+    await scenes.wait(1200);
+    let [cut] = await cuts();
+    check(
+      "a link plays the full cut on a first visit, under 1 s",
+      cut?.scene === "full" && cut.ms < 1000,
+      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+    );
+
+    await record();
+    await scenes.click('a[href="/work/nexus"]');
+    await scenes.wait(1200);
+    [cut] = await cuts();
+    const landed = await scenes.eval(
+      `({ y: scrollY, focus: document.activeElement?.id })`,
+    );
+    check(
+      "a card's cover travels to the case study",
+      Boolean(cut?.animations?.some((name) => name.includes("(cover-nexus)"))),
+      cut?.animations?.join(" | "),
+    );
+    check(
+      "the case study starts at the top, focus on <main>",
+      landed.y === 0 && landed.focus === "main",
+      JSON.stringify(landed),
+    );
+
+    await scenes.eval("history.back()");
+    await scenes.wait(700);
+    const back = await settled();
+    await scenes.eval("history.forward()");
+    await scenes.wait(700);
+    const forward = await settled();
+    check(
+      "back and forward work and leave the page visible",
+      back.path === "/work" &&
+        forward.path === "/work/nexus" &&
+        back.h1 === "1" &&
+        forward.h1 === "1" &&
+        !back.cutRunning &&
+        !forward.cutRunning,
+      JSON.stringify({ back, forward }),
+    );
+
+    await scenes.click(nav("/about"));
+    await scenes.wait(1200);
+    await record();
+    await scenes.click(nav("/work"));
+    await scenes.wait(900);
+    [cut] = await cuts();
+    check(
+      "a repeat visit plays the short cut",
+      cut?.scene === "short" && cut.ms < 600,
+      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+    );
+
+    await record();
+    await scenes.eval(`sessionStorage.removeItem("scenes")`);
+    await scenes.click(nav("/contact"));
+    await scenes.wait(120);
+    await scenes.press("Tab");
+    await scenes.wait(300);
+    [cut] = await cuts();
+    check(
+      "any key fast-forwards a cut",
+      cut?.scene === "full" && cut.ms < 400,
+      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+    );
+
+    await scenes.eval(`sessionStorage.removeItem("scenes")`);
+    await scenes.click(nav("/about"));
+    await scenes.wait(120);
+    await scenes.click(nav("/work"));
+    await scenes.wait(1200);
+    check(
+      "a click mid-cut goes to the new destination",
+      (await settled()).path === "/work",
+      (await settled()).path,
+    );
+
+    await scenes.send("Target.setDiscoverTargets", { discover: true });
+    const tabs = async () =>
+      (await scenes.send("Target.getTargets")).targetInfos.filter(
+        (target) => target.type === "page",
+      ).length;
+    const tabsBefore = await tabs();
+    await scenes.click(nav("/about"), 2);
+    await scenes.wait(1000);
+    check(
+      "Ctrl-click opens a new tab and stays",
+      (await tabs()) === tabsBefore + 1 && (await settled()).path === "/work",
+    );
+
+    await scenes.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await record();
+    await scenes.click(nav("/contact"));
+    await scenes.wait(800);
+    [cut] = await cuts();
+    check(
+      "reduced motion: cuts crossfade without moving",
+      cut?.scene === "reduced" &&
+        !cut.animations.some((name) => /scene-(rise|wipe|leave)/.test(name)),
+      cut?.animations?.join(" | "),
+    );
+  } finally {
+    await scenes.close();
+  }
+
+  // 10. The intro (Phase 7), in a browser that has not seen it.
+  const intro = await launch({ intro: true });
+  try {
+    await intro.viewport(1440, 900, layouts[2]);
+    const introState = () =>
+      intro.eval(`({
+        state: document.documentElement.dataset.intro ?? null,
+        shown: getComputedStyle(document.querySelector(".intro")).display !== "none",
+        mark: getComputedStyle(document.querySelector("[data-brand-mark]")).visibility,
+        t: Math.round(performance.now()),
+      })`);
+    // Watch it play: which states it passes through, and when it ends.
+    const watch = async () => {
+      const seen = [];
+      for (let i = 0; i < 60; i++) {
+        const now = await introState();
+        if (seen.at(-1)?.state !== now.state) seen.push(now);
+        if (now.state === null && seen.length > 1) break;
+        await intro.wait(40);
+      }
+      return seen;
+    };
+
+    await intro.send("Page.navigate", { url: BASE + "/" });
+    await intro.wait(60);
+    const timeline = await watch();
+    const playing = timeline.find((step) => step.state === "play");
+    const ended = timeline.at(-1);
+    check(
+      "the intro plays on a session's first page",
+      Boolean(playing?.shown) && playing.mark === "hidden",
+      JSON.stringify(timeline),
+    );
+    check(
+      "the intro ends in under 1.5 s and hands over to the header mark",
+      ended.state === null &&
+        !ended.shown &&
+        ended.mark === "visible" &&
+        ended.t - playing.t < 1500,
+      `${ended.t - (playing?.t ?? 0)} ms`,
+    );
+
+    await intro.goto(BASE + "/work", 100);
+    const again = await introState();
+    check(
+      "the intro shows once per session",
+      again.state === null && !again.shown,
+      JSON.stringify(again),
+    );
+
+    await intro.eval(`sessionStorage.removeItem("intro")`);
+    await intro.send("Page.navigate", { url: BASE + "/about" });
+    await intro.wait(300);
+    await intro.press("Tab");
+    await intro.wait(250);
+    const skipped = await introState();
+    check(
+      "any key skips the intro",
+      skipped.state === null && !skipped.shown,
+      JSON.stringify(skipped),
+    );
+
+    await intro.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await intro.eval(`sessionStorage.removeItem("intro")`);
+    await intro.send("Page.navigate", { url: BASE + "/" });
+    await intro.wait(60);
+    const still = await watch();
+    check(
+      "reduced motion: a still mark that fades",
+      still.some((step) => step.state === "still") &&
+        still.some((step) => step.state === "fade") &&
+        still.at(-1).state === null,
+      still.map((step) => step.state).join(" > "),
+    );
+    await intro.send("Emulation.setEmulatedMedia", { features: [] });
+
+    await intro.send("Emulation.setScriptExecutionDisabled", { value: true });
+    await intro.eval(`sessionStorage.removeItem("intro")`);
+    await intro.goto(BASE + "/", 300);
+    check(
+      "without JavaScript the intro never covers the page",
+      !(await introState()).shown,
+    );
+  } finally {
+    await intro.close();
   }
 
   // Frame rate while revealing, on a phone with the CPU slowed 4x, measured

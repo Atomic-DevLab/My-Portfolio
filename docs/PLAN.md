@@ -1,6 +1,6 @@
 # Portfolio v2: Structural Plan
 
-Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 6 are done. Phase 7 (scene transitions and the intro) is next. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
+Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is next. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
 
 How the docs fit together:
 - `CLAUDE.md` holds the rules. It is short and loaded in every session.
@@ -51,7 +51,7 @@ How the docs fit together:
 | D12 | Visual priority | The Subject 25 and Tactical Ink style is the primary goal. The game structure serves it. The yellow references (cyberpunk.net and the phone frame) are secondary, so yellow stays rare. | Owner direction, 2026-11-30. |
 | D13 | Frame vectors | I design the frames in code. When you have a specific frame in mind, you send it as an SVG, and I turn it into a frame component (section 5.5). | Frames drawn in code scale to any content size and can animate. Your vectors cover the shapes that are faster to draw than to describe. |
 | D14 | Design skills | Installed 10 of Emil Kowalski's 21 skills (MIT) into `.claude/skills/` on 2026-11-30: emil-design-eng, animate, choreograph, animation-performance, review-animations, improve-animations, find-animation-opportunities, animation-vocabulary, break-ui, mobile-native. Motion is split into a control layer that follows these skills and a cinematic layer that follows the immersion-first rules (`CLAUDE.md`, Motion). | The skills set a high bar for how controls should feel. The others were left out for three reasons. Some are for other platforms (React Native, Expo, Swift). Some push libraries this project doesn't use (pick-ui-library, ask-sonner, gestures). The rest conflict with the look or the immersion goal (apple-design, remove-animations). |
-| D16 | Next.js 16.4 specifics | Scaffolded with Next.js 16.4.6, React 19.3 and Tailwind 4.3 (via the Turbopack plugin). `cacheComponents` and `partialPrefetching` are kept on. `ensureStatic = "navigation"` is set on the root layout. Unknown project slugs call `notFound()`, because `dynamicParams` breaks the build with Cache Components. The bundled docs in `node_modules/next/dist/docs/` outrank memory (`AGENTS.md`). | Both features become the default in the next major version, and this site is fully static. `ensureStatic` makes the build enforce "every page is static". Without it, an unknown slug streamed a 200 status with an empty shell, which is a soft 404. With it, the response is a real 404 marked `noindex`. **Known issue:** that 404's not-found UI renders in the browser rather than in the plain HTML; revisit in Phase 5. **Phase 7 impact:** Next.js keeps recently visited routes mounted but hidden (React `<Activity>`), so transitions must not rely on pages unmounting. |
+| D16 | Next.js 16.4 specifics | Scaffolded with Next.js 16.4.6, React 19.3 and Tailwind 4.3 (via the Turbopack plugin). `cacheComponents` and `partialPrefetching` are kept on. `ensureStatic = "navigation"` is set on the root layout. Unknown project slugs call `notFound()`, because `dynamicParams` breaks the build with Cache Components. The bundled docs in `node_modules/next/dist/docs/` outrank memory (`AGENTS.md`). | Both features become the default in the next major version, and this site is fully static. `ensureStatic` makes the build enforce "every page is static". Without it, an unknown slug streamed a 200 status with an empty shell, which is a soft 404. With it, the response is a real 404 marked `noindex`. **Known issue (fixed in Phase 7, D24):** that 404's not-found UI rendered in the browser rather than in the plain HTML. **Phase 7 impact:** Next.js keeps recently visited routes mounted but hidden (React `<Activity>`), so transitions must not rely on pages unmounting. |
 | D17 | Design system (Phase 2) | Tailwind's default colors, font sizes and font families are switched off, so only tokens exist. Nine type roles named by purpose (`type-display` … `type-micro`). Browser surfaces are themed: selection, caret, scrollbars, underlines. The display size keeps "MUHAMMAD" at about 92% of the line from 320 px up, and the large roles wrap long words instead of overflowing. Bracket labels stay, even though Impeccable bans eyebrows above headings, but they must carry real metadata (category, file ID, status), never repeat the heading. | Measured contrast on void: bone 17.09, steel 6.00, line-strong 3.84, signal 4.68, signal-bright 6.63, hazard 15.62. Signal red turned out higher than estimated, so it is safe for normal text too. Small red text still prefers `accent-bright`. Workflow note: on Windows the dev server's file watcher can miss CSS edits, so visual checks run on a production build (`next start`). |
 | D18 | Frame system (Phase 3) | `geometry.ts` holds pure functions (28 Vitest tests, values worked out by hand). Tier 1 `ChamferSurface` clips only a background layer, never content or focus. Its outlined variant shrinks the inner cut by `0.586px` so 45-degree edges match straight ones. Tier 2 `Frame` measures its box and draws SVG. `useElementSize` measures when React attaches the element, so frames are present on the first paint, then a ResizeObserver tracks changes. `TitleBar` uses a clip-path one line tall (`1lh`) plus container queries. Bars are 6 px. `@types/node` is on 24 (Vercel's runtime line). Vitest 5 config is `.mts`. | **Bugs caught in the lab:** frames only appeared one frame after the first paint, a `var()` inside an SVG `fill` attribute, and the title bar's skewed background clipping letters when the title wrapped. **Content fix:** the Nexus image shows the Notes Board REST demo, not the GitHub repo the old alt text described. Alt text corrected and the file renamed `rest-demo.png`. Visual checks use headless Edge screenshots at 320, 360 and 1440 px, kept outside the repo. |
 | D19 | App shell and HUD (Phase 4) | Sticky header: an MA mark with the name stacked like an ID plate, a sector readout, and inline navigation from 768 px. Below 768 px, a full-screen pause menu: a native `<dialog>` opened with `showModal()`, which gives focus management, Esc and an inert background. Footer with its own navigation. `HudChrome` is one fixed, decorative layer: a viewport frame (phone and wide variants), a tick ridge, vertical readouts in the side gutters, film grain and scanlines (14%). The textures are hidden with `prefers-contrast: more` and forced colors, and the layer is never printed. `scroll-pt-header` keeps focus and anchors clear of the sticky header. `aria-current` is `page` on the exact page and `true` inside a section. | **Bug found by testing:** after Esc, Chromium sometimes closed the dialog without firing `close` (in about 1 of 3 automated runs, with or without the fade), so `aria-expanded` stayed `true`. The page was never left blocked. The fix derives the state from the dialog `open` attribute through a MutationObserver instead of the event. Verified with a DevTools Protocol harness on headless Edge (scratchpad, not in the repo) using real phone viewports and key presses: no sideways scroll at 320 and 360 px on 8 routes, correct landmarks, one `h1` per page, the full keyboard flow, and 28 Esc rounds without a stale state. |
@@ -59,6 +59,7 @@ How the docs fit together:
 | D21 | Rebalance build (Phase 4.5) | **Crisp lines.** `Frame` rounds its stroke to whole device pixels, as browsers do for CSS borders. Straight segments render with `crispEdges` and only diagonals are anti-aliased (`toSegmentPaths`). Straight outlines are CSS borders. `ChamferSurface` is fill-only, so the two-layer clip-path outline is retired. `ImageFrame` is a crisp SVG frame with an even 6 px gap around the clipped image (`insetChamfer`). <br>**Tokens and components.** Chamfer sizes moved into `src/components/frames/tokens.ts` and became smaller (3 / 6 / 10 / 16 / 24), because the geometry code does math with them. The HUD layer, sector readout, stat bar, side tabs, hover brackets and status jargon were removed. `ViewportMarks` (four CSS-border corner marks, from 1024 px) is the only fixed decoration. The pause menu became `MobileMenu` (dialog `#site-menu`), and the footer is name, role and year. <br>**Tooling.** `scripts/verify/` holds the DevTools Protocol harness: `npm run verify` runs the checks and `npm run shots` takes captures at 1×, 1.25× and 1.5× into git-ignored `.verify/`. | The captures at the owner's settings showed the clip-path outlines and scanlines going soft or banded at 125%. CSS borders and `crispEdges` are snapped to the device grid; anti-aliased geometry is not. Moving the harness into the repo makes the checks repeatable by anyone. They used to live in a session scratchpad, which a restart wiped. The verify suite now fails on game-UI jargon, on fixed textures, and on more than three mono labels in view, so the balance cannot drift back unnoticed. |
 | D22 | Content and pages (Phase 5) | **Content model.** Typed content in `src/lib/types.ts`. Case-study sections are a discriminated union (`text`, `image`, `gallery`), and the renderer's `unhandled(section: never)` makes a forgotten kind fail the build. One folder per real project: `nexus/` (copy migrated from vanilla) and `talos/` (your three pieces, resized to 2400 px from up to 11 MB). Five placeholder files share one cover and are marked `placeholder: true` and `PLACEHOLDER`. Home and About copy was migrated word for word from the vanilla site. <br>**Pages.** Archive filters come from the URL (`/work?type=software`) through `useSearchParams` inside `Suspense`, whose fallback is the full list, so the static HTML lists every file. Cards are one link each, with a 16:10 cropped cover whose alt is empty, because the title already names the project. The file page has a header, a `Role / Year / Tools` list, the cover preloaded (Next 16 `preload`), the sections, and a next-file link. A gallery's wide images span both columns, and its title bar is the page's one signature element. <br>**Redirects and checks.** Old `.html` URLs redirect permanently (308). `npm run verify` gained checks for the filter and the redirects. | The mono-label budget now counts a repeated list as one label. It exists to limit decoration density, and a card grid with one label per card is a single pattern. The Talos cover is Subject 25 rather than the banner, because a 4:1 banner cropped to 16:10 loses most of the artwork. The banner sits in the gallery at full width instead. |
 | D23 | Motion foundations (Phase 6) | **Setup.** Motion 14.14 through `LazyMotion` (`domAnimation`, `strict`, light `m.*` components) and `MotionConfig`. The tokens in `src/lib/motion.ts` are kept identical to the CSS tokens by `motion.test.ts`. <br>**Motion toggle.** "Reduce motion" sits in the footer and the mobile menu (`aria-pressed`, constant label). It is saved in localStorage and mirrored as `data-motion` on `<html>` by an inline script before the first paint. Tailwind's `motion-safe:` is redefined to respect it, so CSS transitions obey the toggle too. <br>**Effects.** `Reveal` follows content first: blocks on screen at load are never hidden, and only below-the-fold blocks are hidden while off screen and then revealed (a `<noscript>` style keeps them visible without JavaScript). `Frame` draws its outline in (`pathLength`) with the bars fading in after, and appears already drawn in reduced mode. `DecodeText` decodes the file ID on file pages (one label per page; screen readers read the real text). **Target lock stays static:** brackets do not travel between focused controls, because the control-layer rule says keyboard actions get no animation. | Verified: <br>- Content first and every block revealed on four pages. <br>- CLS 0. <br>- The toggle persists through a reload and turns CSS transitions off. <br>- With the OS reduced-motion setting on, reveals do not move. <br>- 60 fps average with a 17 ms 95th-percentile frame on a 360 px phone with the CPU slowed 4×. <br>The suite gained a check that fails when a heading splits a word across lines. It was added after a screenshot showed "IMPLEMENTATIO / N" on About; that is now fixed by using two columns only from 1280 px. Lesson from the harness: a long-lived headless session stopped delivering animation frames, so frame rate is measured in a fresh browser. |
+| D24 | Scene cuts and the intro (Phase 7) | **Native view transitions replace the curtain (section 6.3).** React 19.3's `<ViewTransition>` runs during every Next.js navigation with no setup. Each `page.tsx` wraps its content in `<Scene>` (`enter`/`exit` class `scene`, `default="none"`), and `transitions.css` animates the snapshots. A first visit to a section plays the full cut: the old page lifts away (200 ms), the new one wipes in from the top and settles (700 ms). A repeat visit plays a short rise (320 ms). Reduced motion plays a crossfade. Every case study counts as one section. A project cover carries a shared name (`cover-<slug>`), so it travels from its card to the case-study hero. The header is named too, so it stays still above the moving page. `SceneDirector` (client, renders nothing) marks `<html data-scene>` before each navigation, jumps a cut to its end on any input, passes a mid-cut click on to the link under the pointer, and moves focus to `<main>` when the focused element left with the old page. `TransitionProvider`, `TransitionLink`, `Shutter` and `template.tsx` were not needed. <br>**Intro.** Server-rendered markup plus an inline boot script (`src/lib/intro-script.ts`, a typed function turned into a string). The script marks `<html data-intro>` before the first paint, only on a session's first page, and switches states on a timer: play, then exit, then done. Any input skips. A FLIP animation flies the large mark (the header's own `BrandMark` at `zoom: 4`) onto the header mark while a black panel slides away. The header mark stays hidden until the flying one lands. Frames and the decoding label wait until the intro opens (`useIntroDone`). <br>**404 fix.** A `beforeFiles` rewrite sends `/work/<unknown slug>` to the static 404. It uses a negative lookahead over `src/content/projects/slugs.ts`, which the build checks against the projects. | **Why native:** the browser snapshots the old page, so it can animate out after the swap, which the App Router otherwise prevents. A cover can travel between pages. It needs no link interception or added delay. Animations run on the compositor. Browsers without support simply swap pages. <br>**Measured:** full cut 840 ms, short cut 432 ms, cuts end within 110 ms of a key press, intro done in 1.27 s. <br>**Back and forward swap instantly:** Next.js runs them outside a React transition, and phones' swipe-back already animates, so a cut would play twice. <br>**Two findings changed the build.** <br>1. The page is busy loading for its first ~900 ms on a cold visit to a phone with the CPU slowed 4×. That is exactly when the intro plays. So the outline is four CSS-border edges that grow with `scale`, and the fill is revealed by a cover sliding off with `translate`, all on the compositor and crisp. They replaced an SVG `stroke-dashoffset` draw, which repaints on the main thread. <br>2. A click during a cut lands on `<html>`, because the transition's overlay receives hit tests. The director re-targets it. <br>**Next.js detail:** pages kept in `<Activity>` re-run their effects when shown again, so `DecodeText` now remembers it played. Unknown slugs had returned an empty body because they were rendered on demand. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
@@ -174,9 +175,9 @@ These are deliberately left out:
 ```
 src/
   app/
-    layout.tsx          root: <html>, fonts, providers, HUD chrome, boot script
-    template.tsx        re-mounts on every navigation, so each page gets an enter animation
-    globals.css         Tailwind import, @theme tokens, frame utilities
+    layout.tsx          root: <html>, fonts, providers, HUD chrome, boot scripts, intro
+    globals.css         Tailwind import, @theme tokens, type roles
+    transitions.css     scene cuts (view transitions) and the intro (D24)
     page.tsx            /              title screen
     not-found.tsx       404            FILE NOT FOUND
     error.tsx           runtime errors SYSTEM FAULT
@@ -192,10 +193,10 @@ src/
     robots.ts           (Phase 9)
   components/
     frames/             Frame, Chamfer, CornerBrackets, TitleBar, ImageFrame, geometry.ts and tests
-    hud/                SiteHeader, SiteFooter, Wordmark, NavLinks, MobileMenu, ViewportMarks
-                        (Intro and MotionToggle arrive in Phases 6 and 7)
-    motion/             MotionProvider, Reveal, DecodeText, MotionToggle (frame draw-in lives in Frame)
-                        Phase 7: TransitionProvider, TransitionLink, Shutter, Intro
+    hud/                SiteHeader, SiteFooter, Wordmark, BrandMark, NavLinks, MobileMenu,
+                        ViewportMarks, Intro
+    motion/             MotionProvider, Reveal, DecodeText, MotionToggle (frame draw-in lives in Frame),
+                        Scene (wraps every page), SceneDirector
     ui/                 Button, Label, Tag, Field
     project/            ProjectCard, FileHeader, one renderer per section kind
     three/              R3F scenes, loaded on demand (Phase 10)
@@ -203,11 +204,15 @@ src/
     site.ts             name, role line, navigation, socials, SEO defaults
     projects/
       index.ts          ordered list and lookup helpers
+      slugs.ts          every slug as plain data, for the 404 rewrite in next.config.ts
       nexus/            index.ts plus its images
       project-01/ ...   placeholders until real content arrives (your Talos work goes here)
   lib/
     types.ts            Project, Section, ImageAsset
-    motion.ts           easing curves, durations, shared variants
+    motion.ts           easing curves, durations, scene and intro timings
+    motion-preference.ts  the Reduce motion setting
+    scenes.ts           which cut a navigation plays (pure, tested)
+    intro-script.ts     the intro's boot script; intro-gate.ts lets entrances wait for it
     cn.ts               className helper
     hooks/              useElementSize and similar hooks
 public/                 favicon and other static files only
@@ -362,31 +367,33 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
 | FrameDraw | Frame outlines draw themselves | SVG `pathLength` | The frame appears already drawn |
 | DecodeText | One label per page at most decodes from random glyphs | Text swaps in fixed-width mono, with space reserved | The final text appears immediately |
 | TargetLock | Small brackets lock onto the keyboard-focused control | CSS borders, shown on `:focus-visible` with no travel (D23: keyboard actions get no animation) | Unchanged |
-| Shutter | The scene transition between routes | Panels translate in and out | A short crossfade |
-| Intro | The MA mark draws itself in, then the page appears | SVG `pathLength`, then a fade | One quick fade |
+| Scene cut | The old page lifts away and the new one wipes in from the top. A project cover travels from its card to the case study | Native view transitions through React `<ViewTransition>`: opacity, translate and clip-path on the snapshots. Full on a section's first visit, a short rise after | A short crossfade, nothing moves |
+| Intro | The MA mark traces its outline, fills, then flies into the header while a black panel slides away | CSS-border edges growing with `scale`, a cover sliding off the fill, then a FLIP transform. Compositor only | The finished mark, shown still, then a fade |
 
 DecodeText gives screen readers the final text and hides the scrambling glyphs with `aria-hidden`.
 
 ### 6.3 Page transitions in the App Router
 
-The App Router replaces the old page immediately, so exit animations (`AnimatePresence` on a route change) don't work reliably. The plan uses the "curtain" pattern instead, which also fits the game metaphor:
+The App Router replaces the old page immediately, so exit animations (`AnimatePresence` on a route change) don't work reliably. The first plan was a "curtain": intercept every link, close a shutter, navigate, then open it. Phase 7 checked the native alternative and chose it instead (D24):
 
-1. `TransitionLink` wraps `next/link`. On a plain left-click it prevents the default navigation, asks `TransitionProvider` to close the shutter, and then calls `router.push()`. Ctrl-click, Cmd-click and middle-click are left alone, so opening a link in a new tab still works.
-2. The shutter shows the destination (`UPLINK // ARCHIVE`) while the page swaps behind it. Prefetching makes the swap almost instant.
-3. The provider detects the new pathname and opens the shutter. `template.tsx` plays the new page's enter animation.
-4. If the visitor clicks another link while the shutter is moving, the transition switches to the new destination instead of queuing a second one. Any key or click during a long sequence fast-forwards it.
-5. The browser's back and forward buttons skip the shutter and play only the enter animation.
-6. After each navigation, focus and scroll are checked so keyboard and screen-reader users start at the top of the new page.
+1. React 19.3's `<ViewTransition>` hooks into the browser's View Transitions API, and Next.js runs every navigation as a React transition. The browser snapshots the old page, swaps the DOM, and animates the old snapshot out and the live new page in. The old page can leave *after* the swap, which the curtain could only fake.
+2. Each `page.tsx` wraps its content in `<Scene>`. Wrapping a layout would not work, because layouts persist and never enter or exit. Pages that Next.js keeps hidden in `<Activity>` count as entering and exiting too.
+3. `SceneDirector` marks `<html data-scene>` as `full`, `short` or `reduced` before each link navigation, and CSS picks the animation from that. Links need no wrapper, and Ctrl-click and Cmd-click open new tabs as usual.
+4. Any key, click, wheel or touch jumps a running cut to its end. During a cut the browser's overlay receives clicks (they land on `<html>`), so the director passes a mid-cut click on to the link under the pointer. The visitor goes to the new destination.
+5. The browser's back and forward buttons swap pages instantly. Next.js runs them outside a React transition, and phones' swipe-back gestures already animate.
+6. Next.js scrolls to the top. If the focused element left with the old page, focus moves to `<main>`, so the next Tab starts at the top of the new page.
 
-The native View Transitions API is the long-term alternative. We'll check its React and Next.js support when we reach Phase 7.
+Browsers without view transitions simply swap pages, so the site still works everywhere (progressive enhancement).
 
 ### 6.4 Showing the boot sequence without a flash
 
-The server can't know whether this browser has already seen the boot sequence, because that is stored in `sessionStorage`. A tiny inline script in `<head>` runs before the first paint and adds `data-booted` to `<html>`. CSS hides the boot overlay when that attribute is present.
+The server can't know whether this browser has already seen the boot sequence, because that is stored in `sessionStorage`. A tiny inline script in `<head>` runs before the first paint. On a session's first page it adds `data-intro` to `<html>`, and CSS shows the overlay only while that attribute is present. The overlay is hidden by default, so without JavaScript it never appears.
 
 This prevents two flashes:
 - returning visitors briefly seeing the boot screen
 - first-time visitors briefly seeing the page before it
+
+The same script runs the intro's timeline and listens for the skip, so the intro never waits for React to load. A CSS failsafe hides the overlay after 3 s even if the script stops.
 
 Dark-mode sites use the same technique to avoid a flash of the light theme.
 
@@ -550,7 +557,7 @@ Status: done on 2026-12-03 (D21). `npm run verify` passes, including the restrai
 
 ### Phase 5: Content and pages
 
-Status: done on 2026-12-03 (D22). Real copy is in for Nexus, Home and About. Project Talos uses your artwork with placeholder copy, and five brand files are placeholders. Still open: the 404 for an unknown file renders its message in the browser rather than in the plain HTML (see D16).
+Status: done on 2026-12-03 (D22). Real copy is in for Nexus, Home and About. Project Talos uses your artwork with placeholder copy, and five brand files are placeholders. The 404 for an unknown file rendered its message only in the browser; Phase 7 fixed that (D24).
 
 - Add `types.ts` and `content/projects/`:
   - Migrate Nexus with its copy and image.
@@ -589,6 +596,8 @@ Status: done on 2026-12-03 (D23). Every motion check in `npm run verify` passes.
 **You'll learn:** Motion variants, `whileInView`, `layoutId`, `useScroll`, client boundaries, and performance profiling.
 
 ### Phase 7: Scene transitions and boot sequence
+
+Status: done on 2026-12-03 (D24). Every check in the done-when list is in `npm run verify` and passes. Native view transitions replaced the planned curtain components (section 6.3). Back and forward swap instantly by design. The unknown-file 404 from D16 is fixed.
 
 - Build `TransitionProvider`, `TransitionLink`, `Shutter`, and the enter animations in `template.tsx`.
 - Build the intro (the MA mark drawing itself in, under 1.5 s) with the no-flash script.

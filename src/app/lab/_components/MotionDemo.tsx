@@ -6,6 +6,17 @@ import { chamfer } from "@/components/frames/tokens";
 import { MotionToggle } from "@/components/motion/MotionToggle";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
+import { INTRO_KEY } from "@/lib/intro-script";
+
+/** The intro shows once per session: forget that it played, then reload. */
+function replayIntro() {
+  try {
+    sessionStorage.removeItem(INTRO_KEY);
+  } catch {
+    // Storage blocked: the intro cannot play at all.
+  }
+  location.reload();
+}
 
 /** Remounts the specimens on Replay, so their entrances run again. */
 export function MotionDemo() {
@@ -16,6 +27,9 @@ export function MotionDemo() {
       <div className="flex flex-wrap items-center gap-6">
         <Button variant="outline" onClick={() => setRun((count) => count + 1)}>
           Replay
+        </Button>
+        <Button variant="outline" onClick={replayIntro}>
+          Replay intro
         </Button>
         <MotionToggle />
       </div>

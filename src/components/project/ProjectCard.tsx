@@ -3,6 +3,9 @@ import { ImageFrame } from "@/components/frames/ImageFrame";
 import { Label } from "@/components/ui/Label";
 import type { Project } from "@/lib/types";
 
+/** The shared name that makes a cover travel between card and case study. */
+export const coverTransition = (slug: string) => `cover-${slug}`;
+
 type ProjectCardProps = {
   project: Project;
   /** h2 on the Work page, h3 under a section heading on the home page. */
@@ -29,6 +32,7 @@ export function ProjectCard({
         sizes={sizes}
         size="md"
         ratio="16 / 10"
+        transitionName={coverTransition(project.slug)}
       />
       <Label
         parts={[project.fileId, ...project.tags, String(project.year)]}

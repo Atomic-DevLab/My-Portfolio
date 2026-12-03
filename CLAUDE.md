@@ -51,10 +51,12 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
   - Don't use `dynamicParams`.
   - Unknown slugs call `notFound()`.
   - `generateStaticParams` returns at least one entry.
+  - A new project's slug also goes in `src/content/projects/slugs.ts`, which routes unknown slugs to the static 404. The build fails if the two lists differ.
 - Follow the folder structure in `docs/PLAN.md` section 4.1.
 - Components are Server Components by default. Use `"use client"` only for components that animate, handle events or use browser APIs.
 - Keep Client Components small and low in the tree. Pass server-rendered children into them.
 - Content is typed data in `src/content/`. Pages never hard-code project content.
+- Every `page.tsx` wraps its content in `<Scene>`, so navigating to it plays the scene cut (D24 in `docs/PLAN.md`).
 - Project images sit next to their content and are imported statically.
 - Every page is statically generated. The contact Server Action is the only server code that runs at request time.
 - Design tokens live in `@theme` in `src/app/globals.css`. Components use tokens, never raw hex values, raw durations or magic numbers. Chamfer sizes are the exception: they live in `src/components/frames/tokens.ts`, because the geometry code does math with them.

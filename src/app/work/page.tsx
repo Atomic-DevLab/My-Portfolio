@@ -1,3 +1,4 @@
+import { Scene } from "@/components/motion/Scene";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Archive, ArchiveView } from "@/components/project/Archive";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function WorkPage() {
   return (
-    <>
+    <Scene>
       <h1 className="type-title">Work</h1>
       <p className="mt-6 max-w-prose type-lead text-steel">{site.workIntro}</p>
       {/*
@@ -22,6 +23,6 @@ export default function WorkPage() {
       <Suspense fallback={<ArchiveView projects={projects} active="all" />}>
         <Archive projects={projects} />
       </Suspense>
-    </>
+    </Scene>
   );
 }

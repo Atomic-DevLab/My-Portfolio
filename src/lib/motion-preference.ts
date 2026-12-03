@@ -29,6 +29,11 @@ function osReduces() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** For event handlers: true when either setting asks for less motion. */
+export function prefersReducedMotion() {
+  return readSetting() === "reduced" || osReduces();
+}
+
 function apply(setting: MotionSetting) {
   if (setting === "reduced")
     document.documentElement.dataset.motion = "reduced";
@@ -70,9 +75,5 @@ export function useMotionSetting() {
 
 /** True when the site setting or the operating system asks for less motion. */
 export function useReducedMotionPreference() {
-  return useSyncExternalStore(
-    subscribe,
-    () => readSetting() === "reduced" || osReduces(),
-    () => false,
-  );
+  return useSyncExternalStore(subscribe, prefersReducedMotion, () => false);
 }
