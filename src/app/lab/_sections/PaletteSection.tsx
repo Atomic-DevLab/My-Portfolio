@@ -25,9 +25,21 @@ const swatches: Swatch[] = [
     use: "ui",
     role: "Borders that carry meaning: inputs, outline buttons",
   },
-  { token: "signal", use: "large", role: "Accent for large text and shapes" },
+  {
+    token: "signal",
+    use: "large",
+    role: "The brand accent: current page, signal lines, nodes, corner pieces",
+  },
   { token: "signal-bright", use: "text", role: "Accent for small text" },
+  {
+    token: "signal-deep",
+    use: "ui",
+    role: "Filled red buttons, under bone text (4.9:1)",
+  },
   { token: "hazard", use: "text", role: "Real warnings only" },
+  { token: "code-green", use: "text", role: "Code windows only: strings" },
+  { token: "code-amber", use: "text", role: "Code windows only: numbers" },
+  { token: "code-cyan", use: "text", role: "Code windows only: types" },
 ];
 
 export function PaletteSection() {
@@ -35,8 +47,8 @@ export function PaletteSection() {
     <LabSection
       id="palette"
       title="Palette"
-      phase="Phase 2"
-      description="Tactical Ink: white lines on near-black, with red used sparingly as a signal. Each ratio is measured live from the shipped CSS against the void background."
+      phase="Phases 2 and 8.5"
+      description="Tactical Ink: white lines on near-black, with red as the brand's signal (D26). Each ratio is measured live from the shipped CSS against the void background."
     >
       <ul className="grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3">
         {swatches.map((swatch) => (

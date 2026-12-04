@@ -1,6 +1,6 @@
 # Portfolio v2: Structural Plan
 
-Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is built and verified; its last check, a real email from the preview deployment, waits for your Resend key. Phase 9 (the production pass) is next. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
+Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is built and verified; its last check, a real email from the preview deployment, waits for your Resend key. Phase 8.5 (the visual overhaul, D26 and D27) is done. Phase 8.6 (motion rework) waits for your ideas, then Phase 9 (the production pass). Since 2026-12-05, `main` (production) follows `next` at your request (D28); the `v1.0` tag still waits for Phase 9. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
 
 How the docs fit together:
 - `CLAUDE.md` holds the rules. It is short and loaded in every session.
@@ -9,17 +9,17 @@ How the docs fit together:
 
 ## 0. At a glance
 
-- **Main goal: the look.** The site must look like your Subject 25 and Tactical Ink work: cyberpunk in subject, minimal in execution (D20). That means crisp white hairlines on black, big extended type, lots of empty space, a few meaningful labels, and red used rarely as a signal. Whenever look and mechanics conflict, the look wins.
+- **Main goal: the look.** Your references, used fully (D26, which replaces D20's minimal balance in Phase 8.5). That means a dossier built from HUD panels: crisp white and grey hairlines on black, a futuristic face at moderate sizes, real data in small mono labels, and red as the brand's signal. Pages are dense but ordered, and every page is built the same way. Whenever look and mechanics conflict, the look wins.
 - **What it is.** Muhammad Abdullah's professional portfolio: a *dossier* with the feel of a game. The feel comes from motion and pacing, never from game interface chrome:
   - a short intro
   - an archive of project files
   - cinematic scene transitions
   - frames that draw themselves in
 
-  Its signature is a small system of custom frames, used sparingly.
+  Its signature is a library of custom HUD frames and panels, used the same way on every page.
 - **Who it's for.** Recruiters, studios and clients. Immersion is the main goal of the visual layer, and clarity is the main goal of the content.
 - **Stack.** Next.js (App Router) with React and TypeScript, Tailwind CSS v4 and Motion, deployed on Vercel. React Three Fiber comes later.
-- **Strategy.** The rebuild happens on the `next` branch. The tag `vanilla-v0` preserves the vanilla site, and production stays on `main` until the new site is better in every respect. That switch is tagged `v1.0`.
+- **Strategy.** The rebuild happens on the `next` branch, and the tag `vanilla-v0` preserves the vanilla site. Production deploys from `main`, which follows `next` when you ask (D28). The finished launch, after Phase 9, is tagged `v1.0`.
 - **Build order.**
   1. Tokens
   2. Frames
@@ -28,8 +28,10 @@ How the docs fit together:
   5. Motion
   6. Transitions
   7. Contact
-  8. Launch
-  9. 3D
+  8. Visual overhaul
+  9. Motion rework
+  10. Launch
+  11. 3D
 
   The look comes first, motion second, and 3D last.
 
@@ -61,13 +63,16 @@ How the docs fit together:
 | D23 | Motion foundations (Phase 6) | **Setup.** Motion 14.14 through `LazyMotion` (`domAnimation`, `strict`, light `m.*` components) and `MotionConfig`. The tokens in `src/lib/motion.ts` are kept identical to the CSS tokens by `motion.test.ts`. <br>**Motion toggle.** "Reduce motion" sits in the footer and the mobile menu (`aria-pressed`, constant label). It is saved in localStorage and mirrored as `data-motion` on `<html>` by an inline script before the first paint. Tailwind's `motion-safe:` is redefined to respect it, so CSS transitions obey the toggle too. <br>**Effects.** `Reveal` follows content first: blocks on screen at load are never hidden, and only below-the-fold blocks are hidden while off screen and then revealed (a `<noscript>` style keeps them visible without JavaScript). `Frame` draws its outline in (`pathLength`) with the bars fading in after, and appears already drawn in reduced mode. `DecodeText` decodes the file ID on file pages (one label per page; screen readers read the real text). **Target lock stays static:** brackets do not travel between focused controls, because the control-layer rule says keyboard actions get no animation. | Verified: <br>- Content first and every block revealed on four pages. <br>- CLS 0. <br>- The toggle persists through a reload and turns CSS transitions off. <br>- With the OS reduced-motion setting on, reveals do not move. <br>- 60 fps average with a 17 ms 95th-percentile frame on a 360 px phone with the CPU slowed 4×. <br>The suite gained a check that fails when a heading splits a word across lines. It was added after a screenshot showed "IMPLEMENTATIO / N" on About; that is now fixed by using two columns only from 1280 px. Lesson from the harness: a long-lived headless session stopped delivering animation frames, so frame rate is measured in a fresh browser. |
 | D24 | Scene cuts and the intro (Phase 7) | **Native view transitions replace the curtain (section 6.3).** React 19.3's `<ViewTransition>` runs during every Next.js navigation with no setup. Each `page.tsx` wraps its content in `<Scene>` (`enter`/`exit` class `scene`, `default="none"`), and `transitions.css` animates the snapshots. A first visit to a section plays the full cut: the old page lifts away (200 ms), the new one wipes in from the top and settles (700 ms). A repeat visit plays a short rise (320 ms). Reduced motion plays a crossfade. Every case study counts as one section. A project cover carries a shared name (`cover-<slug>`), so it travels from its card to the case-study hero. The header is named too, so it stays still above the moving page. `SceneDirector` (client, renders nothing) marks `<html data-scene>` before each navigation, jumps a cut to its end on any input, passes a mid-cut click on to the link under the pointer, and moves focus to `<main>` when the focused element left with the old page. `TransitionProvider`, `TransitionLink`, `Shutter` and `template.tsx` were not needed. <br>**Intro.** Server-rendered markup plus an inline boot script (`src/lib/intro-script.ts`, a typed function turned into a string). The script marks `<html data-intro>` before the first paint, only on a session's first page, and switches states on a timer: play, then exit, then done. Any input skips. A FLIP animation flies the large mark (the header's own `BrandMark` at `zoom: 4`) onto the header mark while a black panel slides away. The header mark stays hidden until the flying one lands. Frames and the decoding label wait until the intro opens (`useIntroDone`). <br>**404 fix.** A `beforeFiles` rewrite sends `/work/<unknown slug>` to the static 404. It uses a negative lookahead over `src/content/projects/slugs.ts`, which the build checks against the projects. | **Why native:** the browser snapshots the old page, so it can animate out after the swap, which the App Router otherwise prevents. A cover can travel between pages. It needs no link interception or added delay. Animations run on the compositor. Browsers without support simply swap pages. <br>**Measured:** full cut 840 ms, short cut 432 ms, cuts end within 110 ms of a key press, intro done in 1.27 s. <br>**Back and forward swap instantly:** Next.js runs them outside a React transition, and phones' swipe-back already animates, so a cut would play twice. <br>**Two findings changed the build.** <br>1. The page is busy loading for its first ~900 ms on a cold visit to a phone with the CPU slowed 4×. That is exactly when the intro plays. So the outline is four CSS-border edges that grow with `scale`, and the fill is revealed by a cover sliding off with `translate`, all on the compositor and crisp. They replaced an SVG `stroke-dashoffset` draw, which repaints on the main thread. <br>2. A click during a cut lands on `<html>`, because the transition's overlay receives hit tests. The director re-targets it. <br>**Next.js detail:** pages kept in `<Activity>` re-run their effects when shown again, so `DecodeText` now remembers it played. Unknown slugs had returned an empty body because they were rendered on demand. |
 | D25 | The contact form (Phase 8) | **Two paths, one Server Action.** `sendMessage` (`src/app/contact/actions.ts`) checks the fields, screens for spam and delivers. It never throws: every outcome is a state (idle, invalid, received, failed), and the browser adds "transmitting" while it waits. Without JavaScript the browser posts the form itself, and `useActionState` renders the result into the page. With JavaScript, `ContactForm` checks the fields with the same Zod schema first, then calls the action directly, so a dropped connection or a redeployed site becomes the failed state with the message kept, not an error page. <br>**Validation.** One schema in `src/lib/contact/form.ts`, from `zod/mini` (the same engine as full Zod, far less JavaScript). One clear message per field. Errors appear on submit, disappear as soon as a field is fixed, and are only replaced by a different message when the visitor leaves the field. Focus goes to the first invalid field, and to the confirmation heading after a send. <br>**Spam (D5).** A hidden honeypot field and a 3 s minimum fill time, measured in the browser as time since the form first appeared (not a clock time, so a wrong clock cannot trip it). Both fail open: a message without the time (no JavaScript) is not judged. A bot is shown the same success as a person. <br>**Delivery.** Resend's REST API through `fetch` (`src/lib/contact/deliver.ts`, `server-only`) instead of its SDK. An idempotency key built from the message makes a retried send arrive once, so the email text never includes the time. Secrets live in environment variables (`.env.example` lists them). Without them, local runs print the message in the terminal; on Vercel the form shows its failed state. <br>**Look.** The form sits in the page's one frame, with a system-voice label that follows the state (`[ COMMS // CHANNEL OPEN ]`, then Transmitting, Received or Not sent) and decodes on each change. Fields are square CSS-border boxes with the target-lock brackets on focus, 17 px text, and a signal-red border and message when invalid. | **Why call the action directly:** an action that fails on the network throws, and a thrown action replaces the page with the error screen, losing a long message. <br>**Why no SDK:** sending is one request, and the SDK brings two packages for features this site does not use (inbound mail parsing, webhooks). <br>**Verified** (`npm run verify`, 9 new checks): labels, the hidden honeypot, the browser rejecting an empty form without a request, errors clearing, the sending state, the confirmation and its focus, Send another message, the failed state while offline, and, without JavaScript, the server rejecting invalid input and the form still sending. Every check fills the honeypot, so verify never sends a real email. `/contact` stays fully static. <br>**Known limit:** no rate limit per sender, which would need a shared store. The honeypot, the fill time and Resend's own limits are enough for a portfolio; revisit if spam gets through. <br>**Owner action:** create the Resend key and set the variables on Vercel (Preview and Production), then send a test from the preview. |
+| D26 | Direction change: a rich HUD (2026-12-04) | **Your review of the site:** the layout is inconsistent between pages, the type is too big (your name fills the screen), the face isn't futuristic, and the pages feel empty. You asked for the moodboard to be used fully, mainly the new references (the КИБЕРСИСТЕМ site and the T-012 sheets), for color beyond black and white used minimally, and for no placeholders. Motion gets its own rework later, with your ideas. <br>**Outcome:** Phase 8.5, a visual overhaul before the launch, then Phase 8.6 for motion. It replaces D20's restraint budgets and D3's display face. It keeps the rendering rules (crisp vectors, no textures), accessibility, the two voices, the content model and the architecture. Every page is built from one template and one component library (section 8, Phase 8.5). The reference shapes are generic, so they are drawn in code (D13) and need no license; the packs' logos and named marks are not used. | **Measured** at 1536 × 864 and 125%: <br>- The home name is 120 px over two lines (221 px tall). Every page title is 80 px and every section heading 40 px. The references' page titles are about 40 to 50 px. <br>- Five pages build five different headers, and their section layouts differ. <br>- Only Contact has a frame. <br>- The right half of the first screen is empty on Home, Work and About. <br>**Why before the launch:** the look is the main goal. Launching first and redesigning after would mean running Phase 9's audits twice. |
+| D27 | The rich HUD, built (Phase 8.5) | **Answers (2026-12-04):** your GitHub is `github.com/Devs-Gentleman`; the footer and ID cards show Pakistan and your local time; I decided the rest. <br>**Type: Michroma, Saira, Martian Mono.** Rendered side by side with your text, Michroma (a Microgramma-style extended face) almost matches the T-012 sheet titles: thin, wide, squared, clean. My earlier pick, Tektur, looked heavier and more like a game logo. Saira is the body face, Martian Mono stays for data. New scale: the home name 64 px at most, page titles 44 px, section headings 20 px. <br>**Outlines in CSS.** `Outline` draws four CSS-border edges and one SVG diagonal per cut corner, sized by CSS variables, so frames are in the server HTML, crisp at 125%, and resizable per breakpoint. `--hair` gives the diagonals exactly one device pixel. <br>**The library** (`src/components/page/`, `panels/`, `frames/Marks.tsx`): `PageShell` (the one page template), `TitlePlate`, `SectionBar`, `CtaDivider`, `Backdrop`, `GridBackdrop`, `Panel`, `IdCard`, `SpecSheet`, `IconTile` with icons drawn on a 32-unit grid, `CodeWindow` and `CodeCover` with a small tested highlighter, `DataRows`, `LocalTime`, and marks (barcode from a tested generator, dot matrix, crosshairs, chevrons, hazard triangle, corner pieces). The header is the КИБЕРСИСТЕМ plate with a hanging tab and a red call to action; the footer is the T-012 data strip with the real version and commit. <br>**Content.** The five placeholder files are hidden until their real content exists. **The Dossier** (this site, MA-008) is a real third file. Software files get code covers, which also replaces the Nexus screenshot you removed. Talos, capabilities, tools and the log are written from real facts, for you to correct. <br>**Removed.** `TitleBar` (you rejected the filled slanted bars), `ViewportMarks` (the crosshair grid replaces them), the three-mono-label budget and the jargon list. | **Checks.** `npm run verify` now requires, on every route: a title plate (except Home), one h1 within the type scale, no placeholder text, no fake alarms, every decorative SVG hidden from screen readers, one shared container width, and no sideways scroll. All pass, at 60 fps with a 17 ms 95th-percentile frame on a throttled phone. <br>**Bugs found by looking.** <br>- The frame colour leaked into its content, so titles rendered grey. Tones now colour the lines only. <br>- A phone grid column grew to the code window's longest line and pushed the page sideways. Page grids now start from `grid-cols-1`, and code scrolls inside its window. <br>- The header grid row stretched to the tab's height. It is fixed at 56 px and the tab overflows it. <br>- Bone text on signal red, the first hover design, was only 3.6:1. Hover now inverts the label to void (4.7:1), covered by a unit test. <br>**Motion note.** Outline frames are static: the draw-in now runs only on the SVG `Frame` (the mobile menu). Phase 8.6 can draw outlines in with CSS transforms, on the compositor. |
+| D28 | Production follows `next` (2026-12-05) | You merged Phase 8 into `main` (pull request #1) and asked for Phase 8.5 there too, so production serves the new site before the Phase 9 pass. `next` is merged into `main` with a regular merge, never a force-push. `v1.0` is tagged when Phase 9 is done. | Two production gaps until then: <br>- The contact form sends from production only once `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set for Production on Vercel. Until then it shows its "not sent" state. <br>- Phase 9's metadata (Open Graph images, sitemap, favicons) is not built yet. <br>`/lab` stays a 404 in production. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
 
 ### 2.1 Moodboard log
 
-Reviewed on 2026-11-30. When you add images, I add rows here, so this table also records what has been reviewed.
+Reviewed on 2026-11-30 and 2026-12-04. When you add images, I add rows here, so this table also records what has been reviewed. The 2026-12-04 rows are the main references for Phase 8.5 (D26).
 
 | File | What it is | What we take from it |
 |---|---|---|
@@ -83,38 +88,42 @@ Reviewed on 2026-11-30. When you add images, I add rows here, so this table also
 | `2cc32e…jpg` | Luffy Gear 5 poster | An image inside giant letterforms, a vertical title, one neon accent |
 | `Screenshot 2026-11-30 120122.png` | cyberpunk.net | Chamfered buttons with a side tab, labelled modules (`/// .NEWS.MODULE_HIGHLIGHT`), condensed uppercase navigation |
 | `Web Inspirations (Read it).txt` → [Ferro](https://smirnov-artur.github.io/webgl/work/ferro/) (added 2026-11-30) | A WebGL studio concept, light and rounded | Depth: a giant display word layered behind the subject, which breaks over it. One cursor-reactive WebGL moment (a glowing ferrofluid-like blob), translated into a black nano-gel ferrofluid for Phase 10, matching the Subject 25 lore. A live local-time readout in the header (pending the owner's decision). Not taken: the light palette and rounded glass UI, which conflict with D12. |
+| `Screenshot 2026-12-04 213246.png` | КИБЕРСИСТЕМ (an IT studio's site), services hero | Large low-contrast wireframe polygons behind a centred title. Chunky red angular corner pieces. A CTA divider: a line with small red squares and a red button with a slanted end in the middle. A header plate whose bottom edge steps down 45° around the centred navigation, over a red base line |
+| `Screenshot 2026-12-04 213351.png` | КИБЕРСИСТЕМ, contact form and footer | Inputs as red hairline boxes with one cut corner. A filled red send button. A section header: `//////////` and the title on a line that steps up 45°. A dark grey footer plate under a red line |
+| `Screenshot 2026-12-04 213415.png` | КИБЕРСИСТЕМ, home hero | A left-aligned title at a moderate size. A code window in a frame with a folder tab, a red dot matrix behind it and a barcode under it. A crosshair grid across the background. Service cards with line icons in a hairline grid |
+| `Screenshot 2026-12-04 213446.png` | КИБЕРСИСТЕМ, team cards and form | Portrait cards with a red frame, a corner cut with a second parallel diagonal, and a name row with a small barcode. The CTA divider again |
+| `Screenshot 2026-12-04 214649.png` | T-012 vector pack, Text Boxes sheet | Panel variants: cut corners, a filled corner triangle, `::` dot clusters, side ticks, a data tab on the top edge, an octagonal panel with top and bottom tabs. An ID card with a vertical side strip, a barcode and a serial. The sheet's own title plate (a hairline box and a white plate with a `^ 007` counter) and its footer strip |
+| `Screenshot 2026-12-04 214834.png` | T-012, H.U.D Elements sheet | Corner bracket sets, crosshairs, reticle rings, hatched squares, chevrons `>>`, tag bars, connector lines with nodes, dot matrices, barcodes, a hexagon cluster, triangle glyphs, data rows |
+| `Screenshot 2026-12-04 215009.png` | T-012, Icons sheet | Icons in framed tiles with crosshair corners and a numbered tag (`001`) under each |
+| `Screenshot 2026-12-04 215047.png` | T-012, HUD composition | A symmetric HUD around one glowing red focal element, with mirrored side panels, tick rulers at the top and bottom, and rings. Not taken: the fake alarms ("Trojan detected", "Downloading…") |
 
 Optional: add a `MoodBoard/NOTES.md` with one line per image saying what you like about it, for example "the connector lines" or "only the typography". Then I work from your intent instead of guessing.
 
 ### 2.2 Design rules from the board
 
-**The balance (D20).** Your references are cyberpunk in subject and minimal in execution: crisp vector lines, big extended type, lots of black, a few meaningful labels, and red as a rare signal. The site borrows a game's *feel* through motion and pacing, never its interface chrome.
+**The direction (D26, built in D27).** A dossier built from HUD panels, after the T-012 sheets and the КИБЕРСИСТЕМ site: futuristic and clean, dense but ordered. It replaces D20's minimal balance, whose rules are kept in git history. The game feel still comes from motion and pacing.
 
-- **Color.**
-  - Near-black base rather than pure `#000`, so layers can separate.
-  - Bone white for text, steel greys for hairlines.
-  - One accent on screen at a time (see D2), used rarely: the current-page marker, one action, or one line.
-  - No glow, except on one focal element at most.
-- **Shape.**
-  - Small 45-degree chamfers on filled shapes and frames. Never rounded corners.
-  - Hairlines for structure. Corner brackets mark keyboard focus.
-  - Notches, tabs, bars and `//` stripes are signature details, used once per page at most.
-- **Type.** There are three roles:
-  - *Display*: extended, uppercase and huge.
-  - *Body*: readable, for text people actually read.
-  - *Micro*: mono, uppercase, wide tracking, and only for real data such as file IDs, years and categories.
+- **Layers.** Every page has four, in this contrast order:
+  - *Backdrop*: the crosshair grid, the giant outlined word, traces and dot fields, never brighter than `line`.
+  - *Structure*: the title plate, section bars, panels with cut corners, tabs, ticks, barcodes and serials.
+  - *Content*: your words, in panels, first in the reading order.
+  - *Signal*: red.
 - **Composition.**
-  - Lots of empty black, and one large focal element per screen.
-  - Each screen has at most one signature element and at most three mono labels.
-  - Occasional inverted (light) panels, as in AKIRA, for contrast.
-- **Texture.** None. Vector only: no grain, no scanlines, no noise.
+  - One page template (`PageShell`): backdrop, title plate, sections opened by section bars, a closing call to action. One container, one 12-column grid, three spacing tokens.
+  - One focal element per screen, and at most one glow per page.
+- **Color.**
+  - Near-black base, bone text, steel and grey hairlines.
+  - Red is the brand accent, with set jobs: the primary action, the current page, signal lines and nodes, corner pieces, invalid fields. Filled red buttons use `signal-deep` for contrast.
+  - One accent family per screen (D2). Hazard yellow only for real warnings. Syntax colours only in code windows.
+- **Shape.** 45-degree cuts, never rounded corners. Corner brackets mark keyboard focus. Tabs, ticks, notches and `//` stripes appear where a library component defines them.
+- **Type.** Michroma (display, headings, controls), Saira (body), Martian Mono (data). Moderate sizes: the home name 64 px at most, page titles 44 px.
+- **Readouts.** Real data only: file IDs, counts, years, section numbers, the build and commit, your base and local time. No fake alarms or fake progress.
+- **Texture.** None: no grain, scanlines or noise. Dot fields and crosshairs are sparse vector marks.
 - **Rendering.**
-  - Straight hairlines are CSS borders, which browsers snap to whole device pixels.
-  - Diagonals are SVG strokes snapped to device pixels.
-  - No repeating 1px patterns.
+  - Straight hairlines are CSS borders. Diagonals are SVG strokes one device pixel wide.
   - Check every visual change at 125% display scaling, as well as 100%.
 - **Voice.** There are two voices, and they never mix.
-  - The *system voice* is a whisper: quiet in-world names (Archive, File) and real data. No status jargon (uplink, deployment, paused, sector). It is hidden from screen readers.
+  - The *system voice* is in-world names and real data. It is hidden from screen readers.
   - The *operator voice* is you, in clear first-person English. It carries everything a recruiter needs to read.
 
 ### 2.3 In-world vocabulary
@@ -176,8 +185,9 @@ These are deliberately left out:
 ```
 src/
   app/
-    layout.tsx          root: <html>, fonts, providers, HUD chrome, boot scripts, intro
+    layout.tsx          root: <html>, fonts, providers, header, footer, grid, boot scripts, intro
     globals.css         Tailwind import, @theme tokens, type roles
+    hud.css             outline edges and cuts, the header tab, the title plate (D27)
     transitions.css     scene cuts (view transitions) and the intro (D24)
     page.tsx            /              title screen
     not-found.tsx       404            FILE NOT FOUND
@@ -193,25 +203,33 @@ src/
     sitemap.ts          (Phase 9)
     robots.ts           (Phase 9)
   components/
-    frames/             Frame, Chamfer, CornerBrackets, TitleBar, ImageFrame, geometry.ts and tests
+    frames/             Outline (CSS frames), Frame (measured SVG), Chamfer, CornerBrackets,
+                        ImageFrame, Marks (barcode, dot matrix, crosshairs, chevrons, corner
+                        pieces), geometry.ts and barcode.ts with tests
+    page/               PageShell (the page template), TitlePlate, SectionBar, CtaDivider, Backdrop
+    panels/             Panel, IdCard, IconTile and icons, CodeWindow and CodeCover, DataRows
     hud/                SiteHeader, SiteFooter, Wordmark, BrandMark, NavLinks, MobileMenu,
-                        ViewportMarks, Intro
+                        GridBackdrop, LocalTime, Intro
     motion/             MotionProvider, Reveal, DecodeText, MotionToggle (frame draw-in lives in Frame),
                         Scene (wraps every page), SceneDirector
     ui/                 Button, Label, Tag, Field (TextField, TextAreaField)
     contact/            ContactForm
-    project/            ProjectCard, FileHeader, one renderer per section kind
+    project/            ProjectCard, Archive, FileCover, SpecSheet, FileSections, NextFile
     three/              R3F scenes, loaded on demand (Phase 10)
   content/
-    site.ts             name, role line, navigation, socials, SEO defaults
-    contact.ts          the contact page's words and direct channels
+    site.ts             name, role line, base and time zone, GitHub, navigation, build info
+    about.ts            the About copy, facts, tools and log
+    capabilities.ts     what the owner does, each backed by a file
+    contact.ts          the contact page's words and channels
     projects/
       index.ts          ordered list and lookup helpers
       slugs.ts          every slug as plain data, for the 404 rewrite in next.config.ts
-      nexus/            index.ts plus its images
-      project-01/ ...   placeholders until real content arrives (your Talos work goes here)
+      talos/            index.ts plus its images (MA-001)
+      nexus/            index.ts, with a code cover (MA-007)
+      dossier/          this site as a case study (MA-008)
   lib/
-    types.ts            Project, Section, ImageAsset
+    types.ts            Project, Section, Cover, CodeSample, ImageAsset
+    highlight.ts        the code windows' syntax highlighter (pure, tested)
     motion.ts           easing curves, durations, scene and intro timings
     motion-preference.ts  the Reduce motion setting
     scenes.ts           which cut a navigation plays (pure, tested)
@@ -303,7 +321,9 @@ Based on the HUD sheet and the dossier references, a frame has these parts:
 - **States.** Idle, hover or focus ("target lock"), pressed, and disabled.
 - **Entrance.** The stroke draws in first, then the decorations appear one by one, then the content.
 
-### 5.2 Two implementation tiers
+### 5.2 Implementation tiers
+
+Since D27, most frames are `Outline`: four CSS-border edges plus an SVG diagonal per cut corner, sized by CSS variables. It needs no measuring, so it is in the server HTML. The two tiers below remain for filled shapes and for frames with notches, tabs, bars or a draw-in.
 
 | | Tier 1: CSS chamfers | Tier 2: SVG frames |
 |---|---|---|
@@ -369,7 +389,7 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
 | Effect | What the visitor sees | Technique | Reduced motion |
 |---|---|---|---|
 | Reveal | Sections slide and fade in on scroll | `whileInView`, transform and opacity | Fade only |
-| FrameDraw | Frame outlines draw themselves | SVG `pathLength` | The frame appears already drawn |
+| FrameDraw | Frame outlines draw themselves. Since D27 only the SVG `Frame` (the mobile menu) draws; `Outline` frames are static until Phase 8.6 | SVG `pathLength` | The frame appears already drawn |
 | DecodeText | One label per page at most decodes from random glyphs | Text swaps in fixed-width mono, with space reserved | The final text appears immediately |
 | TargetLock | Small brackets lock onto the keyboard-focused control | CSS borders, shown on `:focus-visible` with no travel (D23: keyboard actions get no animation) | Unchanged |
 | Scene cut | The old page lifts away and the new one wipes in from the top. A project cover travels from its card to the case study | Native view transitions through React `<ViewTransition>`: opacity, translate and clip-path on the snapshots. Full on a section's first visit, a short rise after | A short crossfade, nothing moves |
@@ -638,6 +658,291 @@ Status: built and verified on 2026-12-04 (D25). The last two done-when checks ar
 - The form still submits with JavaScript disabled.
 
 **You'll learn:** Server Actions, validation on both sides, environment variables and secrets, and progressive enhancement.
+
+### Phase 8.5: Visual overhaul (rich HUD)
+
+Status: done on 2026-12-04 (D27). Every done-when check is in `npm run verify` and passes, except the last one, which is yours: approving the look on the preview. Your answers: GitHub confirmed, Pakistan and local time shown, the rest decided (D27). One plan change: the type is Michroma with Saira, not Tektur, after a rendered comparison. Motion is out of scope (Phase 8.6).
+
+**What you asked for**
+- Make the pages consistent.
+- Smaller type, in a cyberpunk, futuristic face, that doesn't fill the screen.
+- More elements, because the pages feel empty. Make real use of the moodboard, mainly the new references: the КИБЕРСИСТЕМ site and the T-012 sheets.
+- Color beyond black and white, used minimally.
+- No placeholders: write appropriate text instead.
+- A separate motion rework later, with your ideas.
+
+**What's wrong now** (measured at 1536 × 864 and 125%)
+
+| Problem | Evidence |
+|---|---|
+| The type is too big | The home name is 120 px over two lines (221 px tall). Every page title is 80 px and every section heading 40 px. The references' page titles are about 40 to 50 px |
+| Every page is built differently | Five pages have five different headers: <br>- Home: the name with buttons <br>- Work: a title and a lead <br>- Files: a label, a title and a spec row <br>- About: a title with a white lead <br>- Contact: a title with a frame <br>Labels appear on some pages only. The section layouts differ too: a heading column that is mostly empty (About, files), a card grid (Work), a 7 + 4 split (Contact). Each page picks its own gaps |
+| Empty | After D20 the only decoration left is four corner marks and the hairlines. The right half of the first screen is empty on Home, Work and About, and the background is flat black everywhere. Only Contact has a frame, so it looks like a different site |
+| The face isn't futuristic | Archivo extended is a clean grotesk that reads as editorial. The references use squared, cut-corner techno faces |
+| Unfinished content shows | Five "Brand project" cards with empty images, the Talos copy and the contact channels all say PLACEHOLDER |
+
+**The direction: a dossier built from HUD panels**
+
+Every page is a composed HUD, like the T-012 sheets and the КИБЕРСИСТЕМ pages, in four layers:
+
+1. **Backdrop.** A crosshair grid, large wireframe shapes and dot matrices. It is decoration at the lowest contrast, never brighter than the `line` color, so it never competes with text.
+2. **Structure.** The title plate, section bars, and panels with cut corners, tabs, ticks, barcodes and serials, in steel and line-strong hairlines.
+3. **Content.** Your words, in panels, in a readable body face, in bone and steel. This is what a recruiter reads, and it stays first in the reading order.
+4. **Signal.** Red, for actions, the current page, corner pieces, nodes and errors. One glowing focal element per page at most.
+
+The game feel still comes from motion (Phase 8.6). The static look stops being minimal and becomes dense but ordered, like the references.
+
+**Moodboard → component → where it's used**
+
+| Reference | Element | Becomes | Used on |
+|---|---|---|---|
+| T-012 sheet header | A hairline title box with a cut end, and a white plate with a `^ 007` counter and a mark | `TitlePlate`: the page header, with the h1 inside and the page number in the plate | Every page |
+| T-012 sheet footer | A white tag, columns of small data, a mark | `SiteFooter` as a data strip: name, role, the real version and commit, the motion toggle, the mark | Every page |
+| КИБЕРСИСТЕМ header | A dark plate whose bottom edge steps down 45° around the centred navigation, a red base line, a red button on the right | `SiteHeader`, rebuilt, with a red "Contact" button | Every page |
+| КИБЕРСИСТЕМ section header | `//////////` and a title on a line that steps 45° | `SectionBar`, which opens every section | Every page |
+| КИБЕРСИСТЕМ call to action | A line with small red squares and a red button in the middle | `CtaDivider` | The end of every page |
+| T-012 Text Boxes | Cut corners, a filled corner triangle, `::` dot clusters, side ticks, a data tab on the top edge, an octagonal panel with top and bottom tabs | `Panel` variants, built on `Frame` | Text sections, data, forms |
+| T-012 ID card | A vertical side strip with rotated text, a chamfered image slot, a barcode and a serial | `IdCard` | The Home hero, About, and each file's spec sheet |
+| КИБЕРСИСТЕМ team cards | A red frame, a corner cut with a second parallel diagonal, a name row with a small barcode | `ProjectCard`, rebuilt | Home, Work |
+| КИБЕРСИСТЕМ code window | A frame with a folder tab, code inside, a red dot matrix behind, a barcode under | `CodeWindow`, showing real code | Nexus (C++) and the Dossier file (TypeScript) |
+| КИБЕРСИСТЕМ services, T-012 Icons | Line icons in a hairline grid; icons in framed tiles with crosshair corners and a number tag (`001`) | `IconTile`, with 8 to 12 icons drawn in our style | Home ("What I do"), About (capabilities) |
+| КИБЕРСИСТЕМ hero | Huge low-contrast wireframe polygons, chunky red angular corner pieces | `Backdrop` wireframes (a different shape per page; on Home, an outline of the MA monogram) and `CornerPiece` | Every page's first screen |
+| КИБЕРСИСТЕМ background, T-012 sheets, RX-0 | Crosshair marks on a grid, `+` marks at the corners of the content | The `Backdrop` crosshair grid, which replaces `ViewportMarks` | Every page |
+| T-012 HUD elements | Corner bracket sets, chevrons `>>`, tag bars, hatched squares, reticle rings, connector lines with nodes, dot matrices, barcodes | `Brackets`, `Chevrons`, `TagBar`, `Hatch`, `Reticle`, `NodeLine`, `DotMatrix`, `Barcode` | Inside panels and backdrops, as each page below lists |
+| КИБЕРСИСТЕМ form | Inputs as hairline boxes with one cut corner, a filled red send button with a slanted end | `TextField` and `TextAreaField` with SVG frames, and a red primary `Button` | Contact |
+| T-012 HUD composition | Mirrored side elements around one glowing focal element, tick rulers | The Home hero's composition, and the one-glow rule | Home |
+| Subject 25 (yours) | Dated log entries, connector lines | `Log` on About; connector lines between panels on wide screens | About, file pages |
+| AKIRA (yours) | A red bar with a slanted end, vertical side text | The ID card's side strip and the section bars' red marks | Every page |
+| Talos banner (yours) | A title bar with slanted stripes | `TitleBar`, kept, on galleries | File pages |
+| cyberpunk.net | `/// .MODULE` labels | Section bar labels | Every page |
+| SurveilTrack | Tabs and chips | The archive filters as a HUD tab bar | Work |
+
+The shapes are generic, so I draw them in code (D13). That keeps them crisp at any scaling, colored by tokens, and ready to animate in Phase 8.6. The references' logos and named marks (Blackbox Grafx, T-012, КИБЕРСИСТЕМ) are not used.
+
+**Type: smaller, in a futuristic face**
+
+The new scale (the largest size on a wide screen, the smallest on a phone):
+
+| Role | Now | New |
+|---|---|---|
+| Display (the home name) | 120 px | at most 64 px (about 34 px at 360 px) |
+| Title (each page's h1, in the title plate) | 80 px | at most 48 px (about 30 px) |
+| Heading (section bars) | 40 px | 24 px |
+| Subheading (panel titles) | 22 px | 18 px |
+| Body | 17 px | 16 or 17 px, settled with the face |
+| Label and micro (mono) | 12 and 11 px | Unchanged |
+
+There are three pairings to choose from. I'll set all three on `/lab` with the site's real text at these sizes, and you pick:
+
+| Option | Display and headings | Body | Data | Character |
+|---|---|---|---|---|
+| **A (recommended)** | Tektur (variable weight and width) | Chakra Petch | Martian Mono | Both faces cut their corners at 45°, the same angle as our frames, so the type and the frames read as one system. Sharp, technical and readable |
+| B | Orbitron | Exo 2 | Martian Mono | Classic sci-fi: the most recognizably futuristic, and also the most common |
+| C | Michroma | Archivo (normal width) | Martian Mono | Wide and calm, the closest to the T-012 sheet titles, and the least change to body text |
+
+All are free under the SIL Open Font License and load through `next/font`, at about today's download size.
+
+**Color: still minimal, now as a system**
+
+| Token | Value | Use |
+|---|---|---|
+| `void`, `panel`, `panel-raised` | Unchanged | Base and panels. `panel-raised` also fills the header and footer plates |
+| `bone`, `steel` | Unchanged | Text |
+| `line`, `line-strong` | Unchanged | The backdrop (`line`) and the structure (`line-strong`) |
+| `signal` | `#e5322d`, unchanged | The brand accent: the current page, signalling outlines, corner pieces, nodes, invalid fields |
+| `signal-deep` (new) | About `#c41f1b` | Filled red buttons with bone text, at 4.9:1. Bone on today's red is only 3.6:1, too low for button text |
+| `signal-bright` | Unchanged | Small red text |
+| File accents | Talos red; Nexus phosphor green (proposed) | On a file's own pages its accent replaces red, so each file still feels like its own level (D2) |
+| `hazard` | Unchanged | Real warnings only: the 404 and error pages |
+| Syntax colors (new, three or four) | Muted green, amber, cyan, red | Only inside code windows |
+
+The rules: one accent family per screen, and one glow per page at most, on its focal element.
+
+**One page system**
+
+- **Layout.** One container (90 rem, as now), a 12-column grid with fixed gaps, and three spacing tokens: between sections, between blocks, and inside panels. No other vertical spacing values.
+- **Template.** Every page runs in the same order:
+  1. the header
+  2. the `TitlePlate`: bracket label, h1, page number, one-line lead
+  3. the sections, each opened by a `SectionBar`, with their content in panels
+  4. the `CtaDivider`
+  5. the footer
+
+  The `Backdrop` sits behind the first screen.
+- **No one-offs.** Pages only use library components. A new need extends the library and is built on `/lab` first, as frames are today.
+
+Wireframes (desktop; on a phone every row stacks):
+
+```
+HOME
+┌[MA] MUHAMMAD ABDULLAH ────╲___  WORK   ABOUT   CONTACT  ___╱──── [ CONTACT ▶ ]┐  header plate, red base line
+ +               +                +                +                +           +  crosshair grid (backdrop)
+ ▛▀                     wireframe outline of the MA monogram                   ▀▜  red corner pieces
+   [ DOSSIER // M.ABDULLAH ]                      ┌▌╲ ID CARD ──────────────────┐
+   MUHAMMAD                                       │▌ ┌────────┐  OPERATOR      │ ::::
+   ABDULLAH                         64 px max     │▌ │   MA   │  M. ABDULLAH   │ ::::
+   DESIGN ENGINEER                                │▌ └────────┘  DESIGN ENG.   │
+   Building software. Designing experiences.      │▌ ║│║║│║║│   FILES 03      │
+   [ EXPLORE MY WORK ▶ ]■─────────────────        └─────────────────────────────┘
+ ▙▄                                                                             ▄▟
+   ////////// WHAT I DO ───────╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+   ┼───────────────┼  ┼───────────────┼  ┼───────────────┼   icon tiles: branding,
+   │     [icon]    │  │     [icon]    │  │     [icon]    │   interfaces, systems; each
+   │ 001  BRANDING │  │ 002 INTERFACES│  │ 003  SYSTEMS  │   links to the file that shows it
+   ┼───────────────┼  ┼───────────────┼  ┼───────────────┼
+   ////////// SELECTED FILES ──╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+   ┌────────────╲╲┐  ┌────────────╲╲┐  ┌────────────╲╲┐   file cards: a double corner
+   │    cover     │  │    cover     │  │    cover     │   cut, a title and barcode row
+   ├──────────────┤  ├──────────────┤  ├──────────────┤
+   │ TALOS  ║│║║│ │  │ NEXUS  ║│║║│ │  │ DOSSIER ║│║║ │
+   └──────────────┘  └──────────────┘  └──────────────┘
+   ──────────────────────■ [ OPEN A CHANNEL ▶ ] ■──────────────────────   CTA divider
+┌[ DOSSIER // M.ABDULLAH ]│ OPERATOR · ROLE │ BUILD 0.1.0 · bd063b5 │ ◻ REDUCE MOTION │ MA┐  footer strip
+
+INNER PAGE HEADER (Work, About, Contact, files)
+┌───────────────────────────────────────────────╲    ┌────────────────────────╲
+│ [ ARCHIVE // 03 FILES ]                         ╲   │ ^ [ 001 ]  │  [MA]  ::: │  bone plate: page
+│ WORK                                48 px max   ╱   │            │        ::: │  number and mark
+└───────────────────────────────────────────────╱    └────────────────────────╱
+  A one-line lead, then the sections.
+
+FILE (case study)
+  title plate: [ FILE MA-007 // SOFTWARE // 2026 ]  NEXUS          plate: ^ 007
+  ┌▌ ID SHEET ───────────────┐  ┌───────────────────────────────────────────┐
+  │▌M │ ROLE   Personal      │  │                                           │
+  │▌A │ YEAR   2026          │  │   cover, in the image frame with          │
+  │▌- │ TOOLS  C++, sockets  │  │   corner brackets                         │
+  │▌0 │ TYPE   Software      │  │                                           │
+  │▌7 │ ║│║║│║  SERIAL       │  └───────────────────────────────────────────┘
+  └──────────────────────────┘
+  ////////// 01 // THE PROBLEM ───╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔   numbered sections, with an index
+  ┌ text panel ─────────────────────────────╲          rail on wide screens
+  ////////// 02 // HOW I BUILT IT ─╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  ┌ text panel ─────────────┐  ┌▔▔▔▔╲ code window: real code from the project ┐
+  ////////// 03 // THE RESULT ────╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  ┌ NEXT FILE ───────────────────────────────────────── PROJECT TALOS  >> ┐
+
+ABOUT
+  title plate: [ OPERATOR // PROFILE ]  ABOUT                       plate: ^ 002
+  ┌ ID CARD: portrait or MA mark ┐  ┌ lead and intro, in a text panel ─────────╲
+  ////////// CAPABILITIES ──╱▔▔▔    four icon tiles, 001 to 004
+  ////////// HOW I WORK ────╱▔▔▔    your four sections as panels, two by two
+  ////////// TOOLS ─────────╱▔▔▔    tag chips in groups: design, front end, systems
+  ////////// LOG ───────────╱▔▔▔    dated entries, as in Subject 25: real milestones only
+
+CONTACT
+  title plate: [ COMMS // CHANNEL OPEN ]  CONTACT                   plate: ^ 003
+  ////////// SEND A MESSAGE ──╱▔▔▔
+  ┌ Name ──────────╲┐  ┌ Message ───────────────────────╲┐
+  ┌ Email ─────────╲┐  │                                 │
+  [ SEND MESSAGE ▶ ]    └─────────────────────────────────┘
+  ////////// OTHER CHANNELS ──╱▔▔▔   channel panels
+```
+
+**On a phone (360 px)**
+- The header holds the mark, the name and a Menu button; the red Contact button moves into the menu.
+- The title plate stacks, with the bone plate as a tab under the title.
+- Panels go full width, icon tiles two per row, file cards one per row.
+- The backdrop keeps the crosshairs and corner pieces and drops the large wireframes.
+
+**Page by page**
+- **Home.** As drawn above. The ID card is the focal element and carries the page's one glow. It holds the MA mark now and the 3D piece later (Phase 10).
+- **Work.** A HUD tab bar for the filters with the file count, the new file cards, and the CTA divider.
+- **File pages.**
+  - An ID spec sheet beside the cover.
+  - Numbered section bars, with the text in panels.
+  - A code window on Nexus and on the Dossier file.
+  - The gallery keeps its Talos title bar.
+  - A large "next file" panel with chevrons.
+- **About.** The ID card, capability tiles, your four sections as panels, the tools, and a log of real milestones.
+- **Contact.** The Phase 8 form, restyled after КИБЕРСИСТЕМ: chamfered field boxes and a red send button. The states and checks stay the same. The channels sit in panels.
+- **404 and error.**
+  - A large `404` in the display face.
+  - A hazard triangle: this is a real warning, so yellow is right here.
+  - The in-world line `FILE NOT FOUND // ACCESS PATH INVALID`, and the way back.
+  - Static, with no glitch (flash safety).
+- **Lab.** A new "Elements" section shows every library piece.
+
+**Content: removing every placeholder**
+
+| Placeholder | Plan |
+|---|---|
+| Five files, "Brand project 02" to "06" | I won't invent projects: a recruiter or client would ask about them, and none have images. Recommended: hide them until you send the real ones (images plus two or three lines each), and add a real third file now: **The Dossier**, this website, as a design-engineering case study (the frame system, motion, the contact form). The archive then shows three true files |
+| The Project Talos copy | I write it from your three pieces. You correct the facts I can't see: the tools, the year, and what Talos is |
+| The contact channels | GitHub: `github.com/Devs-Gentleman`, if that's your public profile. LinkedIn and a public email only if you send them. Otherwise the list shows GitHub, and the form is the email channel |
+| The new text the layout needs | Capabilities, tools and a log, written from your real projects and your About copy, in your voice, for you to review |
+| The Nexus cover (you removed the screenshot on 2026-12-04) | Your new image, or a cover I render from a real code window in the new style |
+
+**Rules that change.** These replace section 2.2 and CLAUDE.md's Design section when the phase starts.
+
+| Now (D20) | New (D26) |
+|---|---|
+| Minimal: lots of empty space, at most one signature element per page | Dense but ordered, in the four layers above. One focal element per screen; content stays first in the reading order |
+| At most three mono labels per screen | No fixed count. Every mono label carries real data or an in-world name |
+| No HUD readouts or stat bars; banned words (status, sector, override…) | Readouts are allowed when the data is real: file IDs, counts, years, section numbers, the version and commit, and the local time if you want it. Fake alarms and fake progress stay banned: threat, trojan, breach, hack, virus, "downloading", made-up percentages |
+| Notches, tabs, bars and `//` stripes once per page | Allowed wherever a library component defines them, never improvised on a page |
+| Red used rarely | Red is the brand accent, with the jobs in the color table |
+| Archivo extended, protected as identity | The face you pick in step 2 |
+| No glow, except on one focal element | Unchanged |
+| No textures: grain, scanlines, noise | Unchanged, because they render badly at 125% (the D20 audit). Dot matrices and crosshairs are allowed: sparse vector marks, never 1 px stripes |
+| Rendering: CSS borders for straight lines, snapped SVG for diagonals, crisp at 125% | Unchanged |
+| Accessibility, content first, the two voices | Unchanged. All decoration stays hidden from screen readers |
+
+**Steps**
+1. **Answers and rules.** You answer the questions below. I update CLAUDE.md, section 2.2 and the glossary.
+2. **Type specimen on `/lab`.** The three pairings, with real text at the new sizes. **Review point A:** you pick the face.
+3. **Tokens.** The type scale, the spacing tokens and the new colors, with a contrast test for every text and fill pair.
+4. **Element library on `/lab`.** Every component in the table, at 360, 768 and 1440 px and crisp at 125%. Unit tests cover the new geometry: stepped edges, double cuts and the barcode generator.
+5. **Shell and Home.** The header, footer, `TitlePlate`, `SectionBar`, `Backdrop`, `CtaDivider`, the page template, and the rebuilt Home. **Review point B:** you check `/lab` and Home on the preview before the other pages follow the same pattern.
+6. **The other pages.** Work, both file pages and the new Dossier file, About, Contact, 404 and error.
+7. **Content.** The placeholders resolved as you decide, and the new copy written.
+8. **Checks and docs.** The verify suite updated (below), screenshots at 100%, 125% and 150%, performance checked, and D26 marked done. **Review point C:** the whole site.
+
+The existing motion keeps working (scene cuts, the intro, frame draw-in, the decoding label) but gets no new work. The intro flies the mark into the header, so the new header keeps the same mark element.
+
+Effort: about three working sessions. The first covers type, tokens and the element library; the second the shell, Home, Work and the file pages; the third About, Contact, 404, the content and the checks. Review points A to C fall between them.
+
+**Changes to `npm run verify`**
+- Removed: the three-mono-label budget and the jargon list.
+- Added:
+  - every page has the title plate and exactly one h1
+  - no page's text contains "PLACEHOLDER"
+  - at 1536 px the display stays at or under 64 px, and titles at or under 48 px
+  - every page shares one container width
+  - no fake-alarm words appear
+  - every decorative SVG is hidden from screen readers
+- Kept: no sideways scroll (320 px, 360 px, and 1536 px at 125%), landmarks, the keyboard flow, scene cuts, the intro, the contact form, and no words split across lines.
+
+**Out of scope:** motion (Phase 8.6), 3D (Phase 10), and the metadata, Open Graph images and launch (Phase 9).
+
+**Decisions for you**
+1. **Font pairing:** A (recommended), B or C. Or wait for the `/lab` specimen in step 2.
+2. **The five brand placeholders:** hide them and add the Dossier file (recommended), or send the real projects now.
+3. **Contact channels:** is `github.com/Devs-Gentleman` your public GitHub? Do you have a LinkedIn URL? A public email address, or the form only?
+4. **Location and local time:** show a city and your local time in the footer (real data), or leave them out?
+5. **Portrait:** a photo or avatar in the ID card, or the MA mark?
+6. **File accents:** Nexus in phosphor green, or red everywhere?
+7. **Talos facts:** the tools you used, the year, and one sentence on what Talos is.
+
+**Done when:**
+- Every page is built from the same shell and library: header, title plate, section bars, panels, CTA divider and footer, with one container and one spacing rhythm.
+- No first screen is only type, at 1536 × 864 (125%) or at 360 × 780.
+- No page shows placeholder text.
+- The type stays within the new scale.
+- Every check passes, the hairlines are crisp in zoomed 125% captures, CLS stays near 0, and the frame-rate check holds.
+- You approve the look on the preview.
+
+**You'll learn:** building a design system (tokens, a component library and a page template), font pairing and type scales, SVG geometry for HUD shapes, and contrast as a tool for hierarchy.
+
+### Phase 8.6: Motion rework
+
+Status: waiting for your ideas. It runs after Phase 8.5, so the motion is designed for the new elements. Candidates noted so far:
+- panels assembling
+- the backdrop drawing in
+- reticles and rings turning
+- readouts updating
+- a reading-progress rail on file pages
+- hover and press feedback on the new controls
 
 ### Phase 9: Production pass and v1.0 launch
 

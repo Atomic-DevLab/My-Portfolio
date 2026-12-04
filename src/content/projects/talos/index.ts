@@ -3,8 +3,8 @@ import akira from "./akira.jpg";
 import banner from "./banner.jpg";
 import subject25 from "./subject-25.jpg";
 
-// The images are the owner's own Talos work (D1). The copy is PLACEHOLDER
-// until the owner writes the brief, process and result.
+// The images are the owner's own Talos work (D1). The copy was written from
+// the pieces themselves (D26); the owner corrects any fact it gets wrong.
 export const talos: Project = {
   slug: "project-talos",
   fileId: "MA-001",
@@ -12,19 +12,32 @@ export const talos: Project = {
   category: "branding",
   tags: ["Branding", "Gaming"],
   year: 2026,
-  role: "PLACEHOLDER: role",
-  tools: ["PLACEHOLDER: tools"],
+  role: "Brand designer, personal project",
+  tools: ["Identity design", "Typography", "Layout systems", "Poster design"],
   summary:
-    "PLACEHOLDER: one or two sentences on what Project Talos is and what the identity had to do.",
+    "A cyberpunk identity for a fictional covert program: a shattered mark, a classified dossier on its test subject, and a poster in the same visual language.",
   cover: {
-    src: subject25,
-    alt: "Subject 25 dossier: a cyborg samurai with glowing red seams in a central chamfered frame, surrounded by white hairline panels with dated log entries and thumbnails",
+    kind: "image",
+    image: {
+      src: subject25,
+      alt: "Subject 25 dossier: a cyborg samurai with glowing red seams in a central chamfered frame, surrounded by white hairline panels with dated log entries and thumbnails",
+    },
   },
   sections: [
     {
       kind: "text",
       heading: "The brief",
-      body: ["PLACEHOLDER: the problem the identity solves, and for whom."],
+      body: [
+        "Project Talos is a fictional covert program, documented from the inside. Its identity had to carry a whole world: the emblem, the banner it flies, and the file it keeps on its test subject.",
+      ],
+    },
+    {
+      kind: "text",
+      heading: "The approach",
+      body: [
+        "Every piece is built from the same parts: white hairlines on black, panels with 45-degree cuts, a single red signal, and a system voice that reads like interface text: “TALOS PROTOCOL: ENGAGED”.",
+        "The Subject 25 dossier sets the format. A portrait sits in a central chamfered frame, and connector lines lead out to dated log entries, thumbnails and warning glyphs.",
+      ],
     },
     {
       kind: "gallery",
@@ -43,8 +56,9 @@ export const talos: Project = {
     {
       kind: "text",
       heading: "The result",
-      body: ["PLACEHOLDER: what the identity achieved."],
+      body: [
+        "Three pieces that read as one world: the dossier, the banner, and a poster study in the same language. That language now runs this site too. Its frames, labels and red signal come from these pieces.",
+      ],
     },
   ],
-  placeholder: true,
 };

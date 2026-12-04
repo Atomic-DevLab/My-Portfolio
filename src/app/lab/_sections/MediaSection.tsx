@@ -1,33 +1,33 @@
 import { ImageFrame } from "@/components/frames/ImageFrame";
-import { TitleBar } from "@/components/frames/TitleBar";
-import nexusScreenshot from "@/content/projects/nexus/rest-demo.png";
+import { CodeCover, CodeWindow } from "@/components/panels/CodeWindow";
+import banner from "@/content/projects/talos/banner.jpg";
+import { nexus } from "@/content/projects/nexus";
 import { LabSection } from "../_components/LabSection";
-import { WidthSpecimens } from "../_components/WidthSpecimens";
 
 export function MediaSection() {
+  const sample = nexus.cover.kind === "code" ? nexus.cover.sample : null;
+
   return (
     <LabSection
       id="media"
-      title="Title bar and image frame"
-      phase="Phase 3"
-      description="The slanted title bar from Subject 25 and Project Talos, and a chamfered image frame with corner dots."
+      title="Covers"
+      phase="Phases 3 and 8.5"
+      description="A file's cover: artwork in a hairline image frame for design work, a code window for software (D26). In a card the code window shrinks to a decorative cover."
     >
       <div className="space-y-12">
-        <WidthSpecimens>
-          <div className="space-y-6">
-            <TitleBar as="h3">Subject 25</TitleBar>
-            <TitleBar as="h3">
-              A much longer title that has to wrap on a phone
-            </TitleBar>
-          </div>
-        </WidthSpecimens>
         <ImageFrame
-          image={nexusScreenshot}
-          alt="The Nexus REST demo: a Notes Board web page that adds, lists and deletes notes through the server's JSON API"
+          image={banner}
+          alt="Project Talos banner: a shattered white inverted triangle between an asset profile and a line of system text, white on black"
           sizes="(min-width: 768px) 768px, calc(100vw - 2rem)"
-          caption="File MA-007 // Nexus // REST demo"
+          caption="File MA-001 // Project Talos // banner"
           className="max-w-3xl"
         />
+        {sample && (
+          <div className="grid gap-8 lg:grid-cols-2">
+            <CodeWindow sample={sample} />
+            <CodeCover sample={sample} className="aspect-[16/10]" />
+          </div>
+        )}
       </div>
     </LabSection>
   );

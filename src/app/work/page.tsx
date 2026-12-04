@@ -1,6 +1,6 @@
-import { Scene } from "@/components/motion/Scene";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageShell } from "@/components/page/PageShell";
 import { Archive, ArchiveView } from "@/components/project/Archive";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
@@ -10,11 +10,24 @@ export const metadata: Metadata = {
   description: site.workIntro,
 };
 
+const count = String(projects.length).padStart(2, "0");
+
 export default function WorkPage() {
   return (
-    <Scene>
-      <h1 className="type-title">Work</h1>
-      <p className="mt-6 max-w-prose type-lead text-steel">{site.workIntro}</p>
+    <PageShell
+      backdrop="Archive"
+      plate={{
+        label: ["Archive", `${count} files`],
+        title: "Work",
+        number: "001",
+        lead: site.workIntro,
+      }}
+      cta={{
+        href: "/contact",
+        label: "Start a conversation",
+        prompt: "Looking for something these files don't show? Ask me.",
+      }}
+    >
       {/*
         Archive reads the filter from the URL, which only exists in the
         browser. The fallback is the full, unfiltered archive, so the
@@ -23,6 +36,6 @@ export default function WorkPage() {
       <Suspense fallback={<ArchiveView projects={projects} active="all" />}>
         <Archive projects={projects} />
       </Suspense>
-    </Scene>
+    </PageShell>
   );
 }

@@ -1,7 +1,7 @@
 import type { Project } from "@/lib/types";
-import restDemo from "./rest-demo.png";
 
 // Copy migrated from the vanilla site (tag vanilla-v0, js/projects.js).
+// The cover is a code window (D26): the owner removed the old screenshot.
 export const nexus: Project = {
   slug: "nexus",
   fileId: "MA-007",
@@ -20,8 +20,24 @@ export const nexus: Project = {
   summary:
     "A multithreaded HTTP server in C++, built to explore computer networking through practical implementation rather than theory alone.",
   cover: {
-    src: restDemo,
-    alt: "The Nexus REST demo: a Notes Board web page that adds, lists and deletes notes through the server's JSON API",
+    kind: "code",
+    sample: {
+      file: "exchange.http",
+      language: "http",
+      code: [
+        "GET /api/notes HTTP/1.1",
+        "Host: localhost:8080",
+        "Connection: keep-alive",
+        "",
+        "HTTP/1.1 200 OK",
+        "Content-Type: application/json",
+        "Connection: keep-alive",
+        "",
+        '[{"id":1,"text":"Served by the worker pool"}]',
+      ].join("\n"),
+      caption:
+        "An illustration of the exchanges Nexus handles: a keep-alive request to its JSON API, and the reply.",
+    },
   },
   sections: [
     {

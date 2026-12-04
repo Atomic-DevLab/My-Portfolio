@@ -1,10 +1,20 @@
 import Link from "next/link";
-import { ImageFrame } from "@/components/frames/ImageFrame";
+import { CornerBrackets } from "@/components/frames/CornerBrackets";
+import { chamferClipPath, insetChamfer } from "@/components/frames/geometry";
+import { Barcode } from "@/components/frames/Marks";
+import { Outline } from "@/components/frames/Outline";
 import { Label } from "@/components/ui/Label";
 import type { Project } from "@/lib/types";
+import { FileCover } from "./FileCover";
 
-/** The shared name that makes a cover travel between card and case study. */
-export const coverTransition = (slug: string) => `cover-${slug}`;
+export { coverTransition } from "./FileCover";
+
+/** The card's corner cut, and the inner diagonal running parallel to it. */
+const CUT = 22;
+/** Space between the frame and the cover, in px. */
+const GAP = 6;
+// The cover's own cut keeps it clear of both diagonals.
+const coverClip = chamferClipPath({ tr: `${insetChamfer(CUT, GAP) + 8}px` });
 
 type ProjectCardProps = {
   project: Project;
@@ -15,9 +25,10 @@ type ProjectCardProps = {
 };
 
 /**
- * One file in a grid: cover, bracket label, title and summary, all one
- * link. The cover's alt is empty because the title already names the
- * project; repeating it would make the link's name long and noisy.
+ * One file in a grid (D26), after the КИБЕРСИСТЕМ team cards: a hairline
+ * frame with a doubled corner cut, the cover, a title row with the file's
+ * barcode, its label and summary. The frame turns red on hover and the
+ * brackets lock on with the keyboard. One link for the whole card.
  */
 export function ProjectCard({
   project,
@@ -25,23 +36,50 @@ export function ProjectCard({
   sizes,
 }: ProjectCardProps) {
   return (
-    <Link href={`/work/${project.slug}`} className="group block no-underline">
-      <ImageFrame
-        image={project.cover.src}
-        alt=""
-        sizes={sizes}
-        size="md"
-        ratio="16 / 10"
-        transitionName={coverTransition(project.slug)}
+    <Link
+      href={`/work/${project.slug}`}
+      className="group relative block h-full no-underline focus-visible:outline-hidden"
+    >
+      <Outline
+        cuts={{ tr: CUT }}
+        tone="inherit"
+        fill="panel"
+        className="flex h-full flex-col text-line-strong group-hover:text-accent group-focus-visible:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)"
+      >
+        {/* The second, inner diagonal of the doubled corner. */}
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          className="hud-diagonal absolute top-0 right-0"
+          width={CUT}
+          height={CUT}
+          viewBox={`0 0 ${CUT} ${CUT}`}
+        >
+          <line x1={0} y1={8} x2={CUT - 8} y2={CUT} />
+        </svg>
+        <div style={{ padding: GAP }}>
+          <div style={{ clipPath: coverClip }}>
+            <FileCover project={project} variant="card" sizes={sizes} />
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-line px-4 py-3">
+          <Heading className="type-subheading text-bone">
+            {project.title}
+          </Heading>
+          <Barcode value={project.fileId} height={14} className="text-steel" />
+        </div>
+        <div className="px-4 pb-5">
+          <Label
+            parts={[project.fileId, ...project.tags, String(project.year)]}
+          />
+          <p className="mt-3 type-body text-steel">{project.summary}</p>
+        </div>
+      </Outline>
+      <CornerBrackets
+        size={8}
+        offset={6}
+        className="text-bone opacity-0 group-focus-visible:opacity-100"
       />
-      <Label
-        parts={[project.fileId, ...project.tags, String(project.year)]}
-        className="mt-5"
-      />
-      <Heading className="mt-2 type-subheading text-bone decoration-1 underline-offset-4 group-hover:underline">
-        {project.title}
-      </Heading>
-      <p className="mt-2 max-w-prose type-body text-steel">{project.summary}</p>
     </Link>
   );
 }

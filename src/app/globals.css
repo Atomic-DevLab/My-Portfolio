@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* Scene cuts between pages and the intro (Phase 7). */
 @import "./transitions.css";
+/* The HUD frame parts: outlines, plates, bars (Phase 8.5, D26). */
+@import "./hud.css";
 
 /*
   `motion-safe:` also respects the site's motion toggle: it applies only
@@ -18,7 +20,7 @@
 
 /*
   Design tokens. The rules behind them: CLAUDE.md (Design) and docs/PLAN.md
-  section 2.2. Components use these tokens only, never raw values.
+  (D26). Components use these tokens only, never raw values.
 
   Tailwind's default colors, font sizes and font families are switched off
   (`initial`), so a stray `text-red-500` or `text-sm` does not exist here.
@@ -30,12 +32,16 @@
   --text-*: initial;
   --font-*: initial;
 
-  /* Fonts: next/font defines --font-archivo and --font-martian on <html>. */
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /*
+    Fonts (D26): next/font defines --font-michroma, --font-saira and
+    --font-martian on <html>.
+  */
+  --font-display: var(--font-michroma), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-saira), ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
-  /* Palette: Tactical Ink. White lines on black, red used sparingly. */
+  /* Palette: Tactical Ink. White lines on black, red as the brand signal. */
   --color-void: #050505;
   --color-panel: #0c0c0d;
   --color-panel-raised: #141416;
@@ -46,42 +52,63 @@
   --color-line-strong: #6b6b6f;
   --color-signal: #e5322d;
   --color-signal-bright: #ff5a52;
+  /* Filled red controls with bone text: 4.9:1 (signal is only 3.6:1). */
+  --color-signal-deep: #c41f1b;
   --color-hazard: #f2e600;
+  /* Syntax colors: inside code windows only. */
+  --color-code-green: #8fd694;
+  --color-code-amber: #e6c07b;
+  --color-code-cyan: #7cc4d8;
 
   /*
-    Type scale: fluid between 320 px and 1440 px viewports. The display size
-    keeps an 8-letter extended word (MUHAMMAD measures 8.05em) at about 92%
-    of the space between the page gutters from 320 px up. Longer words
-    wrap instead of overflowing (overflow-wrap on the large roles).
+    Type scale (D26): moderate sizes, like the references, fluid between
+    360 px and 1440 px viewports. Michroma is very wide (about 1.03 em per
+    letter), so "MUHAMMAD" stays inside a 360 px phone at the display
+    minimum, and long words wrap instead of overflowing.
   */
-  --text-display: clamp(2rem, 11vw - 0.15rem, 7.5rem);
-  --text-display--line-height: 0.92;
-  --text-title: clamp(2.25rem, 1rem + 5vw, 5rem);
-  --text-title--line-height: 0.95;
-  --text-heading: clamp(1.5rem, 1rem + 2vw, 2.5rem);
-  --text-heading--line-height: 1.05;
-  --text-subheading: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
-  --text-subheading--line-height: 1.2;
-  --text-lead: 1.25rem;
+  --text-display: clamp(1.75rem, 0.9rem + 3.6vw, 4rem);
+  --text-display--line-height: 1.12;
+  --text-title: clamp(1.5rem, 1rem + 2.1vw, 2.75rem);
+  --text-title--line-height: 1.15;
+  --text-heading: clamp(1rem, 0.85rem + 0.6vw, 1.25rem);
+  --text-heading--line-height: 1.35;
+  --text-subheading: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
+  --text-subheading--line-height: 1.45;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --text-lead--line-height: 1.55;
-  --text-body: 1.0625rem;
+  --text-body: 1rem;
   --text-body--line-height: 1.65;
-  --text-control: 0.875rem;
+  --text-control: 0.75rem;
   --text-control--line-height: 1;
   --text-label: 0.75rem;
   --text-label--line-height: 1.4;
   --text-micro: 0.6875rem;
-  --text-micro--line-height: 1.4;
+  --text-micro--line-height: 1.45;
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.75;
+  --text-code-sm: 0.6875rem;
+  --text-code-sm--line-height: 1.7;
+  /* The giant outlined word behind each page's first screen. */
+  --text-backdrop: clamp(5rem, 2rem + 17vw, 20rem);
+  --text-backdrop--line-height: 0.9;
 
-  --tracking-display: -0.015em;
-  --tracking-heading: 0.02em;
-  --tracking-control: 0.08em;
+  --tracking-display: 0.02em;
+  --tracking-heading: 0.06em;
+  --tracking-control: 0.1em;
   --tracking-label: 0.1em;
   --tracking-micro: 0.14em;
 
-  /* Layout */
+  /*
+    Layout (D26): one container, one rhythm. Every vertical gap on a page
+    is one of these three, so the pages read as one system.
+  */
   --spacing-gutter: clamp(1rem, 0.25rem + 3.5vw, 3rem);
-  --spacing-header: 4rem;
+  /* The header plate is 56 px; its centre tab hangs 16 px lower. */
+  --spacing-header: 4.5rem;
+  --spacing-plate: 3.5rem;
+  --spacing-section: clamp(4rem, 2.75rem + 4vw, 7rem);
+  --spacing-block: clamp(1.75rem, 1.25rem + 1.5vw, 2.75rem);
+  --spacing-panel: clamp(1.25rem, 1rem + 1vw, 2rem);
   --container-content: 90rem;
   --container-prose: 68ch;
 
@@ -134,23 +161,59 @@
 :root {
   --accent: var(--color-signal);
   --accent-bright: var(--color-signal-bright);
+  --accent-deep: var(--color-signal-deep);
 }
 
 @theme inline {
   --color-accent: var(--accent);
   --color-accent-bright: var(--accent-bright);
+  --color-accent-deep: var(--accent-deep);
+}
+
+/*
+  One hairline, in CSS px, that lands on exactly one device pixel: the
+  width browsers give a 1px border at fractional display scaling. SVG
+  diagonals use it, so they match the straight CSS-border edges at 125%
+  (the owner's setting) and 150%.
+*/
+:root {
+  --hair: 1px;
+}
+
+@media (resolution: 1.25dppx) {
+  :root {
+    --hair: 0.8px;
+  }
+}
+
+@media (resolution: 1.5dppx) {
+  :root {
+    --hair: 0.6667px;
+  }
+}
+
+@media (resolution: 1.75dppx) {
+  :root {
+    --hair: 0.5714px;
+  }
+}
+
+@media (resolution: 2.5dppx) {
+  :root {
+    --hair: 0.8px;
+  }
 }
 
 /*
   Type roles, named by purpose. Use these instead of combining size,
-  weight and tracking by hand.
+  weight and tracking by hand. Michroma has one weight, so its roles never
+  set a heavier one (font-synthesis is off on <html> as a backstop).
 */
 @utility type-display {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--text-display);
   line-height: var(--text-display--line-height);
-  font-stretch: 125%;
-  font-weight: 800;
+  font-weight: 400;
   letter-spacing: var(--tracking-display);
   text-transform: uppercase;
   text-wrap: balance;
@@ -158,11 +221,10 @@
 }
 
 @utility type-title {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);
-  font-stretch: 125%;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: var(--tracking-display);
   text-transform: uppercase;
   text-wrap: balance;
@@ -170,11 +232,10 @@
 }
 
 @utility type-heading {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--text-heading);
   line-height: var(--text-heading--line-height);
-  font-stretch: 125%;
-  font-weight: 650;
+  font-weight: 400;
   letter-spacing: var(--tracking-heading);
   text-transform: uppercase;
   text-wrap: balance;
@@ -182,14 +243,14 @@
 }
 
 @utility type-subheading {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--text-subheading);
   line-height: var(--text-subheading--line-height);
-  font-stretch: 112.5%;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: var(--tracking-heading);
   text-transform: uppercase;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 @utility type-lead {
@@ -205,16 +266,15 @@
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
   font-weight: 400;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.01em;
   text-wrap: pretty;
 }
 
 @utility type-control {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--text-control);
   line-height: var(--text-control--line-height);
-  font-stretch: 112.5%;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: var(--tracking-control);
   text-transform: uppercase;
 }
@@ -239,6 +299,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility type-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: var(--text-code--line-height);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-code-sm {
+  font-family: var(--font-mono);
+  font-size: var(--text-code-sm);
+  line-height: var(--text-code-sm--line-height);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 /*
   Browser surfaces: the parts nobody draws still carry the design
   (selection, caret, scrollbars, focus, underlines).
@@ -248,10 +325,12 @@
     color-scheme: dark;
     background-color: var(--color-void);
     scrollbar-color: var(--color-line-strong) var(--color-void);
+    font-synthesis: none;
   }
 
+  /* The void comes from <html>; a body background would paint over the
+     fixed crosshair grid behind the page (GridBackdrop). */
   body {
-    background-color: var(--color-void);
     color: var(--color-bone);
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -281,7 +360,7 @@
     text-decoration-color: currentColor;
   }
 
-  /* The page behind an open modal (the pause menu) does not scroll. */
+  /* The page behind an open modal (the menu) does not scroll. */
   html:has(dialog:modal) {
     overflow: hidden;
   }

@@ -2,8 +2,16 @@
 export const site = {
   name: "Muhammad Abdullah",
   shortName: "M.ABDULLAH",
-  // D10: working role line, waiting for the owner to confirm.
+  // D10: the working role line.
   role: "Design Engineer",
+  // D26: shown in the footer and the ID cards, with the live local time.
+  base: "Pakistan",
+  timeZone: "Asia/Karachi",
+  timeZoneLabel: "PKT",
+  github: {
+    label: "github.com/Devs-Gentleman",
+    href: "https://github.com/Devs-Gentleman",
+  },
   // Copy from the vanilla home page (tag vanilla-v0), written by the owner.
   tagline: "Building software. Designing experiences. Exploring possibilities.",
   intro:
@@ -21,3 +29,9 @@ export const site = {
     { href: "/contact", label: "Contact", world: "Comms" },
   ],
 } as const;
+
+/** The build this page came from (next.config.ts), shown in the footer. */
+export const build = {
+  version: process.env.BUILD_VERSION ?? "dev",
+  commit: process.env.BUILD_COMMIT ?? "local",
+};
