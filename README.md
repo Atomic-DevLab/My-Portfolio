@@ -1,6 +1,6 @@
 # Muhammad Abdullah: Portfolio
 
-This is my professional portfolio, presented as a dossier inside a futuristic, game-like interface. It has a boot sequence, a HUD, an archive of project files, and cinematic scene transitions. It shows six brand identity projects in cyberpunk, futuristic and gaming styles, and Nexus, a multithreaded HTTP server written in C++.
+This is my professional portfolio, presented as a dossier built from futuristic HUD panels. It has a boot sequence, an archive of project files, and cinematic scene transitions. It shows Project Talos, a cyberpunk brand identity; Nexus, a multithreaded HTTP server written in C++; and the site itself. More brand identity projects are on the way.
 
 ## Status
 

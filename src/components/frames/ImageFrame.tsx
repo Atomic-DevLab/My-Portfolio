@@ -1,8 +1,8 @@
 import Image, { type StaticImageData } from "next/image";
 import { ViewTransition } from "react";
 import { cn } from "@/lib/cn";
-import { Frame } from "./Frame";
 import { chamferClipPath, insetChamfer } from "./geometry";
+import { Outline } from "./Outline";
 import { chamfer, type ChamferSize } from "./tokens";
 
 /** Space between the hairline frame and the image, in px. */
@@ -33,9 +33,10 @@ type ImageFrameProps = {
 
 /**
  * A static image clipped to a chamfer, inside a crisp hairline frame with
- * the same cut. The image's own cut is reduced so the gap between the two
- * stays even along the diagonal too. Static imports give Next.js the width,
- * height and a blur placeholder, so the image never shifts the layout.
+ * the same cut (D26: a CSS Outline, in the server HTML). The image's own
+ * cut is reduced so the gap between the two stays even along the diagonal
+ * too. Static imports give Next.js the width, height and a blur
+ * placeholder, so the image never shifts the layout.
  */
 export function ImageFrame({
   image,
@@ -67,28 +68,23 @@ export function ImageFrame({
 
   return (
     <figure className={cn("relative", className)}>
-      <Frame shape={{ cuts: { tl: cut, br: cut } }}>
-        <div style={{ padding: GAP }}>
-          <div style={ratio ? { aspectRatio: ratio } : undefined}>
-            {transitionName ? (
-              // Only the image travels; each page's frame stays and draws
-              // around it. `share` names the CSS class for the trip, and
-              // `default="none"` keeps it still in every other transition.
-              <ViewTransition
-                name={transitionName}
-                share="cover"
-                default="none"
-              >
-                {picture}
-              </ViewTransition>
-            ) : (
-              picture
-            )}
-          </div>
+      <Outline cuts={{ tl: cut, br: cut }} style={{ padding: GAP }}>
+        <div style={ratio ? { aspectRatio: ratio } : undefined}>
+          {transitionName ? (
+            // Only the image travels; each page's frame stays around it.
+            // `share` names the CSS class for the trip, and
+            // `default="none"` keeps it still in every other transition.
+            <ViewTransition name={transitionName} share="cover" default="none">
+              {picture}
+            </ViewTransition>
+          ) : (
+            picture
+          )}
         </div>
-      </Frame>
+      </Outline>
       {caption && (
-        <figcaption className="mt-3 type-micro text-steel">
+        <figcaption className="mt-3 flex items-center gap-3 type-micro text-steel">
+          <span aria-hidden="true" className="h-px w-6 shrink-0 bg-accent" />
           {caption}
         </figcaption>
       )}

@@ -54,42 +54,53 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 - Components are Server Components by default. Use `"use client"` only for components that animate, handle events or use browser APIs.
 - Keep Client Components small and low in the tree. Pass server-rendered children into them.
 - Content is typed data in `src/content/`. Pages never hard-code project content.
-- Every `page.tsx` wraps its content in `<Scene>`, so navigating to it plays the scene cut (D24 in `docs/PLAN.md`).
+- Every `page.tsx` renders its content inside `<PageShell>` (`src/components/page/`), the one page template: backdrop, title plate, sections, call to action. It renders `<Scene>`, so navigating to the page plays the scene cut (D24, D26 in `docs/PLAN.md`).
 - Project images sit next to their content and are imported statically.
 - Every page is statically generated. The contact Server Action is the only server code that runs at request time.
   - It never throws: every outcome becomes a form state (D25).
   - It re-checks every input with the shared schema, because anyone can post to it.
 - Secrets live only in environment variables: `.env.local` locally (git-ignored) and Vercel's settings when deployed. `.env.example` lists their names. Server code that reads a secret imports `server-only`.
 - Design tokens live in `@theme` in `src/app/globals.css`. Components use tokens, never raw hex values, raw durations or magic numbers. Chamfer sizes are the exception: they live in `src/components/frames/tokens.ts`, because the geometry code does math with them.
-- Frames come from `src/components/frames/`. Pages never build one-off chamfers or clip-paths. Extend the frame system instead.
+- Frames come from `src/components/frames/`; panels, ID cards, tiles and code windows from `src/components/panels/`; page parts from `src/components/page/`. Pages never build one-off chamfers, clip-paths or decorations. Extend the library instead.
+  - `Outline` (CSS borders plus one-device-pixel SVG diagonals) is the default frame: it is in the server HTML and needs no JavaScript.
+  - The measured SVG `Frame` is for notches, tabs and bars, and for frames that draw themselves in.
 - Design frames yourself in code. When the owner supplies SVG frame vectors, convert them into components with the process in `docs/PLAN.md` section 5.5.
 - Build and check new visual components on `/lab` before pages use them.
 
 ## Design
 
-- **Planned change (D26, 2026-12-04).** The owner asked for a richer cyberpunk look: smaller futuristic type, more HUD elements from the moodboard, and one consistent page system. Phase 8.5 in `docs/PLAN.md` replaces this section's restraint rules and the protected Archivo display face. Until that phase starts, the rules below stand.
-- Balance: cyberpunk in subject, minimal in execution, like the references (D20 in `docs/PLAN.md`).
+The direction is D26 in `docs/PLAN.md` (2026-12-04): a dossier built from HUD panels, after the T-012 sheets and the КИБЕРСИСТЕМ site in `MoodBoard/`. Futuristic and clean: dense, but ordered.
+
+- Four layers, in this contrast order:
+  - **Backdrop:** the crosshair grid, the giant outlined word, traces and dot fields. Never brighter than the `line` colour.
+  - **Structure:** title plates, section bars, panels with cut corners, tabs, ticks, barcodes and serials, in steel and `line-strong`.
+  - **Content:** the operator's words, in panels, first in the reading order.
+  - **Signal:** red.
+- One focal element per screen, and at most one glow per page, on that element.
 - Colors:
   - Near-black base, bone-white text, steel-grey hairlines.
-  - Only one accent color on screen at a time, used rarely. Signal red is the default, and a project can set its own accent.
-  - Hazard yellow is only for real warnings.
-  - No glow, except on one focal element at most.
+  - Signal red is the brand accent, with set jobs: the primary action, the current page, signal lines and nodes, corner pieces, invalid fields.
+  - Filled red buttons use `signal-deep` under bone text (4.9:1). On hover they turn signal red with void text (4.7:1).
+  - One accent family per screen. A project can set its own accent for its pages.
+  - Hazard yellow is only for real warnings. Syntax colours appear only inside code windows.
 - Shapes:
-  - Small 45-degree chamfers on filled shapes and frames, never rounded corners.
-  - Hairlines for structure. Corner brackets mark keyboard focus.
-  - Notches, tabs, bars and `//` stripes are signature details, used once per page at most.
-- Restraint, per screen:
-  - At most one signature element and at most three mono labels. A repeated list, such as a card grid, counts once.
-  - No textures: no grain, scanlines or noise.
-  - No game widgets: no stat bars, no HUD readouts, and no status lights except for a real status.
-  - No status jargon in the system voice: no uplink, deployment, paused, sector, override, neural or status.
+  - 45-degree cuts on frames, panels and filled shapes, never rounded corners.
+  - Corner brackets mark keyboard focus.
+  - Notches, tabs, ticks, bars and `//` stripes are allowed where a library component defines them, never improvised on a page.
+- Readouts and the system voice:
+  - Every readout shows real data: file IDs, counts, years, section numbers, the build and commit, the owner's base and local time.
+  - No fake alarms or fake progress: no threat, trojan, breach, hack, virus, "downloading" or made-up percentages.
+- No textures: no grain, scanlines or noise. Dot fields and crosshairs are sparse vector marks, never 1px stripes.
 - Rendering:
   - Straight hairlines are CSS borders.
-  - Diagonals are SVG strokes snapped to device pixels.
-  - No repeating 1px patterns.
+  - Diagonals are SVG strokes one device pixel wide (`--hair`).
   - Check visual changes at 125% display scaling, the owner's setting, as well as at 100% (`npm run shots`).
-- Type: Archivo for display (extended width) and body text. Martian Mono only for real data (file IDs, years, categories) and decoding text.
-- Design at 360 px first. Every layout and frame must work from 360 px to wide desktop with no horizontal scroll.
+- Type:
+  - Michroma for display, headings and controls. It has one weight, so never ask it for bold.
+  - Saira for body text.
+  - Martian Mono only for real data and the system voice.
+  - Sizes come from the scale in `globals.css`: the home name at most 64 px, page titles at most 44 px.
+- Design at 360 px first. Every layout and frame must work from 360 px to wide desktop with no horizontal scroll. Page grids start from `grid-cols-1` so long content (code) never widens a phone layout.
 
 ## Motion
 
@@ -133,12 +144,12 @@ Motion has two layers, and each follows its own rules:
 ## Design skills
 
 - `.claude/skills/` holds Emil Kowalski's skills and Impeccable. They are advisory, and when they conflict with this file, this file wins.
-- Use Impeccable's craft floor and its `quieter` and `distill` guidance to keep the balance. Its warnings about decoration, glow and monospace used as a costume apply here.
+- Use Impeccable's craft floor. Its `quieter` and `distill` guidance applies inside the D26 direction: dense is intended, but every element sits in a layer and in the library, and decoration never outshines content. Its warnings about glow and fake data apply here.
 - Only the identity choices are protected from "fixing":
-  - Archivo extended display type
+  - the Michroma and Saira type pairing (D26)
   - bracket labels that carry real metadata
   - Martian Mono for real data
-  - small 45-degree chamfers
+  - 45-degree cuts and the HUD panel library
 - Impeccable's automatic detector hook stays off. Run its detector manually only when asked.
 
 ## Accessibility

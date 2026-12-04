@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Intro } from "@/components/hud/Intro";
+import { GridBackdrop } from "@/components/hud/GridBackdrop";
 import { SiteFooter } from "@/components/hud/SiteFooter";
 import { SiteHeader } from "@/components/hud/SiteHeader";
-import { ViewportMarks } from "@/components/hud/ViewportMarks";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { SceneDirector } from "@/components/motion/SceneDirector";
 import { site } from "@/content/site";
-import { archivo, martianMono } from "@/lib/fonts";
+import { martianMono, michroma, saira } from "@/lib/fonts";
 import { introScript } from "@/lib/intro-script";
 import "./globals.css";
 
@@ -25,8 +25,11 @@ export const metadata: Metadata = {
 };
 
 /*
-  The shell: skip link, sticky header, main, footer, then the decorative HUD
-  layer last in the DOM so it never sits in the reading or tab order.
+  The shell: skip link, sticky header, main, footer, then the decorative
+  layers last in the DOM so they never sit in the reading or tab order: the
+  fixed crosshair grid (D26) and the intro. <main> is the positioning box
+  for each page's backdrop (PageShell), and `isolate` keeps that backdrop
+  above the grid and below the page.
   `scroll-pt-header` keeps in-page links and focused elements out from
   under the sticky header. <main> takes focus from the skip link
   (tabIndex -1); it is a container, so it shows no focus ring.
@@ -46,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${archivo.variable} ${martianMono.variable} scroll-pt-header`}
+      className={`${michroma.variable} ${saira.variable} ${martianMono.variable} scroll-pt-header`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreMotionSetting }} />
@@ -67,14 +70,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main
             id="main"
             tabIndex={-1}
-            className="mx-auto w-full max-w-content flex-1 px-gutter py-12 focus-visible:outline-none"
+            className="relative isolate mx-auto w-full max-w-content flex-1 px-gutter pt-block focus-visible:outline-none"
           >
             {children}
           </main>
           <SiteFooter />
           <SceneDirector />
         </MotionProvider>
-        <ViewportMarks />
+        <GridBackdrop />
         <Intro />
       </body>
     </html>

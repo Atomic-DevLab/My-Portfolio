@@ -1,0 +1,137 @@
+import type { CSSProperties, ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import type { Corner } from "./geometry";
+
+const tones = {
+  line: "text-line",
+  "line-strong": "text-line-strong",
+  steel: "text-steel",
+  bone: "text-bone",
+  accent: "text-accent",
+  /** Leave the colour to the caller's text-* class (hover, focus, error). */
+  inherit: "",
+} as const;
+
+const fills = {
+  none: "",
+  void: "bg-void",
+  panel: "bg-panel",
+  "panel-raised": "bg-panel-raised",
+  bone: "bg-bone",
+} as const;
+
+// The four diagonals, in a 1 × 1 box stretched over each corner's square.
+const diagonals: Record<Corner, readonly [number, number, number, number]> = {
+  tl: [0, 1, 1, 0],
+  tr: [0, 0, 1, 1],
+  br: [1, 0, 0, 1],
+  bl: [1, 1, 0, 0],
+};
+
+export type OutlineProps = {
+  as?: "div" | "section" | "article" | "aside" | "figure" | "span" | "li";
+  /** Corner cuts in px. A breakpoint class can override them, e.g. `md:[--cut-tr:96px]`. */
+  cuts?: Partial<Record<Corner, number>>;
+  tone?: keyof typeof tones;
+  fill?: keyof typeof fills;
+  className?: string;
+  style?: CSSProperties;
+  id?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  children?: ReactNode;
+};
+
+/**
+ * A crisp hairline box with 45-degree cut corners (D26), drawn in CSS: four
+ * border edges and one SVG diagonal per corner (src/app/hud.css). Unlike
+ * the measured SVG Frame, it needs no JavaScript and is in the server HTML,
+ * so panels never pop in after the page loads.
+ *
+ * The fill and the lines sit on a decoration layer behind the content and
+ * hidden from screen readers. `tone` colours the lines only, so text inside
+ * keeps its own colour; with tone="inherit" the lines take the frame's
+ * text-* class instead, for states such as hover and error.
+ */
+export function Outline({
+  as: Tag = "div",
+  cuts = {},
+  tone = "line-strong",
+  fill = "none",
+  className,
+  style,
+  children,
+  ...rest
+}: OutlineProps) {
+  const vars = {
+    ...(cuts.tl ? { "--cut-tl": `${cuts.tl}px` } : {}),
+    ...(cuts.tr ? { "--cut-tr": `${cuts.tr}px` } : {}),
+    ...(cuts.br ? { "--cut-br": `${cuts.br}px` } : {}),
+    ...(cuts.bl ? { "--cut-bl": `${cuts.bl}px` } : {}),
+  } as CSSProperties;
+
+  return (
+    <Tag
+      className={cn("hud-outline relative isolate", className)}
+      style={{ ...vars, ...style }}
+      {...rest}
+    >
+      <span aria-hidden="true" className={cn("hud-art", tones[tone])}>
+        {fill !== "none" && <span className={cn("hud-fill", fills[fill])} />}
+        <span className="hud-edge hud-edge-top" />
+        <span className="hud-edge hud-edge-right" />
+        <span className="hud-edge hud-edge-bottom" />
+        <span className="hud-edge hud-edge-left" />
+        {(Object.keys(diagonals) as Corner[]).map((corner) => {
+          const [x1, y1, x2, y2] = diagonals[corner];
+          return (
+            <svg
+              key={corner}
+              className={`hud-corner hud-corner-${corner}`}
+              viewBox="0 0 1 1"
+              preserveAspectRatio="none"
+              focusable="false"
+            >
+              <line
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          );
+        })}
+      </span>
+      {children}
+    </Tag>
+  );
+}
+
+/** One 45-degree hairline across its box, e.g. a step in a line. */
+export function Diagonal({
+  rising = true,
+  className,
+}: {
+  /** Bottom-left to top-right; false runs top-left to bottom-right. */
+  rising?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      className={cn("hud-diagonal absolute", className)}
+      viewBox="0 0 1 1"
+      preserveAspectRatio="none"
+    >
+      <line
+        x1={0}
+        y1={rising ? 1 : 0}
+        x2={1}
+        y2={rising ? 0 : 1}
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}

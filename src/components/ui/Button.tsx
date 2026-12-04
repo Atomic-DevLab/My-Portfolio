@@ -1,5 +1,5 @@
 import Link, { type LinkProps } from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEventHandler, ReactNode } from "react";
 import { CornerBrackets } from "@/components/frames/CornerBrackets";
 import { ChamferSurface } from "@/components/frames/ChamferSurface";
 import { cn } from "@/lib/cn";
@@ -11,15 +11,17 @@ type Variant = "primary" | "outline";
   and ease-out, the press scales to 0.97, and hover styles only apply on
   devices that can hover (Tailwind v4's hover variant checks that).
 
-  Restraint (D20): no side tabs, no brackets on hover. Brackets mark
-  keyboard focus only. The outline is a CSS border, which browsers snap to
-  whole device pixels, so it stays crisp at 125% scaling.
+  D26: the primary action is a filled red plate with a cut corner, as on
+  the КИБЕРСИСТЕМ site, in signal-deep so the bone label reads at 4.9:1.
+  Hover lifts it to signal red and inverts the label to void (4.7:1; bone
+  on signal red would be only 3.6:1). The outline variant is a crisp
+  CSS-border box. Brackets mark keyboard focus only.
 */
 const base =
-  "group relative isolate inline-flex min-h-11 items-center justify-center px-6 type-control no-underline select-none focus-visible:outline-hidden motion-safe:transition-[transform,color,border-color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
+  "group relative isolate inline-flex min-h-11 items-center justify-center px-6 type-control whitespace-nowrap no-underline select-none focus-visible:outline-hidden motion-safe:transition-[transform,color,border-color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
 
 const variants: Record<Variant, string> = {
-  primary: "text-void",
+  primary: "text-bone hover:text-void",
   outline:
     "border border-line-strong text-bone hover:border-bone focus-visible:border-bone",
 };
@@ -34,12 +36,20 @@ function ButtonFace({
   return (
     <>
       {variant === "primary" && (
-        <ChamferSurface
-          size="sm"
-          corners={["br"]}
-          fill="bone"
-          className="-z-10"
-        />
+        <>
+          <ChamferSurface
+            size="md"
+            corners={["tl", "br"]}
+            fill="accent-deep"
+            className="-z-10"
+          />
+          <ChamferSurface
+            size="md"
+            corners={["tl", "br"]}
+            fill="accent"
+            className="-z-10 opacity-0 group-hover:opacity-100 motion-safe:transition-opacity motion-safe:duration-(--duration-control)"
+          />
+        </>
       )}
       <CornerBrackets
         size={6}
@@ -83,6 +93,7 @@ export function Button({
 type ButtonLinkProps = LinkProps & {
   variant?: Variant;
   className?: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 };
 

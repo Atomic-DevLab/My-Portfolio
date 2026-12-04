@@ -12,9 +12,8 @@ import {
   type SyntheticEvent,
 } from "react";
 import { sendMessage } from "@/app/contact/actions";
-import { Frame } from "@/components/frames/Frame";
-import { chamfer } from "@/components/frames/tokens";
 import { DecodeText } from "@/components/motion/DecodeText";
+import { Panel } from "@/components/panels/Panel";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { contact } from "@/content/contact";
@@ -32,7 +31,6 @@ import {
 } from "@/lib/contact/form";
 
 const copy = contact.form;
-const frameShape = { cuts: { tl: chamfer.lg, br: chamfer.lg } };
 
 type Phase = keyof typeof copy.phases;
 
@@ -56,7 +54,7 @@ const firstInvalid = (errors: FieldErrors) =>
  *
  * States: idle, transmitting (waiting for the server), received, failed.
  */
-export function ContactForm() {
+export function ContactForm({ className }: { className?: string }) {
   const [posted, formAction] = useActionState(sendMessage, initialContactState);
   const [state, setState] = useState<ContactState>(posted);
   const [errors, setErrors] = useState<FieldErrors>(
@@ -180,10 +178,7 @@ export function ContactForm() {
         : "";
 
   return (
-    <Frame
-      shape={frameShape}
-      className="px-5 pt-5 pb-8 sm:px-8 sm:pt-6 sm:pb-10"
-    >
+    <Panel corner="triangle" tick="left" className={className}>
       {/* System voice: decoration that mirrors the state in-world. */}
       <p
         aria-hidden="true"
@@ -200,13 +195,13 @@ export function ContactForm() {
 
       {state.status === "received" ? (
         <div className="mt-8 animate-fade-in motion-safe:animate-swap-in">
-          <h2
+          <h3
             ref={headingRef}
             tabIndex={-1}
             className="type-heading focus:outline-hidden"
           >
             {copy.received.heading}
-          </h2>
+          </h3>
           <p className="mt-4 max-w-prose type-body [overflow-wrap:anywhere] text-steel">
             {copy.received.body(state.name, state.email)}
           </p>
@@ -297,18 +292,10 @@ export function ContactForm() {
               {notice && (
                 <span className={cn(sending && "sr-only")}>{notice}</span>
               )}
-              {state.status === "failed" && !sending && contact.email.href && (
-                <>
-                  {" "}
-                  <a href={contact.email.href} className="text-bone">
-                    {contact.email.value}
-                  </a>
-                </>
-              )}
             </p>
           </div>
         </form>
       )}
-    </Frame>
+    </Panel>
   );
 }

@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 import { projectSlugs } from "./src/content/projects/slugs";
 
@@ -5,7 +6,26 @@ import { projectSlugs } from "./src/content/projects/slugs";
 // negative lookahead: the pattern fails for exactly the listed slugs.
 const knownSlugs = projectSlugs.join("|");
 
+// The commit this build comes from, for the footer's build readout (D26).
+// Vercel provides it; locally, git does. Read once, at build time.
+function buildCommit() {
+  const fromVercel = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (fromVercel) return fromVercel.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short=7 HEAD", {
+      encoding: "utf8",
+    }).trim();
+  } catch {
+    return "local";
+  }
+}
+
 const nextConfig: NextConfig = {
+  // Inlined into the pages at build time, so they stay fully static.
+  env: {
+    BUILD_VERSION: process.env.npm_package_version ?? "dev",
+    BUILD_COMMIT: buildCommit(),
+  },
   // Unknown files go to the static 404 page. Rendered on demand instead,
   // they returned an empty page body that only drew in the browser (D16).
   // A rewrite is routing, not server code: nothing renders per request.

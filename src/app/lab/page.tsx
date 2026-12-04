@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Scene } from "@/components/motion/Scene";
+import { PageShell } from "@/components/page/PageShell";
 import { ControlsSection } from "./_sections/ControlsSection";
+import { ElementsSection } from "./_sections/ElementsSection";
 import { FramesSection } from "./_sections/FramesSection";
 import { LabelSection } from "./_sections/LabelSection";
 import { MediaSection } from "./_sections/MediaSection";
@@ -21,24 +22,24 @@ export default function LabPage() {
   if (process.env.VERCEL_ENV === "production") notFound();
 
   return (
-    <Scene>
-      <div className="mx-auto max-w-content">
-        <h1 className="type-title">Lab</h1>
-        <p className="mt-6 max-w-prose type-lead text-steel">
-          Every token and component, built and checked here before a page uses
-          it.
-        </p>
-        <div className="mt-16 space-y-20">
-          <PaletteSection />
-          <TypeSection />
-          <LabelSection />
-          <FramesSection />
-          <ControlsSection />
-          <MediaSection />
-          <ShellSection />
-          <MotionSection />
-        </div>
-      </div>
-    </Scene>
+    <PageShell
+      backdrop="Lab"
+      plate={{
+        label: ["Lab", "Elements"],
+        title: "Lab",
+        number: "LAB",
+        lead: "Every token and component, built and checked here before a page uses it.",
+      }}
+    >
+      <ElementsSection />
+      <PaletteSection />
+      <TypeSection />
+      <LabelSection />
+      <FramesSection />
+      <ControlsSection />
+      <MediaSection />
+      <ShellSection />
+      <MotionSection />
+    </PageShell>
   );
 }

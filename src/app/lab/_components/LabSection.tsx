@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SectionBar } from "@/components/page/SectionBar";
 import { Label } from "@/components/ui/Label";
 
 type LabSectionProps = {
@@ -9,6 +10,7 @@ type LabSectionProps = {
   children: ReactNode;
 };
 
+/** One lab section, opened by a section bar like every page section (D26). */
 export function LabSection({
   id,
   title,
@@ -17,16 +19,11 @@ export function LabSection({
   children,
 }: LabSectionProps) {
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className="border-t border-line pt-10"
-    >
-      <Label parts={["Lab", phase]} />
-      <h2 id={`${id}-title`} className="mt-3 type-heading">
-        {title}
-      </h2>
+    <section aria-labelledby={`${id}-title`}>
+      <SectionBar id={`${id}-title`} title={title} />
+      <Label parts={["Lab", phase]} className="mt-4" />
       <p className="mt-3 max-w-prose type-body text-steel">{description}</p>
-      <div className="mt-8">{children}</div>
+      <div className="mt-block">{children}</div>
     </section>
   );
 }

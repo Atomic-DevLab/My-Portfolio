@@ -8,6 +8,7 @@ const fills = {
   "panel-raised": "bg-panel-raised",
   bone: "bg-bone",
   accent: "bg-accent",
+  "accent-deep": "bg-accent-deep",
 } as const;
 
 export type ChamferFill = keyof typeof fills;

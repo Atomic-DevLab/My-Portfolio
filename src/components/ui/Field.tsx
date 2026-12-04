@@ -5,24 +5,32 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 import { CornerBrackets } from "@/components/frames/CornerBrackets";
+import { chamferClipPath } from "@/components/frames/geometry";
+import { Outline } from "@/components/frames/Outline";
 import { cn } from "@/lib/cn";
 
-/*
-  Control layer (CLAUDE.md Motion): the border brightens on hover and turns
-  bone on focus, with the same target-lock brackets as buttons. The box is
-  a CSS border (crisp at 125%), square rather than chamfered: an outlined
-  chamfer needs an SVG frame per field, too heavy for a form.
+/** The field box's corner cut (the КИБЕРСИСТЕМ inputs), in px. */
+const CUT = 12;
+const clip = chamferClipPath({ tr: `${CUT}px` });
 
-  The text is 17px (type-body), above the 16px under which iOS Safari zooms
-  the page into a focused field. Autofill keeps the panel colors instead of
-  the browser's light fill.
+/*
+  Control layer (CLAUDE.md Motion): the hairline brightens on hover and
+  turns bone on focus, with the same target-lock brackets as buttons.
+  D26: the box is an Outline with one cut corner, as on the КИБЕРСИСТЕМ
+  form, drawn in CSS so it is crisp at 125%. An invalid field's line is
+  signal red.
+
+  The text is 16px (type-body), the size under which iOS Safari zooms the
+  page into a focused field. Autofill keeps the panel colours instead of
+  the browser's light fill, and the field is clipped to the cut so that
+  fill never covers the corner.
 */
 const control =
-  "block w-full min-h-11 border bg-panel px-4 py-2.5 type-body text-bone focus-visible:outline-hidden autofill:shadow-[inset_0_0_0_100vmax_var(--color-panel)] autofill:[-webkit-text-fill-color:var(--color-bone)] motion-safe:transition-[border-color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong";
+  "block w-full min-h-11 bg-transparent px-4 py-2.5 type-body text-bone focus-visible:outline-hidden autofill:shadow-[inset_0_0_0_100vmax_var(--color-panel)] autofill:[-webkit-text-fill-color:var(--color-bone)]";
 
-const states = {
-  normal: "border-line-strong hover:border-steel focus:border-bone",
-  invalid: "border-accent focus:border-bone",
+const tones = {
+  normal: "text-line-strong hover:text-steel focus-within:text-bone",
+  invalid: "text-accent focus-within:text-bone",
 } as const;
 
 type FieldBase = {
@@ -44,7 +52,8 @@ function controlProps(id: string, error: string | undefined, extra = "") {
     id,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? `${id}-error` : undefined,
-    className: cn(control, states[error ? "invalid" : "normal"], extra),
+    className: cn(control, extra),
+    style: { clipPath: clip },
   } as const;
 }
 
@@ -61,7 +70,17 @@ function FieldShell({
         {label}
       </label>
       <div className="group/field relative">
-        {children}
+        <Outline
+          cuts={{ tr: CUT }}
+          tone="inherit"
+          fill="panel"
+          className={cn(
+            "block motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong",
+            tones[error ? "invalid" : "normal"],
+          )}
+        >
+          {children}
+        </Outline>
         <CornerBrackets
           size={6}
           offset={5}

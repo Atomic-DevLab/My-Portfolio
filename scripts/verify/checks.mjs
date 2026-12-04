@@ -8,6 +8,7 @@ const ROUTES = [
   "/",
   "/work",
   "/work/nexus",
+  "/work/the-dossier",
   "/work/project-talos",
   "/about",
   "/contact",
@@ -15,9 +16,12 @@ const ROUTES = [
   "/work/fake",
   "/nope",
 ];
-// D20: the system voice stays quiet. These words read as game-UI jargon.
-const BANNED = /\b(uplink|deployment|paused|sector|override|neural|status)\b/i;
-const MONO_BUDGET = 3;
+// D26: readouts show real data. Fake alarms and fake progress stay out.
+const FAKE =
+  /\b(threat|trojan|breach|hack(?:ed|ing)?|virus|malware|downloading)\b/i;
+// D26 type scale at the owner's 1536 px desktop, in px, with a little slack.
+const MAX_DISPLAY = 64.5;
+const MAX_TITLE = 44.5;
 const MENU = "dialog#site-menu";
 const MENU_BUTTON = '[aria-controls="site-menu"]';
 
@@ -56,7 +60,8 @@ try {
     }
   }
 
-  // 2. Structure and restraint on every route, phone and desktop.
+  // 2. Structure and the page system on every route, phone and desktop.
+  const mainWidths = new Set();
   for (const layout of [layouts[1], layouts[2]]) {
     await page.viewport(layout.width, layout.height, layout);
     const wide = layout.width >= 768;
@@ -64,27 +69,27 @@ try {
       await page.goto(BASE + route, 450);
       const info = await page.eval(`(() => {
         const visible = (el) => el.checkVisibility();
-        const inView = (el) => {
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.bottom > 0 && r.top < innerHeight;
-        };
         const marks = [...document.querySelectorAll("header, main, footer, nav")]
           .filter(visible)
           .map((el) => el.tagName.toLowerCase() + (el.getAttribute("aria-label") ? "[" + el.getAttribute("aria-label") + "]" : ""))
           .join(" ");
-        const h1 = [...document.querySelectorAll("h1")].filter(visible).length;
-        const banned = (document.body.innerText.match(${BANNED}) || [""])[0];
-        // A repeated list (a card grid) counts once: the budget is about
-        // decoration density, not about how many files are listed.
-        const labels = [...document.querySelectorAll(".type-label, .type-micro")]
-          .filter((el) => visible(el) && inView(el) && !el.closest("[data-brand]"));
-        const mono = labels.filter((el) => !el.closest("li")).length
-          + (labels.some((el) => el.closest("li")) ? 1 : 0);
+        const h1s = [...document.querySelectorAll("h1")].filter(visible);
+        const text = document.body.innerText;
+        const fake = (text.match(${FAKE}) || [""])[0];
+        const placeholder = /PLACEHOLDER/.test(text);
+        const plate = Boolean(document.querySelector("main [data-title-plate]"));
+        const h1Size = h1s[0] ? parseFloat(getComputedStyle(h1s[0]).fontSize) : 0;
         const textures = [...document.querySelectorAll("*")].filter((el) => {
           const s = getComputedStyle(el);
           return s.position === "fixed" && s.backgroundImage !== "none";
         }).length;
-        return { marks, h1, banned, mono, textures };
+        // Decorative SVG is hidden from screen readers (D26 draws a lot of
+        // it): every svg is aria-hidden itself or inside something that is.
+        const loudSvg = [...document.querySelectorAll("svg")].filter(
+          (el) => !el.closest('[aria-hidden="true"]') && el.getAttribute("role") !== "img",
+        ).length;
+        const mainWidth = Math.round(document.querySelector("main").getBoundingClientRect().width);
+        return { marks, h1: h1s.length, fake, placeholder, plate, h1Size, textures, loudSvg, mainWidth };
       })()`);
       const menuNav = route === "/lab" ? " nav[Menu]" : "";
       const expected = wide
@@ -93,17 +98,31 @@ try {
       const at = `${layout.width}px ${route}`;
       check(`landmarks ${at}`, info.marks === expected, info.marks);
       check(`one h1 ${at}`, info.h1 === 1, `${info.h1}`);
-      check(`no status jargon ${at}`, info.banned === "", info.banned);
+      check(`no fake alarms ${at}`, info.fake === "", info.fake);
+      check(`no placeholder text ${at}`, !info.placeholder);
       check(`no fixed textures ${at}`, info.textures === 0, `${info.textures}`);
-      if (route !== "/lab") {
+      check(
+        `decorative svg hidden ${at}`,
+        info.loudSvg === 0,
+        `${info.loudSvg}`,
+      );
+      if (route !== "/") check(`title plate ${at}`, info.plate);
+      if (wide) {
+        const limit = route === "/" ? MAX_DISPLAY : MAX_TITLE;
         check(
-          `at most ${MONO_BUDGET} mono labels in view ${at}`,
-          info.mono <= MONO_BUDGET,
-          `${info.mono}`,
+          `h1 at most ${Math.floor(limit)} px ${at}`,
+          info.h1Size <= limit,
+          `${info.h1Size}px`,
         );
+        mainWidths.add(info.mainWidth);
       }
     }
   }
+  check(
+    "every page shares one container width at 1536 px",
+    mainWidths.size === 1,
+    [...mainWidths].join(", "),
+  );
 
   // 3. Keyboard: skip link and the mobile menu.
   await page.viewport(360, 780, layouts[1]);
@@ -239,7 +258,7 @@ try {
   })`);
   check(
     "?type=software shows only software files",
-    filtered.cards === 1 && filtered.current === "Software",
+    filtered.cards === 2 && filtered.current === "Software",
     JSON.stringify(filtered),
   );
 
@@ -683,7 +702,7 @@ try {
           notice: q("[role=status]")?.textContent ?? null,
           button: q("form button[type=submit]")?.textContent ?? null,
           busy: q("form button[type=submit]")?.getAttribute("aria-disabled") === "true",
-          heading: q("main h2[tabindex]")?.textContent ?? null,
+          heading: q("main h3[tabindex]")?.textContent ?? null,
           focus: document.activeElement?.id || document.activeElement?.tagName.toLowerCase(),
         };
       })()`);
@@ -753,13 +772,13 @@ try {
       transmitting.button === "Sending" && transmitting.busy,
       JSON.stringify(transmitting.button),
     );
-    await waitFor(comms, `document.querySelector("main h2[tabindex]")`);
+    await waitFor(comms, `document.querySelector("main h3[tabindex]")`);
     await network({});
     const received = await form(comms);
     check(
       "a sent message shows the confirmation, with focus on it",
       received.heading === "Message sent" &&
-        received.focus === "h2" &&
+        received.focus === "h3" &&
         posts.length === 1,
       `${received.heading}, focus ${received.focus}, ${posts.length} posts`,
     );
@@ -822,7 +841,7 @@ try {
         email: document.querySelector("#contact-email")?.value ?? null,
         emailError: document.querySelector("#contact-email-error")?.textContent ?? null,
         messageError: document.querySelector("#contact-message-error")?.textContent ?? null,
-        heading: document.querySelector("main h2[tabindex]")?.textContent ?? null,
+        heading: document.querySelector("main h3[tabindex]")?.textContent ?? null,
       }))()`);
 
     await post({ name: "Ada", email: "not-an-email", message: "Short" });

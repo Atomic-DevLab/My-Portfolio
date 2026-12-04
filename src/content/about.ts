@@ -33,4 +33,43 @@ export const about = {
       ],
     },
   ],
+  // D26: the facts, tools and log below come from the owner's real projects
+  // and this repository, nothing assumed.
+  facts: [
+    ["Base", "Pakistan"],
+    ["Focus", "UI engineering"],
+    ["Studying", "Computer Science"],
+  ],
+  tools: [
+    {
+      group: "Interface",
+      items: ["TypeScript", "React", "Next.js", "Tailwind CSS", "Motion"],
+    },
+    {
+      group: "Systems",
+      items: ["C++", "TCP sockets", "Multithreading", "HTTP"],
+    },
+    {
+      group: "Workflow",
+      items: ["Git", "Vercel", "Vitest", "AI-assisted development"],
+    },
+  ],
+  log: [
+    {
+      when: "Now",
+      text: "Studying Computer Science and growing into design engineering.",
+    },
+    {
+      when: "2026.11",
+      text: "Rebuilt this portfolio as The Dossier, in Next.js with its own frame system.",
+    },
+    {
+      when: "2026",
+      text: "Built Nexus, a multithreaded HTTP server in C++, one layer at a time.",
+    },
+    {
+      when: "2026",
+      text: "Designed Project Talos: an identity, a dossier, a banner and a poster study.",
+    },
+  ],
 } as const;

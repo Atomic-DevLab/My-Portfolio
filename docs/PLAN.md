@@ -1,6 +1,6 @@
 # Portfolio v2: Structural Plan
 
-Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is built and verified; its last check, a real email from the preview deployment, waits for your Resend key. Phase 8.5 (a visual overhaul, D26) is planned and waits for your answers. Then Phase 8.6 (motion rework) and Phase 9 (the production pass). This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
+Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is built and verified; its last check, a real email from the preview deployment, waits for your Resend key. Phase 8.5 (the visual overhaul, D26 and D27) is done. Phase 8.6 (motion rework) waits for your ideas, then Phase 9 (the production pass). This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
 
 How the docs fit together:
 - `CLAUDE.md` holds the rules. It is short and loaded in every session.
@@ -64,6 +64,7 @@ How the docs fit together:
 | D24 | Scene cuts and the intro (Phase 7) | **Native view transitions replace the curtain (section 6.3).** React 19.3's `<ViewTransition>` runs during every Next.js navigation with no setup. Each `page.tsx` wraps its content in `<Scene>` (`enter`/`exit` class `scene`, `default="none"`), and `transitions.css` animates the snapshots. A first visit to a section plays the full cut: the old page lifts away (200 ms), the new one wipes in from the top and settles (700 ms). A repeat visit plays a short rise (320 ms). Reduced motion plays a crossfade. Every case study counts as one section. A project cover carries a shared name (`cover-<slug>`), so it travels from its card to the case-study hero. The header is named too, so it stays still above the moving page. `SceneDirector` (client, renders nothing) marks `<html data-scene>` before each navigation, jumps a cut to its end on any input, passes a mid-cut click on to the link under the pointer, and moves focus to `<main>` when the focused element left with the old page. `TransitionProvider`, `TransitionLink`, `Shutter` and `template.tsx` were not needed. <br>**Intro.** Server-rendered markup plus an inline boot script (`src/lib/intro-script.ts`, a typed function turned into a string). The script marks `<html data-intro>` before the first paint, only on a session's first page, and switches states on a timer: play, then exit, then done. Any input skips. A FLIP animation flies the large mark (the header's own `BrandMark` at `zoom: 4`) onto the header mark while a black panel slides away. The header mark stays hidden until the flying one lands. Frames and the decoding label wait until the intro opens (`useIntroDone`). <br>**404 fix.** A `beforeFiles` rewrite sends `/work/<unknown slug>` to the static 404. It uses a negative lookahead over `src/content/projects/slugs.ts`, which the build checks against the projects. | **Why native:** the browser snapshots the old page, so it can animate out after the swap, which the App Router otherwise prevents. A cover can travel between pages. It needs no link interception or added delay. Animations run on the compositor. Browsers without support simply swap pages. <br>**Measured:** full cut 840 ms, short cut 432 ms, cuts end within 110 ms of a key press, intro done in 1.27 s. <br>**Back and forward swap instantly:** Next.js runs them outside a React transition, and phones' swipe-back already animates, so a cut would play twice. <br>**Two findings changed the build.** <br>1. The page is busy loading for its first ~900 ms on a cold visit to a phone with the CPU slowed 4×. That is exactly when the intro plays. So the outline is four CSS-border edges that grow with `scale`, and the fill is revealed by a cover sliding off with `translate`, all on the compositor and crisp. They replaced an SVG `stroke-dashoffset` draw, which repaints on the main thread. <br>2. A click during a cut lands on `<html>`, because the transition's overlay receives hit tests. The director re-targets it. <br>**Next.js detail:** pages kept in `<Activity>` re-run their effects when shown again, so `DecodeText` now remembers it played. Unknown slugs had returned an empty body because they were rendered on demand. |
 | D25 | The contact form (Phase 8) | **Two paths, one Server Action.** `sendMessage` (`src/app/contact/actions.ts`) checks the fields, screens for spam and delivers. It never throws: every outcome is a state (idle, invalid, received, failed), and the browser adds "transmitting" while it waits. Without JavaScript the browser posts the form itself, and `useActionState` renders the result into the page. With JavaScript, `ContactForm` checks the fields with the same Zod schema first, then calls the action directly, so a dropped connection or a redeployed site becomes the failed state with the message kept, not an error page. <br>**Validation.** One schema in `src/lib/contact/form.ts`, from `zod/mini` (the same engine as full Zod, far less JavaScript). One clear message per field. Errors appear on submit, disappear as soon as a field is fixed, and are only replaced by a different message when the visitor leaves the field. Focus goes to the first invalid field, and to the confirmation heading after a send. <br>**Spam (D5).** A hidden honeypot field and a 3 s minimum fill time, measured in the browser as time since the form first appeared (not a clock time, so a wrong clock cannot trip it). Both fail open: a message without the time (no JavaScript) is not judged. A bot is shown the same success as a person. <br>**Delivery.** Resend's REST API through `fetch` (`src/lib/contact/deliver.ts`, `server-only`) instead of its SDK. An idempotency key built from the message makes a retried send arrive once, so the email text never includes the time. Secrets live in environment variables (`.env.example` lists them). Without them, local runs print the message in the terminal; on Vercel the form shows its failed state. <br>**Look.** The form sits in the page's one frame, with a system-voice label that follows the state (`[ COMMS // CHANNEL OPEN ]`, then Transmitting, Received or Not sent) and decodes on each change. Fields are square CSS-border boxes with the target-lock brackets on focus, 17 px text, and a signal-red border and message when invalid. | **Why call the action directly:** an action that fails on the network throws, and a thrown action replaces the page with the error screen, losing a long message. <br>**Why no SDK:** sending is one request, and the SDK brings two packages for features this site does not use (inbound mail parsing, webhooks). <br>**Verified** (`npm run verify`, 9 new checks): labels, the hidden honeypot, the browser rejecting an empty form without a request, errors clearing, the sending state, the confirmation and its focus, Send another message, the failed state while offline, and, without JavaScript, the server rejecting invalid input and the form still sending. Every check fills the honeypot, so verify never sends a real email. `/contact` stays fully static. <br>**Known limit:** no rate limit per sender, which would need a shared store. The honeypot, the fill time and Resend's own limits are enough for a portfolio; revisit if spam gets through. <br>**Owner action:** create the Resend key and set the variables on Vercel (Preview and Production), then send a test from the preview. |
 | D26 | Direction change: a rich HUD (2026-12-04) | **Your review of the site:** the layout is inconsistent between pages, the type is too big (your name fills the screen), the face isn't futuristic, and the pages feel empty. You asked for the moodboard to be used fully, mainly the new references (the КИБЕРСИСТЕМ site and the T-012 sheets), for color beyond black and white used minimally, and for no placeholders. Motion gets its own rework later, with your ideas. <br>**Outcome:** Phase 8.5, a visual overhaul before the launch, then Phase 8.6 for motion. It replaces D20's restraint budgets and D3's display face. It keeps the rendering rules (crisp vectors, no textures), accessibility, the two voices, the content model and the architecture. Every page is built from one template and one component library (section 8, Phase 8.5). The reference shapes are generic, so they are drawn in code (D13) and need no license; the packs' logos and named marks are not used. | **Measured** at 1536 × 864 and 125%: <br>- The home name is 120 px over two lines (221 px tall). Every page title is 80 px and every section heading 40 px. The references' page titles are about 40 to 50 px. <br>- Five pages build five different headers, and their section layouts differ. <br>- Only Contact has a frame. <br>- The right half of the first screen is empty on Home, Work and About. <br>**Why before the launch:** the look is the main goal. Launching first and redesigning after would mean running Phase 9's audits twice. |
+| D27 | The rich HUD, built (Phase 8.5) | **Answers (2026-12-04):** your GitHub is `github.com/Devs-Gentleman`; the footer and ID cards show Pakistan and your local time; I decided the rest. <br>**Type: Michroma, Saira, Martian Mono.** Rendered side by side with your text, Michroma (a Microgramma-style extended face) almost matches the T-012 sheet titles: thin, wide, squared, clean. My earlier pick, Tektur, looked heavier and more like a game logo. Saira is the body face, Martian Mono stays for data. New scale: the home name 64 px at most, page titles 44 px, section headings 20 px. <br>**Outlines in CSS.** `Outline` draws four CSS-border edges and one SVG diagonal per cut corner, sized by CSS variables, so frames are in the server HTML, crisp at 125%, and resizable per breakpoint. `--hair` gives the diagonals exactly one device pixel. <br>**The library** (`src/components/page/`, `panels/`, `frames/Marks.tsx`): `PageShell` (the one page template), `TitlePlate`, `SectionBar`, `CtaDivider`, `Backdrop`, `GridBackdrop`, `Panel`, `IdCard`, `SpecSheet`, `IconTile` with icons drawn on a 32-unit grid, `CodeWindow` and `CodeCover` with a small tested highlighter, `DataRows`, `LocalTime`, and marks (barcode from a tested generator, dot matrix, crosshairs, chevrons, hazard triangle, corner pieces). The header is the КИБЕРСИСТЕМ plate with a hanging tab and a red call to action; the footer is the T-012 data strip with the real version and commit. <br>**Content.** The five placeholder files are hidden until their real content exists. **The Dossier** (this site, MA-008) is a real third file. Software files get code covers, which also replaces the Nexus screenshot you removed. Talos, capabilities, tools and the log are written from real facts, for you to correct. <br>**Removed.** `TitleBar` (you rejected the filled slanted bars), `ViewportMarks` (the crosshair grid replaces them), the three-mono-label budget and the jargon list. | **Checks.** `npm run verify` now requires, on every route: a title plate (except Home), one h1 within the type scale, no placeholder text, no fake alarms, every decorative SVG hidden from screen readers, one shared container width, and no sideways scroll. All pass, at 60 fps with a 17 ms 95th-percentile frame on a throttled phone. <br>**Bugs found by looking.** <br>- The frame colour leaked into its content, so titles rendered grey. Tones now colour the lines only. <br>- A phone grid column grew to the code window's longest line and pushed the page sideways. Page grids now start from `grid-cols-1`, and code scrolls inside its window. <br>- The header grid row stretched to the tab's height. It is fixed at 56 px and the tab overflows it. <br>- Bone text on signal red, the first hover design, was only 3.6:1. Hover now inverts the label to void (4.7:1), covered by a unit test. <br>**Motion note.** Outline frames are static: the draw-in now runs only on the SVG `Frame` (the mobile menu). Phase 8.6 can draw outlines in with CSS transforms, on the compositor. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
@@ -99,35 +100,29 @@ Optional: add a `MoodBoard/NOTES.md` with one line per image saying what you lik
 
 ### 2.2 Design rules from the board
 
-**Being replaced (D26).** Phase 8.5 replaces these rules with the ones in its section ("Rules that change"). Until that phase starts, the rules below stand.
+**The direction (D26, built in D27).** A dossier built from HUD panels, after the T-012 sheets and the КИБЕРСИСТЕМ site: futuristic and clean, dense but ordered. It replaces D20's minimal balance, whose rules are kept in git history. The game feel still comes from motion and pacing.
 
-**The balance (D20).** Your references are cyberpunk in subject and minimal in execution: crisp vector lines, big extended type, lots of black, a few meaningful labels, and red as a rare signal. The site borrows a game's *feel* through motion and pacing, never its interface chrome.
-
-- **Color.**
-  - Near-black base rather than pure `#000`, so layers can separate.
-  - Bone white for text, steel greys for hairlines.
-  - One accent on screen at a time (see D2), used rarely: the current-page marker, one action, or one line.
-  - No glow, except on one focal element at most.
-- **Shape.**
-  - Small 45-degree chamfers on filled shapes and frames. Never rounded corners.
-  - Hairlines for structure. Corner brackets mark keyboard focus.
-  - Notches, tabs, bars and `//` stripes are signature details, used once per page at most.
-- **Type.** There are three roles:
-  - *Display*: extended, uppercase and huge.
-  - *Body*: readable, for text people actually read.
-  - *Micro*: mono, uppercase, wide tracking, and only for real data such as file IDs, years and categories.
+- **Layers.** Every page has four, in this contrast order:
+  - *Backdrop*: the crosshair grid, the giant outlined word, traces and dot fields, never brighter than `line`.
+  - *Structure*: the title plate, section bars, panels with cut corners, tabs, ticks, barcodes and serials.
+  - *Content*: your words, in panels, first in the reading order.
+  - *Signal*: red.
 - **Composition.**
-  - Lots of empty black, and one large focal element per screen.
-  - Each screen has at most one signature element and at most three mono labels.
-  - Occasional inverted (light) panels, as in AKIRA, for contrast.
-- **Texture.** None. Vector only: no grain, no scanlines, no noise.
+  - One page template (`PageShell`): backdrop, title plate, sections opened by section bars, a closing call to action. One container, one 12-column grid, three spacing tokens.
+  - One focal element per screen, and at most one glow per page.
+- **Color.**
+  - Near-black base, bone text, steel and grey hairlines.
+  - Red is the brand accent, with set jobs: the primary action, the current page, signal lines and nodes, corner pieces, invalid fields. Filled red buttons use `signal-deep` for contrast.
+  - One accent family per screen (D2). Hazard yellow only for real warnings. Syntax colours only in code windows.
+- **Shape.** 45-degree cuts, never rounded corners. Corner brackets mark keyboard focus. Tabs, ticks, notches and `//` stripes appear where a library component defines them.
+- **Type.** Michroma (display, headings, controls), Saira (body), Martian Mono (data). Moderate sizes: the home name 64 px at most, page titles 44 px.
+- **Readouts.** Real data only: file IDs, counts, years, section numbers, the build and commit, your base and local time. No fake alarms or fake progress.
+- **Texture.** None: no grain, scanlines or noise. Dot fields and crosshairs are sparse vector marks.
 - **Rendering.**
-  - Straight hairlines are CSS borders, which browsers snap to whole device pixels.
-  - Diagonals are SVG strokes snapped to device pixels.
-  - No repeating 1px patterns.
+  - Straight hairlines are CSS borders. Diagonals are SVG strokes one device pixel wide.
   - Check every visual change at 125% display scaling, as well as 100%.
 - **Voice.** There are two voices, and they never mix.
-  - The *system voice* is a whisper: quiet in-world names (Archive, File) and real data. No status jargon (uplink, deployment, paused, sector). It is hidden from screen readers.
+  - The *system voice* is in-world names and real data. It is hidden from screen readers.
   - The *operator voice* is you, in clear first-person English. It carries everything a recruiter needs to read.
 
 ### 2.3 In-world vocabulary
@@ -189,8 +184,9 @@ These are deliberately left out:
 ```
 src/
   app/
-    layout.tsx          root: <html>, fonts, providers, HUD chrome, boot scripts, intro
+    layout.tsx          root: <html>, fonts, providers, header, footer, grid, boot scripts, intro
     globals.css         Tailwind import, @theme tokens, type roles
+    hud.css             outline edges and cuts, the header tab, the title plate (D27)
     transitions.css     scene cuts (view transitions) and the intro (D24)
     page.tsx            /              title screen
     not-found.tsx       404            FILE NOT FOUND
@@ -206,25 +202,33 @@ src/
     sitemap.ts          (Phase 9)
     robots.ts           (Phase 9)
   components/
-    frames/             Frame, Chamfer, CornerBrackets, TitleBar, ImageFrame, geometry.ts and tests
+    frames/             Outline (CSS frames), Frame (measured SVG), Chamfer, CornerBrackets,
+                        ImageFrame, Marks (barcode, dot matrix, crosshairs, chevrons, corner
+                        pieces), geometry.ts and barcode.ts with tests
+    page/               PageShell (the page template), TitlePlate, SectionBar, CtaDivider, Backdrop
+    panels/             Panel, IdCard, IconTile and icons, CodeWindow and CodeCover, DataRows
     hud/                SiteHeader, SiteFooter, Wordmark, BrandMark, NavLinks, MobileMenu,
-                        ViewportMarks, Intro
+                        GridBackdrop, LocalTime, Intro
     motion/             MotionProvider, Reveal, DecodeText, MotionToggle (frame draw-in lives in Frame),
                         Scene (wraps every page), SceneDirector
     ui/                 Button, Label, Tag, Field (TextField, TextAreaField)
     contact/            ContactForm
-    project/            ProjectCard, FileHeader, one renderer per section kind
+    project/            ProjectCard, Archive, FileCover, SpecSheet, FileSections, NextFile
     three/              R3F scenes, loaded on demand (Phase 10)
   content/
-    site.ts             name, role line, navigation, socials, SEO defaults
-    contact.ts          the contact page's words and direct channels
+    site.ts             name, role line, base and time zone, GitHub, navigation, build info
+    about.ts            the About copy, facts, tools and log
+    capabilities.ts     what the owner does, each backed by a file
+    contact.ts          the contact page's words and channels
     projects/
       index.ts          ordered list and lookup helpers
       slugs.ts          every slug as plain data, for the 404 rewrite in next.config.ts
-      nexus/            index.ts plus its images
-      project-01/ ...   placeholders until real content arrives (your Talos work goes here)
+      talos/            index.ts plus its images (MA-001)
+      nexus/            index.ts, with a code cover (MA-007)
+      dossier/          this site as a case study (MA-008)
   lib/
-    types.ts            Project, Section, ImageAsset
+    types.ts            Project, Section, Cover, CodeSample, ImageAsset
+    highlight.ts        the code windows' syntax highlighter (pure, tested)
     motion.ts           easing curves, durations, scene and intro timings
     motion-preference.ts  the Reduce motion setting
     scenes.ts           which cut a navigation plays (pure, tested)
@@ -316,7 +320,9 @@ Based on the HUD sheet and the dossier references, a frame has these parts:
 - **States.** Idle, hover or focus ("target lock"), pressed, and disabled.
 - **Entrance.** The stroke draws in first, then the decorations appear one by one, then the content.
 
-### 5.2 Two implementation tiers
+### 5.2 Implementation tiers
+
+Since D27, most frames are `Outline`: four CSS-border edges plus an SVG diagonal per cut corner, sized by CSS variables. It needs no measuring, so it is in the server HTML. The two tiers below remain for filled shapes and for frames with notches, tabs, bars or a draw-in.
 
 | | Tier 1: CSS chamfers | Tier 2: SVG frames |
 |---|---|---|
@@ -382,7 +388,7 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
 | Effect | What the visitor sees | Technique | Reduced motion |
 |---|---|---|---|
 | Reveal | Sections slide and fade in on scroll | `whileInView`, transform and opacity | Fade only |
-| FrameDraw | Frame outlines draw themselves | SVG `pathLength` | The frame appears already drawn |
+| FrameDraw | Frame outlines draw themselves. Since D27 only the SVG `Frame` (the mobile menu) draws; `Outline` frames are static until Phase 8.6 | SVG `pathLength` | The frame appears already drawn |
 | DecodeText | One label per page at most decodes from random glyphs | Text swaps in fixed-width mono, with space reserved | The final text appears immediately |
 | TargetLock | Small brackets lock onto the keyboard-focused control | CSS borders, shown on `:focus-visible` with no travel (D23: keyboard actions get no animation) | Unchanged |
 | Scene cut | The old page lifts away and the new one wipes in from the top. A project cover travels from its card to the case study | Native view transitions through React `<ViewTransition>`: opacity, translate and clip-path on the snapshots. Full on a section's first visit, a short rise after | A short crossfade, nothing moves |
@@ -654,7 +660,7 @@ Status: built and verified on 2026-12-04 (D25). The last two done-when checks ar
 
 ### Phase 8.5: Visual overhaul (rich HUD)
 
-Status: planned on 2026-12-04 (D26). It waits for your answers to "Decisions for you" at the end of this section. Motion is out of scope (Phase 8.6).
+Status: done on 2026-12-04 (D27). Every done-when check is in `npm run verify` and passes, except the last one, which is yours: approving the look on the preview. Your answers: GitHub confirmed, Pakistan and local time shown, the rest decided (D27). One plan change: the type is Michroma with Saira, not Tektur, after a rendered comparison. Motion is out of scope (Phase 8.6).
 
 **What you asked for**
 - Make the pages consistent.

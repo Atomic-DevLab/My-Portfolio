@@ -1,28 +1,24 @@
-// The contact page's words (D25). The validation messages live with the
-// rules in src/lib/contact/form.ts.
+// The contact page's words (D25, D26). The validation messages live with
+// the rules in src/lib/contact/form.ts.
+import { site } from "./site";
 
 export type Channel = {
   label: string;
   /** What the visitor reads, e.g. the address itself. */
   value: string;
-  /** Leave it out while the value is a placeholder: no link is drawn. */
   href?: string;
 };
 
 export const contact = {
   lead: "Hiring, a project, or a question about my work? Send me a message and I'll reply by email.",
 
-  // PLACEHOLDER: the owner's public email address and profiles. Add `href`
-  // with each real value, e.g. "mailto:name@example.com".
-  email: {
-    label: "Email",
-    value: "PLACEHOLDER: your public email address",
-  } satisfies Channel as Channel,
-  profiles: [
-    { label: "GitHub", value: "PLACEHOLDER: your GitHub profile" },
-    { label: "LinkedIn", value: "PLACEHOLDER: your LinkedIn profile" },
+  channelsHeading: "Other channels",
+  // D26: the owner's public channels. Email is the form itself.
+  channels: [
+    { label: "GitHub", value: site.github.label, href: site.github.href },
+    { label: "Base", value: `${site.base} (${site.timeZoneLabel}, UTC+5)` },
+    { label: "Replies", value: "By email, to the address you give" },
   ] satisfies Channel[] as Channel[],
-  channelsHeading: "Other ways to reach me",
 
   form: {
     name: "Send a message",
@@ -34,7 +30,7 @@ export const contact = {
       sending: "Sending your message…",
       invalid: "Check the marked fields.",
       failed:
-        "Your message was not sent. Check your connection and try again, or email me directly.",
+        "Your message was not sent. Check your connection and try again in a moment.",
     },
     received: {
       heading: "Message sent",
@@ -42,7 +38,7 @@ export const contact = {
         `Thanks, ${name}. I'll reply to ${email}.`,
       again: "Send another message",
     },
-    // System voice: the frame's label, `[ COMMS // CHANNEL OPEN ]`, which
+    // System voice: the panel's label, `[ COMMS // CHANNEL OPEN ]`, which
     // follows the form's state. Decoration only (hidden from screen
     // readers): the notices above say the same in plain words.
     world: "Comms",

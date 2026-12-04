@@ -1,0 +1,220 @@
+/*
+  HUD frame parts (Phase 8.5, D26).
+
+  An outline is four CSS-border edges plus one small SVG diagonal per cut
+  corner. CSS borders land on whole device pixels, so the straight edges
+  stay crisp at 100%, 125% and 150%; the diagonals use --hair, one device
+  pixel, so they match. Cut sizes are CSS variables (--cut-tl and so on),
+  so a breakpoint class can change them, and nothing needs measuring: the
+  frame is in the server HTML, drawn before any JavaScript runs.
+
+  Colour comes from currentColor, so `text-*` on the frame sets the line.
+*/
+
+/* In the components layer, so utility classes (breakpoint cut sizes,
+   colours) can override these defaults. */
+@layer components {
+  .hud-outline {
+    --cut-tl: 0px;
+    --cut-tr: 0px;
+    --cut-br: 0px;
+    --cut-bl: 0px;
+  }
+
+  .hud-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .hud-fill {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(
+      var(--cut-tl) 0,
+      calc(100% - var(--cut-tr)) 0,
+      100% var(--cut-tr),
+      100% calc(100% - var(--cut-br)),
+      calc(100% - var(--cut-br)) 100%,
+      var(--cut-bl) 100%,
+      0 calc(100% - var(--cut-bl)),
+      0 var(--cut-tl)
+    );
+  }
+
+  .hud-edge {
+    position: absolute;
+    border: 0 solid currentColor;
+  }
+
+  .hud-edge-top {
+    top: 0;
+    left: var(--cut-tl);
+    right: var(--cut-tr);
+    border-top-width: 1px;
+  }
+
+  .hud-edge-right {
+    top: var(--cut-tr);
+    right: 0;
+    bottom: var(--cut-br);
+    border-right-width: 1px;
+  }
+
+  .hud-edge-bottom {
+    right: var(--cut-br);
+    bottom: 0;
+    left: var(--cut-bl);
+    border-bottom-width: 1px;
+  }
+
+  .hud-edge-left {
+    top: var(--cut-tl);
+    bottom: var(--cut-bl);
+    left: 0;
+    border-left-width: 1px;
+  }
+
+  /* A diagonal joins the centres of the two edges it connects, which sit
+     half a hairline inside the box. */
+  .hud-corner {
+    position: absolute;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--hair);
+  }
+
+  .hud-corner-tl {
+    top: calc(var(--hair) / 2);
+    left: calc(var(--hair) / 2);
+    width: max(0px, calc(var(--cut-tl) - var(--hair) / 2));
+    height: max(0px, calc(var(--cut-tl) - var(--hair) / 2));
+  }
+
+  .hud-corner-tr {
+    top: calc(var(--hair) / 2);
+    right: calc(var(--hair) / 2);
+    width: max(0px, calc(var(--cut-tr) - var(--hair) / 2));
+    height: max(0px, calc(var(--cut-tr) - var(--hair) / 2));
+  }
+
+  .hud-corner-br {
+    right: calc(var(--hair) / 2);
+    bottom: calc(var(--hair) / 2);
+    width: max(0px, calc(var(--cut-br) - var(--hair) / 2));
+    height: max(0px, calc(var(--cut-br) - var(--hair) / 2));
+  }
+
+  .hud-corner-bl {
+    bottom: calc(var(--hair) / 2);
+    left: calc(var(--hair) / 2);
+    width: max(0px, calc(var(--cut-bl) - var(--hair) / 2));
+    height: max(0px, calc(var(--cut-bl) - var(--hair) / 2));
+  }
+
+  /* A standalone diagonal hairline, e.g. the step in a section bar. */
+  .hud-diagonal {
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--hair);
+  }
+
+  /*
+    The header plate (КИБЕРСИСТЕМ reference): a dark plate over a red base
+    line, with a centre tab that hangs 16 px lower around the navigation.
+    The tab covers the base line under it and draws its own: two 45° steps
+    and a flat bottom.
+  */
+  .header-tab {
+    position: relative;
+    align-self: start;
+    height: var(--spacing-header);
+  }
+
+  .header-tab-fill {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-panel-raised);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 1rem),
+      calc(100% - 1rem) 100%,
+      1rem 100%,
+      0 calc(100% - 1rem)
+    );
+  }
+
+  .header-tab-step {
+    position: absolute;
+    bottom: 0;
+    width: 1rem;
+    height: calc(1rem + var(--hair) / 2);
+  }
+
+  /*
+    The title plate (T-012 sheet header). On wide screens the hairline
+    title box's right end slants across its full height, and the bone
+    plate's left edge slants in parallel, 12 px away. On narrow screens the
+    box takes a small cut and the plate sits under it, at the right.
+  */
+  .title-plate {
+    --plate-h: 2.75rem;
+  }
+
+  .title-plate-box {
+    --cut-tr: 18px;
+  }
+
+  .title-plate-plate {
+    height: var(--plate-h);
+    padding-left: calc(var(--plate-h) * 0.5 + 1rem);
+    clip-path: polygon(
+      0 0,
+      calc(100% - 12px) 0,
+      100% 12px,
+      100% 100%,
+      var(--plate-h) 100%
+    );
+  }
+
+  @media (width >= 64rem) {
+    .title-plate {
+      --plate-h: 6.5rem;
+    }
+
+    .title-plate-box {
+      --cut-tr: var(--plate-h);
+      min-height: var(--plate-h);
+      padding-right: calc(var(--plate-h) + 1rem);
+    }
+
+    .title-plate-plate {
+      margin-left: calc(12px - var(--plate-h));
+    }
+  }
+
+  /* Vertical side text, read bottom to top (the ID card's strip). */
+  .hud-vertical {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  /* A line that fades out toward its far end. */
+  .hud-fade-left {
+    mask-image: linear-gradient(to left, black 40%, transparent);
+  }
+
+  .hud-fade-right {
+    mask-image: linear-gradient(to right, black 40%, transparent);
+  }
+}
+
+@media print {
+  .hud-print-hidden {
+    display: none;
+  }
+}

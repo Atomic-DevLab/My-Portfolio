@@ -37,3 +37,32 @@ describe("contrastRatio", () => {
     );
   });
 });
+
+// D26: the brand's filled red buttons carry bone text, so their fill must
+// clear 4.5:1 (normal text). The lighter signal red does not, which is why
+// buttons use signal-deep.
+describe("button fill contrast", () => {
+  const bone = parseRgb("#ecebe7")!;
+
+  it("bone on signal-deep reads at 4.5:1 or more", () => {
+    expect(contrastRatio(bone, parseRgb("#c41f1b")!)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  it("bone on signal does not, so it is never a text fill", () => {
+    expect(contrastRatio(bone, parseRgb("#e5322d")!)).toBeLessThan(4.5);
+  });
+
+  it("void on signal (the hover state) reads at 4.5:1 or more", () => {
+    expect(
+      contrastRatio(parseRgb("#050505")!, parseRgb("#e5322d")!),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("signal-deep still marks a shape on void at 3:1 or more", () => {
+    expect(
+      contrastRatio(parseRgb("#c41f1b")!, parseRgb("#050505")!),
+    ).toBeGreaterThanOrEqual(3);
+  });
+});
