@@ -1,0 +1,889 @@
+// Accessibility, layout and restraint checks against a running site.
+// Usage: `npm run build && npm run start`, then in a second terminal
+// `npm run verify`. Set VERIFY_URL to check another address.
+import { launch } from "./cdp.mjs";
+
+const BASE = process.env.VERIFY_URL ?? "http://localhost:3000";
+const ROUTES = [
+  "/",
+  "/work",
+  "/work/nexus",
+  "/work/project-talos",
+  "/about",
+  "/contact",
+  "/lab",
+  "/work/fake",
+  "/nope",
+];
+// D20: the system voice stays quiet. These words read as game-UI jargon.
+const BANNED = /\b(uplink|deployment|paused|sector|override|neural|status)\b/i;
+const MONO_BUDGET = 3;
+const MENU = "dialog#site-menu";
+const MENU_BUTTON = '[aria-controls="site-menu"]';
+
+let failures = 0;
+const check = (label, ok, detail = "") => {
+  if (!ok) failures++;
+  console.log(
+    `${ok ? "PASS" : "FAIL"}  ${label}${detail ? `  (${detail})` : ""}`,
+  );
+};
+
+const page = await launch();
+const menuState = () =>
+  page.eval(`({ open: document.querySelector('${MENU}').open,
+    expanded: document.querySelector('${MENU_BUTTON}').getAttribute("aria-expanded") })`);
+
+try {
+  // 1. No sideways scroll on phones or at the owner's 125% desktop.
+  const layouts = [
+    { width: 320, height: 780, mobile: true, scale: 3 },
+    { width: 360, height: 780, mobile: true, scale: 3 },
+    { width: 1536, height: 864, mobile: false, scale: 1.25 },
+  ];
+  for (const layout of layouts) {
+    await page.viewport(layout.width, layout.height, layout);
+    for (const route of ROUTES) {
+      await page.goto(BASE + route, 450);
+      const overflow = await page.eval(
+        "document.documentElement.scrollWidth - window.innerWidth",
+      );
+      check(
+        `no sideways scroll ${layout.width}px ${route}`,
+        overflow <= 0,
+        `${overflow}px`,
+      );
+    }
+  }
+
+  // 2. Structure and restraint on every route, phone and desktop.
+  for (const layout of [layouts[1], layouts[2]]) {
+    await page.viewport(layout.width, layout.height, layout);
+    const wide = layout.width >= 768;
+    for (const route of ROUTES) {
+      await page.goto(BASE + route, 450);
+      const info = await page.eval(`(() => {
+        const visible = (el) => el.checkVisibility();
+        const inView = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+        };
+        const marks = [...document.querySelectorAll("header, main, footer, nav")]
+          .filter(visible)
+          .map((el) => el.tagName.toLowerCase() + (el.getAttribute("aria-label") ? "[" + el.getAttribute("aria-label") + "]" : ""))
+          .join(" ");
+        const h1 = [...document.querySelectorAll("h1")].filter(visible).length;
+        const banned = (document.body.innerText.match(${BANNED}) || [""])[0];
+        // A repeated list (a card grid) counts once: the budget is about
+        // decoration density, not about how many files are listed.
+        const labels = [...document.querySelectorAll(".type-label, .type-micro")]
+          .filter((el) => visible(el) && inView(el) && !el.closest("[data-brand]"));
+        const mono = labels.filter((el) => !el.closest("li")).length
+          + (labels.some((el) => el.closest("li")) ? 1 : 0);
+        const textures = [...document.querySelectorAll("*")].filter((el) => {
+          const s = getComputedStyle(el);
+          return s.position === "fixed" && s.backgroundImage !== "none";
+        }).length;
+        return { marks, h1, banned, mono, textures };
+      })()`);
+      const menuNav = route === "/lab" ? " nav[Menu]" : "";
+      const expected = wide
+        ? `header nav[Main] main${menuNav} footer`
+        : `header main${menuNav} footer`;
+      const at = `${layout.width}px ${route}`;
+      check(`landmarks ${at}`, info.marks === expected, info.marks);
+      check(`one h1 ${at}`, info.h1 === 1, `${info.h1}`);
+      check(`no status jargon ${at}`, info.banned === "", info.banned);
+      check(`no fixed textures ${at}`, info.textures === 0, `${info.textures}`);
+      if (route !== "/lab") {
+        check(
+          `at most ${MONO_BUDGET} mono labels in view ${at}`,
+          info.mono <= MONO_BUDGET,
+          `${info.mono}`,
+        );
+      }
+    }
+  }
+
+  // 3. Keyboard: skip link and the mobile menu.
+  await page.viewport(360, 780, layouts[1]);
+  await page.goto(BASE + "/", 800);
+  await page.press("Tab");
+  check(
+    "Tab 1 reaches the skip link",
+    (await page.focused()).includes("Skip to content"),
+    await page.focused(),
+  );
+  await page.press("Enter");
+  check(
+    "skip link moves focus to <main>",
+    (await page.focused()).startsWith("main#main"),
+    await page.focused(),
+  );
+
+  await page.goto(BASE + "/", 800);
+  const order = [];
+  for (let i = 0; i < 3; i++) {
+    await page.press("Tab");
+    order.push(await page.focused());
+  }
+  check(
+    "Tab order: skip link, wordmark, Menu",
+    order[1].includes("Muhammad") && order[2].includes("Menu"),
+    order.join(" | "),
+  );
+
+  await page.press("Enter");
+  await page.wait(450);
+  const opened = await page.eval(`(() => {
+    const d = document.querySelector('${MENU}');
+    return { open: d.open, modal: d.matches(":modal"), inside: d.contains(document.activeElement),
+             expanded: document.querySelector('${MENU_BUTTON}').getAttribute("aria-expanded") };
+  })()`);
+  check(
+    "Enter on Menu opens a modal dialog",
+    opened.open && opened.modal,
+    JSON.stringify(opened),
+  );
+  check("focus moves inside the dialog", opened.inside, await page.focused());
+  check("Menu reports aria-expanded=true", opened.expanded === "true");
+  check(
+    "page behind the dialog is inert",
+    await page.eval(`(() => {
+    const before = document.activeElement;
+    document.querySelector("main a, footer a, header a")?.focus();
+    return document.activeElement === before;
+  })()`),
+  );
+  check(
+    "page behind the dialog does not scroll",
+    (await page.eval("getComputedStyle(document.documentElement).overflow")) ===
+      "hidden",
+  );
+
+  const trail = [];
+  for (let i = 0; i < 6; i++) {
+    await page.press("Tab");
+    trail.push(
+      await page.eval(
+        `document.querySelector('${MENU}').contains(document.activeElement) ? "in" : (document.activeElement === document.body ? "body" : "OUT")`,
+      ),
+    );
+  }
+  check("Tab stays inside the dialog", !trail.includes("OUT"), trail.join(" "));
+
+  await page.press("Escape");
+  await page.wait(450);
+  const closed = await menuState();
+  check("Esc closes the dialog", !closed.open);
+  check(
+    "Menu reports aria-expanded=false after Esc",
+    closed.expanded === "false",
+    closed.expanded,
+  );
+  check(
+    "focus returns to the Menu button",
+    (await page.focused()).includes("Menu"),
+    await page.focused(),
+  );
+
+  let stale = 0;
+  for (let round = 0; round < 14; round++) {
+    await page.press("Enter");
+    await page.wait(300);
+    for (let t = 0; t < [4, 5, 6][round % 3]; t++) await page.press("Tab");
+    await page.press("Escape");
+    await page.wait(380);
+    const state = await menuState();
+    if (state.open || state.expanded !== "false") stale++;
+    await page.eval(`document.querySelector('${MENU_BUTTON}').focus()`);
+  }
+  check(
+    "aria-expanded stays in sync over 14 Esc rounds",
+    stale === 0,
+    `${stale} stale`,
+  );
+
+  await page.press("Enter");
+  await page.wait(450);
+  let guard = 0;
+  while (!(await page.focused()).includes("Work") && guard++ < 6)
+    await page.press("Tab");
+  await page.press("Enter");
+  await page.wait(900);
+  const after = await page.eval(
+    `({ path: location.pathname, open: document.querySelector('${MENU}').open })`,
+  );
+  check(
+    "a menu link navigates and the menu closes",
+    after.path === "/work" && !after.open,
+    JSON.stringify(after),
+  );
+
+  // 4. Desktop navigation marks the current section.
+  await page.viewport(1536, 864, layouts[2]);
+  const current = () =>
+    page.eval(
+      `document.querySelector('nav[aria-label="Main"] a[href="/work"]').getAttribute("aria-current")`,
+    );
+  await page.goto(BASE + "/work", 500);
+  check('Work is aria-current="page" on /work', (await current()) === "page");
+  await page.goto(BASE + "/work/nexus", 500);
+  check('Work is aria-current="true" on a file', (await current()) === "true");
+
+  // 5. The archive filter follows the URL.
+  await page.goto(BASE + "/work?type=software", 700);
+  const filtered = await page.eval(`({
+    cards: document.querySelectorAll("main ul > li").length,
+    current: document.querySelector('[aria-label="Filter by category"] [aria-current="true"]')?.textContent.trim(),
+  })`);
+  check(
+    "?type=software shows only software files",
+    filtered.cards === 1 && filtered.current === "Software",
+    JSON.stringify(filtered),
+  );
+
+  // 6. Old vanilla URLs redirect permanently.
+  for (const [from, to] of [
+    ["/index.html", "/"],
+    ["/work.html", "/work"],
+    ["/about.html", "/about"],
+    ["/project.html?id=multithreaded-http-server", "/work/nexus"],
+  ]) {
+    const response = await fetch(BASE + from, { redirect: "manual" });
+    const location = new URL(response.headers.get("location") ?? "", BASE)
+      .pathname;
+    check(
+      `${from} redirects to ${to}`,
+      response.status === 308 && location === to,
+      `${response.status} ${location}`,
+    );
+  }
+
+  // Unknown addresses get a real 404 whose page is in the HTML itself,
+  // not drawn later by JavaScript (D16, fixed in Phase 7).
+  for (const path of ["/work/fake", "/work/nexus-2", "/nope"]) {
+    const response = await fetch(BASE + path);
+    const html = await response.text();
+    check(
+      `${path} is a 404 with its heading in the HTML`,
+      response.status === 404 && /<h1[^>]*>Page not found/.test(html),
+      `${response.status}`,
+    );
+  }
+
+  // 7. Motion (Phase 6).
+  const scrollThrough = () =>
+    page.eval(`(async () => {
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += innerHeight / 2) {
+        scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      await new Promise((r) => setTimeout(r, 1200));
+    })()`);
+  for (const route of ["/", "/work", "/work/project-talos", "/about"]) {
+    await page.viewport(1536, 864, layouts[2]);
+    await page.goto(BASE + route, 300);
+    // Content first: nothing in view at load is hidden.
+    const hiddenAtLoad =
+      await page.eval(`[...document.querySelectorAll("[data-reveal]")]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })
+      .filter((el) => getComputedStyle(el).opacity !== "1").length`);
+    check(
+      `content first: nothing in view hidden at load ${route}`,
+      hiddenAtLoad === 0,
+      `${hiddenAtLoad}`,
+    );
+    await page.eval(`window.__cls = 0; new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value;
+    }).observe({ type: "layout-shift", buffered: true })`);
+    await scrollThrough();
+    const after = await page.eval(`({
+      unrevealed: [...document.querySelectorAll("[data-reveal]")].filter((el) => getComputedStyle(el).opacity !== "1").length,
+      cls: Math.round(window.__cls * 1000) / 1000,
+    })`);
+    check(
+      `every block revealed after scrolling ${route}`,
+      after.unrevealed === 0,
+      `${after.unrevealed} hidden`,
+    );
+    check(
+      `layout shift under 0.1 ${route}`,
+      after.cls < 0.1,
+      `CLS ${after.cls}`,
+    );
+  }
+
+  // The toggle persists, survives a reload and switches CSS motion off too.
+  await page.goto(BASE + "/", 500);
+  await page.eval(
+    `document.querySelector("footer button[aria-pressed]").click()`,
+  );
+  await page.wait(200);
+  const toggled = await page.eval(`({
+    attr: document.documentElement.dataset.motion,
+    pressed: document.querySelector("footer button[aria-pressed]").getAttribute("aria-pressed"),
+    stored: localStorage.getItem("motion"),
+  })`);
+  check(
+    "toggle marks <html> and saves the choice",
+    toggled.attr === "reduced" &&
+      toggled.pressed === "true" &&
+      toggled.stored === "reduced",
+    JSON.stringify(toggled),
+  );
+  await page.goto(BASE + "/work", 500);
+  const persisted = await page.eval(`({
+    attr: document.documentElement.dataset.motion,
+    transition: getComputedStyle(document.querySelector('nav[aria-label="Main"] a')).transitionDuration,
+  })`);
+  check(
+    "choice survives a reload, CSS transitions off",
+    persisted.attr === "reduced" && persisted.transition === "0s",
+    JSON.stringify(persisted),
+  );
+  await page.eval(
+    `document.querySelector("footer button[aria-pressed]").click()`,
+  );
+  await page.wait(200);
+  check(
+    "toggle turns full motion back on",
+    (await page.eval("document.documentElement.dataset.motion ?? 'full'")) ===
+      "full",
+  );
+
+  // With the operating system asking for reduced motion, reveals do not move.
+  await page.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  await page.goto(BASE + "/about", 400);
+  const moved = await page.eval(`(async () => {
+    const last = [...document.querySelectorAll("[data-reveal]")].at(-1);
+    last.scrollIntoView({ block: "center" });
+    await new Promise((r) => setTimeout(r, 120));
+    return getComputedStyle(last).transform;
+  })()`);
+  check(
+    "reduced motion: reveals fade without moving",
+    moved === "none" || moved === "matrix(1, 0, 0, 1, 0, 0)",
+    moved,
+  );
+  await page.send("Emulation.setEmulatedMedia", { features: [] });
+
+  // 8. No heading splits a word across two lines (the overflow safety net
+  // wraps long words rather than scrolling sideways, but a heading must
+  // never need it). A word that wraps has more than one line box.
+  for (const layout of layouts) {
+    await page.viewport(layout.width, layout.height, layout);
+    for (const route of ROUTES) {
+      await page.goto(BASE + route, 400);
+      const split = await page.eval(`(() => {
+        const found = [];
+        for (const heading of document.querySelectorAll("h1, h2, h3")) {
+          if (!heading.checkVisibility()) continue;
+          const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const match of node.data.matchAll(/\\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+              if (lines.size > 1) found.push(match[0]);
+            }
+          }
+        }
+        return found;
+      })()`);
+      check(
+        `no word split across lines ${layout.width}px ${route}`,
+        split.length === 0,
+        split.join(", "),
+      );
+    }
+  }
+
+  // 9. Scene cuts between pages (Phase 7). A fresh browser: these time
+  // animations, which a long-lived session stops delivering (see below).
+  const scenes = await launch();
+  try {
+    await scenes.viewport(1440, 900, layouts[2]);
+    await scenes.goto(BASE + "/", 600);
+    // Record every view transition: its scene, animations and length.
+    const record = () =>
+      scenes.eval(`(() => {
+        window.__cuts = [];
+        if (window.__recording) return;
+        window.__recording = true;
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (arg) => {
+          const transition = start(arg);
+          const cut = { at: performance.now(), scene: document.documentElement.dataset.scene };
+          window.__cuts.push(cut);
+          transition.ready.then(() => {
+            cut.animations = document.getAnimations()
+              .map((a) => (a.effect?.pseudoElement ?? "") + " " + (a.animationName ?? ""))
+              .filter((name) => name.startsWith("::view-transition"));
+          }, () => {});
+          transition.finished.then(() => { cut.ms = Math.round(performance.now() - cut.at); });
+          return transition;
+        };
+      })()`);
+    const cuts = () => scenes.eval("window.__cuts");
+    const nav = (href) => `nav[aria-label="Main"] a[href="${href}"]`;
+    const settled = () =>
+      scenes.eval(`({
+        path: location.pathname,
+        h1: getComputedStyle(document.querySelector("main h1")).opacity,
+        cutRunning: Boolean(document.activeViewTransition),
+      })`);
+
+    await record();
+    await scenes.click(nav("/work"));
+    await scenes.wait(1200);
+    let [cut] = await cuts();
+    check(
+      "a link plays the full cut on a first visit, under 1 s",
+      cut?.scene === "full" && cut.ms < 1000,
+      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+    );
+
+    await record();
+    await scenes.click('a[href="/work/nexus"]');
+    await scenes.wait(1200);
+    [cut] = await cuts();
+    const landed = await scenes.eval(
+      `({ y: scrollY, focus: document.activeElement?.id })`,
+    );
+    check(
+      "a card's cover travels to the case study",
+      Boolean(cut?.animations?.some((name) => name.includes("(cover-nexus)"))),
+      cut?.animations?.join(" | "),
+    );
+    check(
+      "the case study starts at the top, focus on <main>",
+      landed.y === 0 && landed.focus === "main",
+      JSON.stringify(landed),
+    );
+
+    await scenes.eval("history.back()");
+    await scenes.wait(700);
+    const back = await settled();
+    await scenes.eval("history.forward()");
+    await scenes.wait(700);
+    const forward = await settled();
+    check(
+      "back and forward work and leave the page visible",
+      back.path === "/work" &&
+        forward.path === "/work/nexus" &&
+        back.h1 === "1" &&
+        forward.h1 === "1" &&
+        !back.cutRunning &&
+        !forward.cutRunning,
+      JSON.stringify({ back, forward }),
+    );
+
+    await scenes.click(nav("/about"));
+    await scenes.wait(1200);
+    await record();
+    await scenes.click(nav("/work"));
+    await scenes.wait(900);
+    [cut] = await cuts();
+    check(
+      "a repeat visit plays the short cut",
+      cut?.scene === "short" && cut.ms < 600,
+      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+    );
+
+    await record();
+    await scenes.eval(`sessionStorage.removeItem("scenes")`);
+    await scenes.click(nav("/contact"));
+    await scenes.wait(120);
+    await scenes.press("Tab");
+    await scenes.wait(300);
+    [cut] = await cuts();
+    check(
+      "any key fast-forwards a cut",
+      cut?.scene === "full" && cut.ms < 400,
+      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+    );
+
+    await scenes.eval(`sessionStorage.removeItem("scenes")`);
+    await scenes.click(nav("/about"));
+    await scenes.wait(120);
+    await scenes.click(nav("/work"));
+    await scenes.wait(1200);
+    check(
+      "a click mid-cut goes to the new destination",
+      (await settled()).path === "/work",
+      (await settled()).path,
+    );
+
+    await scenes.send("Target.setDiscoverTargets", { discover: true });
+    const tabs = async () =>
+      (await scenes.send("Target.getTargets")).targetInfos.filter(
+        (target) => target.type === "page",
+      ).length;
+    const tabsBefore = await tabs();
+    await scenes.click(nav("/about"), 2);
+    await scenes.wait(1000);
+    check(
+      "Ctrl-click opens a new tab and stays",
+      (await tabs()) === tabsBefore + 1 && (await settled()).path === "/work",
+    );
+
+    await scenes.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await record();
+    await scenes.click(nav("/contact"));
+    await scenes.wait(800);
+    [cut] = await cuts();
+    check(
+      "reduced motion: cuts crossfade without moving",
+      cut?.scene === "reduced" &&
+        !cut.animations.some((name) => /scene-(rise|wipe|leave)/.test(name)),
+      cut?.animations?.join(" | "),
+    );
+  } finally {
+    await scenes.close();
+  }
+
+  // 10. The intro (Phase 7), in a browser that has not seen it.
+  const intro = await launch({ intro: true });
+  try {
+    await intro.viewport(1440, 900, layouts[2]);
+    const introState = () =>
+      intro.eval(`({
+        state: document.documentElement.dataset.intro ?? null,
+        shown: getComputedStyle(document.querySelector(".intro")).display !== "none",
+        mark: getComputedStyle(document.querySelector("[data-brand-mark]")).visibility,
+        t: Math.round(performance.now()),
+      })`);
+    // Watch it play: which states it passes through, and when it ends.
+    const watch = async () => {
+      const seen = [];
+      for (let i = 0; i < 60; i++) {
+        const now = await introState();
+        if (seen.at(-1)?.state !== now.state) seen.push(now);
+        if (now.state === null && seen.length > 1) break;
+        await intro.wait(40);
+      }
+      return seen;
+    };
+
+    await intro.send("Page.navigate", { url: BASE + "/" });
+    await intro.wait(60);
+    const timeline = await watch();
+    const playing = timeline.find((step) => step.state === "play");
+    const ended = timeline.at(-1);
+    check(
+      "the intro plays on a session's first page",
+      Boolean(playing?.shown) && playing.mark === "hidden",
+      JSON.stringify(timeline),
+    );
+    check(
+      "the intro ends in under 1.5 s and hands over to the header mark",
+      ended.state === null &&
+        !ended.shown &&
+        ended.mark === "visible" &&
+        ended.t - playing.t < 1500,
+      `${ended.t - (playing?.t ?? 0)} ms`,
+    );
+
+    await intro.goto(BASE + "/work", 100);
+    const again = await introState();
+    check(
+      "the intro shows once per session",
+      again.state === null && !again.shown,
+      JSON.stringify(again),
+    );
+
+    await intro.eval(`sessionStorage.removeItem("intro")`);
+    await intro.send("Page.navigate", { url: BASE + "/about" });
+    await intro.wait(300);
+    await intro.press("Tab");
+    await intro.wait(250);
+    const skipped = await introState();
+    check(
+      "any key skips the intro",
+      skipped.state === null && !skipped.shown,
+      JSON.stringify(skipped),
+    );
+
+    await intro.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await intro.eval(`sessionStorage.removeItem("intro")`);
+    await intro.send("Page.navigate", { url: BASE + "/" });
+    await intro.wait(60);
+    const still = await watch();
+    check(
+      "reduced motion: a still mark that fades",
+      still.some((step) => step.state === "still") &&
+        still.some((step) => step.state === "fade") &&
+        still.at(-1).state === null,
+      still.map((step) => step.state).join(" > "),
+    );
+    await intro.send("Emulation.setEmulatedMedia", { features: [] });
+
+    await intro.send("Emulation.setScriptExecutionDisabled", { value: true });
+    await intro.eval(`sessionStorage.removeItem("intro")`);
+    await intro.goto(BASE + "/", 300);
+    check(
+      "without JavaScript the intro never covers the page",
+      !(await introState()).shown,
+    );
+  } finally {
+    await intro.close();
+  }
+
+  // 11. The contact form (Phase 8), in a fresh browser on a phone.
+  // Every message the checks send fills in the honeypot, so the server
+  // drops it as spam: running verify never emails anyone, even against a
+  // deployment with Resend set up.
+  const comms = await launch();
+  try {
+    await comms.viewport(360, 780, layouts[1]);
+    const posts = [];
+    comms.on("Network.requestWillBeSent", ({ request }) => {
+      if (request.method === "POST") posts.push(request.url);
+    });
+    await comms.send("Network.enable");
+    const network = (conditions) =>
+      comms.send("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+        ...conditions,
+      });
+    // Polls until `expression` is truthy (a no-JS post reloads the page,
+    // which briefly has nothing to evaluate).
+    const waitFor = async (target, expression, timeout = 4000) => {
+      for (let waited = 0; waited < timeout; waited += 100) {
+        try {
+          if (await target.eval(expression)) return true;
+        } catch {
+          // The page is loading.
+        }
+        await target.wait(100);
+      }
+      return false;
+    };
+    const form = (target) =>
+      target.eval(`(() => {
+        const q = (s) => document.querySelector(s);
+        const field = (id) => {
+          const el = q("#contact-" + id);
+          return el && { value: el.value, invalid: el.getAttribute("aria-invalid") === "true",
+            error: q("#contact-" + id + "-error")?.textContent ?? null, labelled: el.labels.length === 1 };
+        };
+        return {
+          name: field("name"), email: field("email"), message: field("message"),
+          notice: q("[role=status]")?.textContent ?? null,
+          button: q("form button[type=submit]")?.textContent ?? null,
+          busy: q("form button[type=submit]")?.getAttribute("aria-disabled") === "true",
+          heading: q("main h2[tabindex]")?.textContent ?? null,
+          focus: document.activeElement?.id || document.activeElement?.tagName.toLowerCase(),
+        };
+      })()`);
+    const fill = async (name, email, message) => {
+      for (const [id, text] of [
+        ["name", name],
+        ["email", email],
+        ["message", message],
+      ]) {
+        await comms.eval(`document.querySelector("#contact-${id}").focus()`);
+        await comms.type(text);
+      }
+      await comms.eval(
+        `document.querySelector("#contact-website").value = "verify"`,
+      );
+    };
+
+    await comms.goto(BASE + "/contact", 600);
+    const blank = await form(comms);
+    const trap = await comms.eval(`(() => {
+      // The wrapper clips the field, so its box is what anyone can see.
+      const el = document.querySelector("#contact-website");
+      const wrapper = el.closest("[aria-hidden=true]");
+      const r = wrapper?.getBoundingClientRect();
+      const clipped = wrapper && getComputedStyle(wrapper).overflow === "hidden";
+      return { hidden: Boolean(wrapper), size: clipped ? r.width * r.height : Infinity, tab: el.tabIndex };
+    })()`);
+    check(
+      "every contact field has a label; the honeypot is hidden from everyone",
+      blank.name.labelled &&
+        blank.email.labelled &&
+        blank.message.labelled &&
+        trap.hidden &&
+        trap.size <= 1 &&
+        trap.tab === -1,
+      JSON.stringify(trap),
+    );
+
+    await comms.click("form button[type=submit]");
+    await comms.wait(150);
+    const empty = await form(comms);
+    check(
+      "the browser rejects an empty form without a request, and focuses the first field",
+      empty.name.invalid &&
+        empty.email.invalid &&
+        empty.message.invalid &&
+        empty.focus === "contact-name" &&
+        posts.length === 0,
+      `${empty.focus}, ${posts.length} posts`,
+    );
+
+    await comms.type("Ada");
+    await comms.wait(80);
+    check(
+      "an error clears as soon as its field is fixed",
+      !(await form(comms)).name.invalid,
+    );
+
+    await comms.eval(`document.querySelector("#contact-name").value = ""`);
+    await fill("Ada", "ada@example.com", "A message from npm run verify.");
+    await network({ latency: 500 });
+    await comms.click("form button[type=submit]");
+    await comms.wait(150);
+    const transmitting = await form(comms);
+    check(
+      "while sending, the button says so and ignores more presses",
+      transmitting.button === "Sending" && transmitting.busy,
+      JSON.stringify(transmitting.button),
+    );
+    await waitFor(comms, `document.querySelector("main h2[tabindex]")`);
+    await network({});
+    const received = await form(comms);
+    check(
+      "a sent message shows the confirmation, with focus on it",
+      received.heading === "Message sent" &&
+        received.focus === "h2" &&
+        posts.length === 1,
+      `${received.heading}, focus ${received.focus}, ${posts.length} posts`,
+    );
+
+    await comms.click("main a[href='/contact']");
+    await comms.wait(200);
+    const again = await form(comms);
+    check(
+      "Send another message gives a blank form, focused",
+      again.name?.value === "" &&
+        again.message?.value === "" &&
+        again.focus === "contact-name",
+      again.focus,
+    );
+
+    await fill("Ada", "ada@example.com", "A message sent while offline.");
+    await network({ offline: true });
+    await comms.click("form button[type=submit]");
+    await waitFor(
+      comms,
+      `document.querySelector("[role=status]").textContent.includes("not sent")`,
+    );
+    await network({});
+    const failed = await form(comms);
+    check(
+      "a dropped connection shows the failure and keeps the message",
+      failed.notice?.includes("Your message was not sent") &&
+        failed.message?.value === "A message sent while offline.",
+      failed.notice,
+    );
+  } finally {
+    await comms.close();
+  }
+
+  // Without JavaScript the browser posts the form itself, so the server's
+  // own check is the only one.
+  const plain = await launch();
+  try {
+    await plain.viewport(360, 780, layouts[1]);
+    await plain.send("Emulation.setScriptExecutionDisabled", { value: true });
+    await plain.goto(BASE + "/contact", 300);
+    const post = async (values) => {
+      await plain.eval(`(() => {
+        const values = ${JSON.stringify(values)};
+        for (const [id, value] of Object.entries(values)) document.querySelector("#contact-" + id).value = value;
+        document.querySelector("form[aria-label]").requestSubmit();
+      })()`);
+      await plain.wait(300);
+      for (let i = 0; i < 40; i++) {
+        try {
+          if (await plain.eval(`document.readyState === "complete"`)) break;
+        } catch {
+          // Still loading.
+        }
+        await plain.wait(100);
+      }
+    };
+    const plainForm = () =>
+      plain.eval(`(() => ({
+        email: document.querySelector("#contact-email")?.value ?? null,
+        emailError: document.querySelector("#contact-email-error")?.textContent ?? null,
+        messageError: document.querySelector("#contact-message-error")?.textContent ?? null,
+        heading: document.querySelector("main h2[tabindex]")?.textContent ?? null,
+      }))()`);
+
+    await post({ name: "Ada", email: "not-an-email", message: "Short" });
+    const rejected = await plainForm();
+    check(
+      "the server rejects invalid input and keeps what was typed",
+      rejected.email === "not-an-email" &&
+        Boolean(rejected.emailError) &&
+        Boolean(rejected.messageError),
+      `${rejected.emailError} / ${rejected.messageError}`,
+    );
+
+    await post({
+      email: "ada@example.com",
+      message: "A message from npm run verify, without JavaScript.",
+      website: "verify",
+    });
+    check(
+      "without JavaScript the form still sends",
+      (await plainForm()).heading === "Message sent",
+    );
+  } finally {
+    await plain.close();
+  }
+
+  // Frame rate while revealing, on a phone with the CPU slowed 4x, measured
+  // in a fresh browser like a new visitor's. (After minutes of scripted
+  // navigation the long-lived session stopped delivering animation frames.)
+  // Reported only: headless rendering differs from a real phone's GPU.
+  const fresh = await launch();
+  await fresh.viewport(360, 780, layouts[1]);
+  await fresh.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await fresh.goto(BASE + "/work", 600);
+  // Gaps between consecutive frame timestamps. (Measuring from
+  // performance.now() is wrong: a frame's timestamp marks when it started,
+  // which can be earlier.)
+  const fps = await fresh.eval(`(async () => {
+    const stamps = [];
+    let running = true;
+    const tick = (now) => { stamps.push(now); if (running) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 260) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 160));
+    }
+    await new Promise((r) => setTimeout(r, 600));
+    running = false;
+    const gaps = stamps.slice(1).map((t, i) => t - stamps[i]).sort((a, b) => a - b);
+    if (gaps.length === 0) return { average: 0, p95: 0 };
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    return { average: Math.round(1000 / mean), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]) };
+  })()`);
+  await fresh.close();
+  console.log(
+    `INFO  frame rate on /work, phone, CPU 4x slower: ${fps.average} fps average, 95th percentile frame ${fps.p95} ms`,
+  );
+} finally {
+  await page.close();
+}
+
+console.log(
+  failures === 0 ? "\nALL CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`,
+);
+process.exit(failures === 0 ? 0 : 1);

@@ -1,0 +1,381 @@
+/*
+  Scene cuts and the intro (Phase 7, D24). Cinematic layer: CLAUDE.md
+  Motion rules. Only transform, opacity and clip-path move; every duration
+  and curve is a token from globals.css (mirrored in src/lib/motion.ts).
+*/
+
+/* ---------------------------------------------------------------------
+   Scene cuts: native view transitions between pages.
+
+   On a route change React snapshots the page leaving and the page
+   arriving (each page is wrapped in <Scene>) and the browser animates the
+   snapshots as pseudo-elements:
+     ::view-transition-old(.scene)   the page leaving
+     ::view-transition-new(.scene)   the page arriving (live)
+     ::view-transition-group(.cover) a cover travelling between pages
+   SceneDirector sets <html data-scene> to full, short or reduced before
+   each navigation. Without an attribute the short cut plays.
+   --------------------------------------------------------------------- */
+
+/* The header stays put, above everything that moves. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Everything outside the scene (background, footer) swaps at once. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Short cut (a repeat visit): the old page fades, the new one rises. */
+::view-transition-old(.scene) {
+  animation: scene-fade-out var(--duration-exit) var(--ease-out-strong) both;
+}
+
+::view-transition-new(.scene) {
+  animation:
+    scene-fade-in var(--duration-panel) var(--ease-out-strong) both,
+    scene-rise var(--duration-panel) var(--ease-out-strong) both;
+}
+
+/* Full cut (first visit): the old page lifts away, the new one wipes in
+   from the top and settles. */
+:root[data-scene="full"]::view-transition-old(.scene) {
+  animation: scene-leave var(--duration-exit) var(--ease-out-strong) both;
+}
+
+:root[data-scene="full"]::view-transition-new(.scene) {
+  animation:
+    scene-wipe var(--duration-wipe) var(--ease-in-out-heavy) both,
+    scene-rise var(--duration-wipe) var(--ease-out-expo) both;
+}
+
+/* Reduced motion: a short crossfade, nothing moves. */
+:root[data-scene="reduced"]::view-transition-new(.scene) {
+  animation: scene-fade-in var(--duration-panel) var(--ease-out-strong) both;
+}
+
+/* A cover travels from its card to the case study, or back. Both
+   snapshots fill the moving box, cropped, so a 16:10 card and a wider
+   hero blend without stretching. The two crops never align exactly, so
+   they swap in the first moments of the trip instead of ghosting over
+   each other all the way. */
+::view-transition-group(.cover) {
+  animation-duration: var(--duration-panel);
+  animation-timing-function: var(--ease-in-out-heavy);
+}
+
+:root[data-scene="full"]::view-transition-group(.cover) {
+  animation-duration: var(--duration-morph);
+}
+
+::view-transition-old(.cover),
+::view-transition-new(.cover) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: var(--duration-exit);
+}
+
+:root[data-scene="reduced"]::view-transition-group(.cover) {
+  animation: none;
+}
+
+:root[data-scene="reduced"]::view-transition-old(.cover) {
+  animation: scene-fade-out var(--duration-exit) var(--ease-out-strong) both;
+}
+
+:root[data-scene="reduced"]::view-transition-new(.cover) {
+  animation: scene-fade-in var(--duration-panel) var(--ease-out-strong) both;
+}
+
+@keyframes scene-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes scene-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scene-leave {
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--distance-rise) * -1);
+  }
+}
+
+@keyframes scene-rise {
+  from {
+    translate: 0 var(--distance-rise);
+  }
+}
+
+/* The reveal runs over one screen height, whatever the page's length. */
+@keyframes scene-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 max(0px, 100% - 100vh) 0);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   The intro. Hidden unless the boot script (src/lib/intro-script.ts)
+   marks <html data-intro>:
+     play   outline draws, mark fills, name appears
+     exit   panel slides away, mark flies into the header
+     still  reduced motion: everything already drawn
+     fade   reduced motion: the overlay fades out
+     skip   any input: the overlay fades out fast
+   --------------------------------------------------------------------- */
+
+.intro {
+  display: none;
+}
+
+:root[data-intro] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  /* Failsafe: if the boot script ever stops, the overlay still leaves. */
+  animation: intro-failsafe 0s linear 3s forwards;
+}
+
+/* The header's own mark waits until the flying one lands on it, so only
+   one mark is ever on screen. */
+:root:is([data-intro="play"], [data-intro="still"], [data-intro="exit"])
+  [data-brand-mark] {
+  visibility: hidden;
+}
+
+/* The cover. Its top hairline starts just off screen and sweeps down the
+   page as the panel slides away. */
+.intro-panel {
+  position: absolute;
+  inset: -1px 0 0;
+  border-top: 1px solid var(--color-line-strong);
+  background-color: var(--color-void);
+}
+
+.intro-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+/* The mark, its cover and outline. `overflow: clip` hides the cover once
+   it has slid off. */
+.intro-mark {
+  --cut: 12px; /* the mark's chamfer (xs, 3px) at four times the size */
+  position: relative;
+  overflow: clip;
+}
+
+/* The header's mark at four times the size. `zoom` scales its layout,
+   type and chamfer exactly, so the FLIP lands on an identical twin. */
+.intro-fill {
+  zoom: 4;
+}
+
+/* Hides the fill until the outline is drawn, then slides off it. */
+.intro-cover {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-void);
+  animation: intro-uncover var(--duration-intro-fill) var(--ease-out-strong)
+    var(--duration-intro-draw) forwards;
+}
+
+/* Above the fill: bone on bone, it disappears as the fill arrives. */
+.intro-outline {
+  position: absolute;
+  inset: 0;
+}
+
+/* Each edge grows from one corner, clockwise, leaving the two cut corners
+   open for the diagonals. */
+.intro-edge {
+  position: absolute;
+  border: 0 solid var(--color-bone);
+  animation: intro-trace var(--duration-intro-draw) var(--ease-in-out-heavy)
+    forwards;
+}
+
+.intro-edge-top {
+  top: 0;
+  right: 0;
+  left: var(--cut);
+  border-top-width: 1px;
+  transform-origin: left;
+  scale: 0 1;
+}
+
+.intro-edge-right {
+  top: 0;
+  right: 0;
+  bottom: var(--cut);
+  border-right-width: 1px;
+  transform-origin: top;
+  scale: 1 0;
+}
+
+.intro-edge-bottom {
+  right: var(--cut);
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1px;
+  transform-origin: right;
+  scale: 0 1;
+}
+
+.intro-edge-left {
+  top: var(--cut);
+  bottom: 0;
+  left: 0;
+  border-left-width: 1px;
+  transform-origin: bottom;
+  scale: 1 0;
+}
+
+.intro-corner {
+  position: absolute;
+  width: var(--cut);
+  height: var(--cut);
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-bone);
+  stroke-width: 1px;
+  opacity: 0;
+  animation: intro-appear var(--duration-intro-draw) var(--ease-in-out-heavy)
+    forwards;
+}
+
+.intro-corner-tl {
+  top: 0;
+  left: 0;
+}
+
+.intro-corner-br {
+  right: 0;
+  bottom: 0;
+}
+
+.intro-name {
+  opacity: 0;
+  animation: intro-in var(--duration-intro-fill) var(--ease-out-strong)
+    var(--duration-intro-draw) forwards;
+}
+
+/* Reduced motion: the finished mark, shown still. */
+:root[data-intro="still"] :is(.intro-edge, .intro-corner, .intro-name) {
+  animation: none;
+  scale: 1;
+  opacity: 1;
+}
+
+:root[data-intro="still"] .intro-cover {
+  display: none;
+}
+
+:root[data-intro="exit"] .intro {
+  pointer-events: none;
+}
+
+:root[data-intro="exit"] .intro-panel {
+  translate: 0 100%;
+  transition: translate var(--duration-intro-exit) var(--ease-in-out-heavy);
+}
+
+:root[data-intro="exit"] .intro-mark {
+  transform: translate(var(--intro-x), var(--intro-y)) scale(var(--intro-s));
+  transition: transform var(--duration-intro-exit) var(--ease-in-out-heavy);
+}
+
+/* The corner strokes sit half outside the fill: the outline goes as the
+   mark leaves, so the landing is the bare mark. */
+:root[data-intro="exit"] .intro-outline {
+  opacity: 0;
+  transition: opacity var(--duration-control) var(--ease-out-strong);
+}
+
+:root[data-intro="exit"] .intro-name {
+  animation: intro-out var(--duration-control) var(--ease-out-strong) forwards;
+}
+
+:root[data-intro="fade"] .intro {
+  opacity: 0;
+  transition: opacity var(--duration-panel) var(--ease-out-strong);
+}
+
+:root[data-intro="skip"] .intro {
+  opacity: 0;
+  transition: opacity var(--duration-control) var(--ease-out-strong);
+}
+
+@keyframes intro-trace {
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes intro-uncover {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes intro-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--distance-rise) / 2);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-failsafe {
+  to {
+    visibility: hidden;
+  }
+}

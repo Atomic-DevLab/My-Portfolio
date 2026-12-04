@@ -1,0 +1,11 @@
+# Generated or vendored: never reformat
+.next/
+node_modules/
+package-lock.json
+next-env.d.ts
+
+# Third-party skills keep their authors' formatting
+.claude/
+
+# Docs are formatted by hand
+*.md
