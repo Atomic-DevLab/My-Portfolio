@@ -101,6 +101,15 @@ export async function launch({ intro = false } = {}) {
       listeners.add(listener);
     });
 
+  /** Calls `listener` with each `method` event; returns a stop function. */
+  const on = (method, listener) => {
+    const wrapped = (message) => {
+      if (message.method === method) listener(message.params);
+    };
+    listeners.add(wrapped);
+    return () => listeners.delete(wrapped);
+  };
+
   await send("Page.enable");
   await send("Runtime.enable");
   if (!intro) {
@@ -111,6 +120,7 @@ export async function launch({ intro = false } = {}) {
 
   const page = {
     send,
+    on,
     /** `scale` is the device pixel ratio: 1.25 is Windows at 125%. */
     async viewport(width, height, { mobile = false, scale = 1 } = {}) {
       await send("Emulation.setDeviceMetricsOverride", {
@@ -174,6 +184,10 @@ export async function launch({ intro = false } = {}) {
           clickCount: 1,
         });
       }
+    },
+    /** Types into the focused field the way a keyboard does (input events). */
+    async type(text) {
+      await send("Input.insertText", { text });
     },
     /** Scrolls the first match for `selector` into view and clicks it. */
     async click(selector, modifiers = 0) {

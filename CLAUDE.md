@@ -36,11 +36,9 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 ## Stack
 
-- Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, Motion (`motion/react`), Vercel, Node.js LTS.
-- Approved for later phases:
-  - Vitest (Phase 3)
-  - Zod and Resend (Phase 8)
-  - three, @react-three/fiber and @react-three/drei (Phase 10)
+- Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, Motion (`motion/react`), Vitest, Zod (`zod/mini`), Vercel, Node.js LTS.
+- Email goes through Resend's REST API with `fetch`, with no SDK (D25).
+- Approved for a later phase: three, @react-three/fiber and @react-three/drei (Phase 10).
 - Any other dependency needs a clear reason. Record the reason in the decision log and tell the owner.
 - Not used: GSAP, smooth-scroll libraries, UI kits, global state libraries, CSS-in-JS.
 
@@ -59,6 +57,9 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 - Every `page.tsx` wraps its content in `<Scene>`, so navigating to it plays the scene cut (D24 in `docs/PLAN.md`).
 - Project images sit next to their content and are imported statically.
 - Every page is statically generated. The contact Server Action is the only server code that runs at request time.
+  - It never throws: every outcome becomes a form state (D25).
+  - It re-checks every input with the shared schema, because anyone can post to it.
+- Secrets live only in environment variables: `.env.local` locally (git-ignored) and Vercel's settings when deployed. `.env.example` lists their names. Server code that reads a secret imports `server-only`.
 - Design tokens live in `@theme` in `src/app/globals.css`. Components use tokens, never raw hex values, raw durations or magic numbers. Chamfer sizes are the exception: they live in `src/components/frames/tokens.ts`, because the geometry code does math with them.
 - Frames come from `src/components/frames/`. Pages never build one-off chamfers or clip-paths. Extend the frame system instead.
 - Design frames yourself in code. When the owner supplies SVG frame vectors, convert them into components with the process in `docs/PLAN.md` section 5.5.

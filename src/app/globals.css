@@ -103,6 +103,28 @@
   --duration-intro-fill: 300ms;
   --duration-intro-exit: 550ms;
   --distance-rise: 16px;
+
+  /*
+    Content replacing other content in place (the contact form's
+    confirmation). `animate-fade-in` is the reduced-motion crossfade;
+    `motion-safe:animate-swap-in` adds a short rise.
+  */
+  --animate-fade-in: fade-in var(--duration-panel) var(--ease-out-strong) both;
+  --animate-swap-in:
+    fade-in var(--duration-panel) var(--ease-out-strong) both,
+    rise-in var(--duration-panel) var(--ease-out-strong) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      translate: 0 var(--distance-rise);
+    }
+  }
 }
 
 /*

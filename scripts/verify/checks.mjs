@@ -637,6 +637,217 @@ try {
     await intro.close();
   }
 
+  // 11. The contact form (Phase 8), in a fresh browser on a phone.
+  // Every message the checks send fills in the honeypot, so the server
+  // drops it as spam: running verify never emails anyone, even against a
+  // deployment with Resend set up.
+  const comms = await launch();
+  try {
+    await comms.viewport(360, 780, layouts[1]);
+    const posts = [];
+    comms.on("Network.requestWillBeSent", ({ request }) => {
+      if (request.method === "POST") posts.push(request.url);
+    });
+    await comms.send("Network.enable");
+    const network = (conditions) =>
+      comms.send("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+        ...conditions,
+      });
+    // Polls until `expression` is truthy (a no-JS post reloads the page,
+    // which briefly has nothing to evaluate).
+    const waitFor = async (target, expression, timeout = 4000) => {
+      for (let waited = 0; waited < timeout; waited += 100) {
+        try {
+          if (await target.eval(expression)) return true;
+        } catch {
+          // The page is loading.
+        }
+        await target.wait(100);
+      }
+      return false;
+    };
+    const form = (target) =>
+      target.eval(`(() => {
+        const q = (s) => document.querySelector(s);
+        const field = (id) => {
+          const el = q("#contact-" + id);
+          return el && { value: el.value, invalid: el.getAttribute("aria-invalid") === "true",
+            error: q("#contact-" + id + "-error")?.textContent ?? null, labelled: el.labels.length === 1 };
+        };
+        return {
+          name: field("name"), email: field("email"), message: field("message"),
+          notice: q("[role=status]")?.textContent ?? null,
+          button: q("form button[type=submit]")?.textContent ?? null,
+          busy: q("form button[type=submit]")?.getAttribute("aria-disabled") === "true",
+          heading: q("main h2[tabindex]")?.textContent ?? null,
+          focus: document.activeElement?.id || document.activeElement?.tagName.toLowerCase(),
+        };
+      })()`);
+    const fill = async (name, email, message) => {
+      for (const [id, text] of [
+        ["name", name],
+        ["email", email],
+        ["message", message],
+      ]) {
+        await comms.eval(`document.querySelector("#contact-${id}").focus()`);
+        await comms.type(text);
+      }
+      await comms.eval(
+        `document.querySelector("#contact-website").value = "verify"`,
+      );
+    };
+
+    await comms.goto(BASE + "/contact", 600);
+    const blank = await form(comms);
+    const trap = await comms.eval(`(() => {
+      // The wrapper clips the field, so its box is what anyone can see.
+      const el = document.querySelector("#contact-website");
+      const wrapper = el.closest("[aria-hidden=true]");
+      const r = wrapper?.getBoundingClientRect();
+      const clipped = wrapper && getComputedStyle(wrapper).overflow === "hidden";
+      return { hidden: Boolean(wrapper), size: clipped ? r.width * r.height : Infinity, tab: el.tabIndex };
+    })()`);
+    check(
+      "every contact field has a label; the honeypot is hidden from everyone",
+      blank.name.labelled &&
+        blank.email.labelled &&
+        blank.message.labelled &&
+        trap.hidden &&
+        trap.size <= 1 &&
+        trap.tab === -1,
+      JSON.stringify(trap),
+    );
+
+    await comms.click("form button[type=submit]");
+    await comms.wait(150);
+    const empty = await form(comms);
+    check(
+      "the browser rejects an empty form without a request, and focuses the first field",
+      empty.name.invalid &&
+        empty.email.invalid &&
+        empty.message.invalid &&
+        empty.focus === "contact-name" &&
+        posts.length === 0,
+      `${empty.focus}, ${posts.length} posts`,
+    );
+
+    await comms.type("Ada");
+    await comms.wait(80);
+    check(
+      "an error clears as soon as its field is fixed",
+      !(await form(comms)).name.invalid,
+    );
+
+    await comms.eval(`document.querySelector("#contact-name").value = ""`);
+    await fill("Ada", "ada@example.com", "A message from npm run verify.");
+    await network({ latency: 500 });
+    await comms.click("form button[type=submit]");
+    await comms.wait(150);
+    const transmitting = await form(comms);
+    check(
+      "while sending, the button says so and ignores more presses",
+      transmitting.button === "Sending" && transmitting.busy,
+      JSON.stringify(transmitting.button),
+    );
+    await waitFor(comms, `document.querySelector("main h2[tabindex]")`);
+    await network({});
+    const received = await form(comms);
+    check(
+      "a sent message shows the confirmation, with focus on it",
+      received.heading === "Message sent" &&
+        received.focus === "h2" &&
+        posts.length === 1,
+      `${received.heading}, focus ${received.focus}, ${posts.length} posts`,
+    );
+
+    await comms.click("main a[href='/contact']");
+    await comms.wait(200);
+    const again = await form(comms);
+    check(
+      "Send another message gives a blank form, focused",
+      again.name?.value === "" &&
+        again.message?.value === "" &&
+        again.focus === "contact-name",
+      again.focus,
+    );
+
+    await fill("Ada", "ada@example.com", "A message sent while offline.");
+    await network({ offline: true });
+    await comms.click("form button[type=submit]");
+    await waitFor(
+      comms,
+      `document.querySelector("[role=status]").textContent.includes("not sent")`,
+    );
+    await network({});
+    const failed = await form(comms);
+    check(
+      "a dropped connection shows the failure and keeps the message",
+      failed.notice?.includes("Your message was not sent") &&
+        failed.message?.value === "A message sent while offline.",
+      failed.notice,
+    );
+  } finally {
+    await comms.close();
+  }
+
+  // Without JavaScript the browser posts the form itself, so the server's
+  // own check is the only one.
+  const plain = await launch();
+  try {
+    await plain.viewport(360, 780, layouts[1]);
+    await plain.send("Emulation.setScriptExecutionDisabled", { value: true });
+    await plain.goto(BASE + "/contact", 300);
+    const post = async (values) => {
+      await plain.eval(`(() => {
+        const values = ${JSON.stringify(values)};
+        for (const [id, value] of Object.entries(values)) document.querySelector("#contact-" + id).value = value;
+        document.querySelector("form[aria-label]").requestSubmit();
+      })()`);
+      await plain.wait(300);
+      for (let i = 0; i < 40; i++) {
+        try {
+          if (await plain.eval(`document.readyState === "complete"`)) break;
+        } catch {
+          // Still loading.
+        }
+        await plain.wait(100);
+      }
+    };
+    const plainForm = () =>
+      plain.eval(`(() => ({
+        email: document.querySelector("#contact-email")?.value ?? null,
+        emailError: document.querySelector("#contact-email-error")?.textContent ?? null,
+        messageError: document.querySelector("#contact-message-error")?.textContent ?? null,
+        heading: document.querySelector("main h2[tabindex]")?.textContent ?? null,
+      }))()`);
+
+    await post({ name: "Ada", email: "not-an-email", message: "Short" });
+    const rejected = await plainForm();
+    check(
+      "the server rejects invalid input and keeps what was typed",
+      rejected.email === "not-an-email" &&
+        Boolean(rejected.emailError) &&
+        Boolean(rejected.messageError),
+      `${rejected.emailError} / ${rejected.messageError}`,
+    );
+
+    await post({
+      email: "ada@example.com",
+      message: "A message from npm run verify, without JavaScript.",
+      website: "verify",
+    });
+    check(
+      "without JavaScript the form still sends",
+      (await plainForm()).heading === "Message sent",
+    );
+  } finally {
+    await plain.close();
+  }
+
   // Frame rate while revealing, on a phone with the CPU slowed 4x, measured
   // in a fresh browser like a new visitor's. (After minutes of scripted
   // navigation the long-lived session stopped delivering animation frames.)

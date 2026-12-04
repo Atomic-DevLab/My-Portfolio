@@ -25,6 +25,8 @@ npm run dev
 
 Then open http://localhost:3000.
 
+The contact form sends email through [Resend](https://resend.com). Its settings are listed in [.env.example](.env.example). Without them, the form still works locally and prints each message in the terminal instead of sending it.
+
 ## Checks
 
 ```
