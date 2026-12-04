@@ -67,6 +67,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 ## Design
 
+- **Planned change (D26, 2026-12-04).** The owner asked for a richer cyberpunk look: smaller futuristic type, more HUD elements from the moodboard, and one consistent page system. Phase 8.5 in `docs/PLAN.md` replaces this section's restraint rules and the protected Archivo display face. Until that phase starts, the rules below stand.
 - Balance: cyberpunk in subject, minimal in execution, like the references (D20 in `docs/PLAN.md`).
 - Colors:
   - Near-black base, bone-white text, steel-grey hairlines.
