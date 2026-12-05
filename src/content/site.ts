@@ -9,8 +9,8 @@ export const site = {
   timeZone: "Asia/Karachi",
   timeZoneLabel: "PKT",
   github: {
-    label: "github.com/Devs-Gentleman",
-    href: "https://github.com/Devs-Gentleman",
+    label: "github.com/Atomic-DevLab",
+    href: "https://github.com/Atomic-DevLab",
   },
   // Copy from the vanilla home page (tag vanilla-v0), written by the owner.
   tagline: "Building software. Designing experiences. Exploring possibilities.",

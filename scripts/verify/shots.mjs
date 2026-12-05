@@ -31,6 +31,16 @@ try {
     await page.goto(BASE + "/");
     await save(`home-1536@${scale}`);
     await save(`header@${scale}`, { x: 0, y: 0, width: 420, height: 80 });
+    await save(`header-right@${scale}`, {
+      x: 1536 - 420,
+      y: 0,
+      width: 420,
+      height: 80,
+    });
+
+    await page.goto(BASE + "/about");
+    const cta = await boxOf("[data-cta]");
+    await save(`cta@${scale}`, { x: 0, y: cta.y - 40, width: 1536, height: 200 });
 
     await page.goto(BASE + "/lab");
     for (const [id, height] of [
@@ -56,6 +66,9 @@ try {
   );
   await page.wait(500);
   await save("menu-360@3");
+  await page.goto(BASE + "/about");
+  const cta = await boxOf("[data-cta]");
+  await save("cta-360@3", { x: 0, y: cta.y - 40, width: 360, height: 200 });
 } finally {
   await page.close();
 }

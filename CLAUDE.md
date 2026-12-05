@@ -77,6 +77,7 @@ The direction is D26 in `docs/PLAN.md` (2026-12-04): a dossier built from HUD pa
   - **Content:** the operator's words, in panels, first in the reading order.
   - **Signal:** red.
 - One focal element per screen, and at most one glow per page, on that element.
+- At most one red button on any one screen (the owner's rule, 2026-12-06). Small red lines, nodes and red text don't count. The header carries no red button, because it is on every screen. `npm run verify` checks this.
 - Colors:
   - Near-black base, bone-white text, steel-grey hairlines.
   - Signal red is the brand accent, with set jobs: the primary action, the current page, signal lines and nodes, corner pieces, invalid fields.
