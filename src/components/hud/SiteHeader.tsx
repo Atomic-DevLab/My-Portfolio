@@ -1,5 +1,5 @@
 import { Diagonal } from "@/components/frames/Outline";
-import { ButtonLink } from "@/components/ui/Button";
+import { CommsLink } from "./CommsLink";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks } from "./NavLinks";
 import { Wordmark } from "./Wordmark";
@@ -7,8 +7,8 @@ import { Wordmark } from "./Wordmark";
 /**
  * The top bar (D26), after the КИБЕРСИСТЕМ header: a dark plate over a red
  * base line, with a centre tab hanging 16 px lower around the navigation,
- * and a red call to action on the right. All CSS (src/app/hud.css), so it
- * is drawn in the server HTML.
+ * and the contact link on the right, mirroring the wordmark (CommsLink).
+ * All CSS (src/app/hud.css), so it is drawn in the server HTML.
  *
  * It stays on screen (sticky). The page reserves its height with
  * scroll-padding (`scroll-pt-header` on <html>), so in-page links and
@@ -41,7 +41,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center justify-end gap-3">
           <div className="hidden md:block">
-            <ButtonLink href="/contact">Get in touch</ButtonLink>
+            <CommsLink />
           </div>
           <MobileMenu />
         </div>

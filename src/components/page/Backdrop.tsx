@@ -1,10 +1,11 @@
-import { CornerPiece, DotMatrix } from "@/components/frames/Marks";
+import { DotMatrix } from "@/components/frames/Marks";
 
 /**
  * The structure behind a page's first screen (D26): a giant outlined word
  * (Ferro's word behind the subject, КИБЕРСИСТЕМ's wireframes), angular
- * traces ending in nodes (T-012 connector lines), red corner pieces and a
- * red dot field (КИБЕРСИСТЕМ). Lowest contrast on the page, so it never
+ * traces ending in nodes (T-012 connector lines) and a red dot field
+ * (КИБЕРСИСТЕМ). The red corner pieces were removed on 2026-12-06: the
+ * owner found them extra. Lowest contrast on the page, so it never
  * competes with text. Decoration: hidden, ignores the pointer, not printed.
  */
 export function Backdrop({ word }: { word: string }) {
@@ -38,11 +39,6 @@ export function Backdrop({ word }: { word: string }) {
         </g>
       </svg>
 
-      <CornerPiece className="absolute top-3 right-0 hidden w-16 text-accent lg:block" />
-      <CornerPiece
-        flip
-        className="absolute bottom-[7%] left-0 hidden w-16 text-accent lg:block"
-      />
       <DotMatrix
         cols={10}
         rows={5}

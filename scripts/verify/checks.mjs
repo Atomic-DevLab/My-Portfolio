@@ -107,6 +107,37 @@ try {
         `${info.loudSvg}`,
       );
       if (route !== "/") check(`title plate ${at}`, info.plate);
+      // The owner's rule (2026-12-06): at most one red button on any one
+      // screen. Two conflict when the gap between them is smaller than the
+      // viewport below the sticky header, so some scroll position shows
+      // both. A red button in a sticky or fixed bar is on every screen.
+      // /lab is the component sheet, which shows variants side by side.
+      if (route !== "/lab") {
+        const reds = await page.eval(`(() => {
+          const header = document.querySelector(".site-header").getBoundingClientRect().height;
+          const room = innerHeight - header;
+          const pinned = (el) => {
+            for (let node = el; node; node = node.parentElement) {
+              const p = getComputedStyle(node).position;
+              if (p === "sticky" || p === "fixed") return true;
+            }
+            return false;
+          };
+          const buttons = [...document.querySelectorAll("a, button")]
+            .filter((el) => el.querySelector(".bg-accent-deep") && el.checkVisibility())
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              return { label: el.textContent.trim(), top: r.top + scrollY, bottom: r.bottom + scrollY, pinned: pinned(el) };
+            });
+          const clashes = [];
+          buttons.forEach((a, i) => buttons.slice(i + 1).forEach((b) => {
+            const gap = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+            if (a.pinned || b.pinned || gap < room) clashes.push(a.label + " + " + b.label);
+          }));
+          return clashes;
+        })()`);
+        check(`one red button per screen ${at}`, reds.length === 0, reds.join(", "));
+      }
       if (wide) {
         const limit = route === "/" ? MAX_DISPLAY : MAX_TITLE;
         check(
