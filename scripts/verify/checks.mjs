@@ -664,9 +664,11 @@ try {
     );
 
     await scenes.send("Target.setDiscoverTargets", { discover: true });
+    // The site's own tabs only: headless Edge keeps internal pages of its
+    // own (edge://sync-confirmation-dialog/), which come and go.
     const tabs = async () =>
       (await scenes.send("Target.getTargets")).targetInfos.filter(
-        (target) => target.type === "page",
+        (target) => target.type === "page" && target.url.startsWith(BASE),
       ).length;
     const tabsBefore = await tabs();
     await scenes.click(nav("/about"), 2);
@@ -678,6 +680,9 @@ try {
       JSON.stringify({ before: tabsBefore, ...afterCtrl }),
     );
 
+    // The new tab can leave this one in the background, and a browser
+    // skips view transitions in a hidden page: bring it back first.
+    await scenes.send("Page.bringToFront");
     await scenes.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
     });

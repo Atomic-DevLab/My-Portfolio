@@ -5,6 +5,8 @@ import { CodeWindow } from "@/components/panels/CodeWindow";
 import { Panel } from "@/components/panels/Panel";
 import type { Section } from "@/lib/types";
 
+const pad = (value: number) => String(value).padStart(2, "0");
+
 const WIDE = "(min-width: 1440px) 1344px, calc(100vw - 2rem)";
 const HALF = "(min-width: 768px) 50vw, 100vw";
 
@@ -21,7 +23,11 @@ function FileSection({ section, index }: { section: Section; index: string }) {
     case "text":
       return (
         <section>
-          <SectionBar index={index} title={section.heading} />
+          <SectionBar
+            index={index}
+            title={section.heading}
+            tag={`${pad(section.body.length)}//BLOCKS`}
+          />
           <div className="mt-block lg:grid lg:grid-cols-12">
             <Panel corner="triangle" className="lg:col-span-8 lg:col-start-3">
               <div className="max-w-prose space-y-4">
@@ -47,7 +53,11 @@ function FileSection({ section, index }: { section: Section; index: string }) {
     case "gallery":
       return (
         <section>
-          <SectionBar index={index} title={section.heading} />
+          <SectionBar
+            index={index}
+            title={section.heading}
+            tag={`${pad(section.images.length)}//FRAMES`}
+          />
           <ul className="mt-block grid grid-cols-1 gap-8 md:grid-cols-2">
             {section.images.map((image) => {
               // Very wide pieces, such as a banner, span both columns.
@@ -68,7 +78,11 @@ function FileSection({ section, index }: { section: Section; index: string }) {
     case "code":
       return (
         <section>
-          <SectionBar index={index} title={section.heading} />
+          <SectionBar
+            index={index}
+            title={section.heading}
+            tag={`SRC: ${section.sample.file.toUpperCase()}`}
+          />
           <div className="mt-block lg:grid lg:grid-cols-12">
             <CodeWindow
               sample={section.sample}

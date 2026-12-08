@@ -6,6 +6,7 @@ import { SectionBar } from "@/components/page/SectionBar";
 import { IconTile } from "@/components/panels/IconTile";
 import { IdCard } from "@/components/panels/IdCard";
 import { ProjectCard } from "@/components/project/ProjectCard";
+import { Track } from "@/components/frames/Marks";
 import { ButtonLink } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { capabilities } from "@/content/capabilities";
@@ -15,6 +16,10 @@ import { reveal } from "@/lib/motion";
 
 /** A place in the page boot's cascade (boot.css). */
 const at = (index: number) => ({ "--bi": index }) as CSSProperties;
+
+/** Home shows the first three capabilities; About shows them all. */
+const SHOWN_CAPABILITIES = 3;
+const pad = (value: number) => String(value).padStart(2, "0");
 
 const CARD_SIZES = "(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw";
 
@@ -70,25 +75,20 @@ export default function HomePage() {
             {site.intro}
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <ButtonLink href="/work" data-boot-signal style={at(2)}>
+            <ButtonLink href="/work" index="01" data-boot-signal style={at(2)}>
               Explore my work
             </ButtonLink>
             <ButtonLink
               href="/about"
+              index="02"
               variant="outline"
               data-boot-flick
               style={at(9)}
             >
               About me
             </ButtonLink>
-            <span
-              aria-hidden="true"
-              data-boot-signal
-              style={at(3)}
-              className="hidden min-w-16 flex-1 items-center gap-2 xl:flex"
-            >
-              <span className="size-1.5 shrink-0 bg-accent" />
-              <span className="hud-fade-right h-0 flex-1 border-t border-accent" />
+            <span data-boot-flick style={at(10)} className="hidden xl:inline">
+              <Track />
             </span>
           </div>
         </div>
@@ -98,20 +98,32 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="what-i-do">
-        <SectionBar index="01" id="what-i-do" title="What I do" />
+        <SectionBar
+          index="01"
+          id="what-i-do"
+          title="What I do"
+          tag={`${pad(SHOWN_CAPABILITIES)}//CAPABILITIES`}
+        />
         <ul className="mt-block grid grid-cols-1 gap-5 md:grid-cols-3">
-          {capabilities.slice(0, 3).map((capability, index) => (
-            <li key={capability.id}>
-              <Reveal delay={index * reveal.stagger} className="h-full">
-                <IconTile capability={capability} />
-              </Reveal>
-            </li>
-          ))}
+          {capabilities
+            .slice(0, SHOWN_CAPABILITIES)
+            .map((capability, index) => (
+              <li key={capability.id}>
+                <Reveal delay={index * reveal.stagger} className="h-full">
+                  <IconTile capability={capability} />
+                </Reveal>
+              </li>
+            ))}
         </ul>
       </section>
 
       <section aria-labelledby="selected-files">
-        <SectionBar index="02" id="selected-files" title="Selected files" />
+        <SectionBar
+          index="02"
+          id="selected-files"
+          title="Selected files"
+          tag={`${pad(featured.length)}//FILES`}
+        />
         <ul className="mt-block grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
           {featured.map((project, index) => (
             <li key={project.slug}>

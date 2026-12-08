@@ -35,6 +35,7 @@ export default function ContactPage() {
             index="01"
             id="send-a-message"
             title={contact.form.name}
+            tag="UPLINK: FORM"
           />
           <div data-boot-flick style={{ "--bi": 2 } as CSSProperties}>
             <ContactForm className="mt-block" />
@@ -50,6 +51,7 @@ export default function ContactPage() {
             index="02"
             id="channels"
             title={contact.channelsHeading}
+            tag={`${String(contact.channels.length).padStart(2, "0")}//CHANNELS`}
           />
           <Panel
             data-boot-frame

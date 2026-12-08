@@ -45,7 +45,7 @@ export function ProjectCard({
         cuts={{ tr: CUT }}
         tone="inherit"
         fill="panel"
-        className="flex h-full flex-col text-line-strong group-hover:text-accent group-focus-visible:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)"
+        className="flex h-full flex-col text-line-strong group-hover:text-bone group-focus-visible:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)"
       >
         {/* The second, inner diagonal of the doubled corner. */}
         <svg

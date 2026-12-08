@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Intro } from "@/components/hud/Intro";
+import { EdgeHud } from "@/components/hud/EdgeHud";
 import { GridBackdrop } from "@/components/hud/GridBackdrop";
 import { SiteFooter } from "@/components/hud/SiteFooter";
 import { SiteHeader } from "@/components/hud/SiteHeader";
+import { TargetLock } from "@/components/hud/TargetLock";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { SceneDirector } from "@/components/motion/SceneDirector";
 import { SceneConsole } from "@/components/motion/SceneConsole";
@@ -98,7 +100,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SceneDirector />
         </MotionProvider>
         <GridBackdrop />
+        <EdgeHud />
         <SceneHud targets={cutTargets} />
+        <TargetLock />
         <Intro />
         {/* The review tool for scenes (D30): previews and local builds only. */}
         {process.env.VERCEL_ENV !== "production" && <SceneConsole />}

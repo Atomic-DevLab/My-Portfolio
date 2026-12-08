@@ -1,5 +1,5 @@
 /**
- * The sheet grid (D26): small `+` crosshairs every 160 px behind every
+ * The sheet grid (D26): small `+` crosshairs every 224 px behind every
  * page, fixed like a HUD glass, as on the КИБЕРСИСТЕМ site and the T-012
  * sheets. Sparse vector marks, not a texture: one pattern, drawn with crisp
  * edges in the faintest line colour. Hidden from screen readers, ignores
@@ -16,12 +16,12 @@ export function GridBackdrop() {
       <defs>
         <pattern
           id="hud-grid"
-          width="160"
-          height="160"
+          width="224"
+          height="224"
           patternUnits="userSpaceOnUse"
         >
           <path
-            d="M80 75V86M75 80H86"
+            d="M112 107V118M107 112H118"
             className="stroke-current"
             strokeWidth={1}
             shapeRendering="crispEdges"

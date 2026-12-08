@@ -28,7 +28,7 @@ export function CommsLink() {
         as="span"
         cuts={{ tl: 6, br: 6 }}
         tone="inherit"
-        className="grid size-9 place-items-center text-line-strong group-hover:text-accent motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong"
+        className="grid size-9 place-items-center text-line-strong group-hover:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong"
       >
         <svg
           aria-hidden="true"
