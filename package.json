@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "verify": "node scripts/verify/checks.mjs",
-    "shots": "node scripts/verify/shots.mjs"
+    "shots": "node scripts/verify/shots.mjs",
+    "scenes": "node scripts/verify/scenes.mjs"
   },
   "dependencies": {
     "motion": "14.14.0",

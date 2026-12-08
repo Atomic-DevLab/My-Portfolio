@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ViewTransition } from "react";
 import { ImageFrame } from "@/components/frames/ImageFrame";
 import { CodeCover, CodeWindow } from "@/components/panels/CodeWindow";
+import { COVER_SHARE } from "@/lib/scenes";
 import type { Project } from "@/lib/types";
 
 /** The shared name that makes a cover travel between card and case study. */
@@ -43,7 +44,7 @@ export function FileCover({
     // alt is empty: the card's title already names the project.
     return (
       <div className="relative aspect-[16/10] overflow-hidden">
-        <ViewTransition name={name} share="cover" default="none">
+        <ViewTransition name={name} share={COVER_SHARE} default="none">
           <Image
             src={cover.image.src}
             alt=""
@@ -57,7 +58,7 @@ export function FileCover({
   }
 
   return (
-    <ViewTransition name={name} share="cover" default="none">
+    <ViewTransition name={name} share={COVER_SHARE} default="none">
       {variant === "hero" ? (
         <CodeWindow sample={cover.sample} />
       ) : (

@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { Reveal } from "@/components/motion/Reveal";
+import { SliceText } from "@/components/motion/SliceText";
 import { PageShell } from "@/components/page/PageShell";
 import { SectionBar } from "@/components/page/SectionBar";
 import { IconTile } from "@/components/panels/IconTile";
@@ -10,6 +12,9 @@ import { capabilities } from "@/content/capabilities";
 import { featured } from "@/content/projects";
 import { site } from "@/content/site";
 import { reveal } from "@/lib/motion";
+
+/** A place in the page boot's cascade (boot.css). */
+const at = (index: number) => ({ "--bi": index }) as CSSProperties;
 
 const CARD_SIZES = "(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw";
 
@@ -33,24 +38,53 @@ export default function HomePage() {
         aria-labelledby="hero-title"
         className="grid grid-cols-1 items-center gap-block lg:grid-cols-12 lg:gap-x-12 lg:py-block"
       >
-        <div className="lg:col-span-7">
-          <Label parts={["Dossier", "MA-000", String(site.established)]} />
-          <h1 id="hero-title" className="mt-5 type-display">
-            {site.name}
-          </h1>
-          <div className="mt-5 flex items-center gap-4">
-            <span aria-hidden="true" className="h-px w-10 bg-accent" />
+        <div data-form-plane="left" className="lg:col-span-7">
+          <div data-boot-flick>
+            <Label parts={["Dossier", "MA-000", String(site.established)]} />
+          </div>
+          <SliceText
+            id="hero-title"
+            text={site.name}
+            className="mt-5 type-display"
+          />
+          <div
+            data-boot-flick
+            style={at(2)}
+            className="mt-5 flex items-center gap-4"
+          >
+            <span
+              aria-hidden="true"
+              data-boot-signal
+              className="h-px w-10 bg-accent"
+            />
             <p className="type-heading text-steel">{site.role}</p>
           </div>
-          <p className="mt-8 max-w-xl type-lead text-bone">{site.tagline}</p>
-          <p className="mt-4 max-w-xl type-body text-steel">{site.intro}</p>
+          <p data-boot-scan className="mt-8 max-w-xl type-lead text-bone">
+            {site.tagline}
+          </p>
+          <p
+            data-boot-scan
+            style={at(1)}
+            className="mt-4 max-w-xl type-body text-steel"
+          >
+            {site.intro}
+          </p>
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <ButtonLink href="/work">Explore my work</ButtonLink>
-            <ButtonLink href="/about" variant="outline">
+            <ButtonLink href="/work" data-boot-signal style={at(2)}>
+              Explore my work
+            </ButtonLink>
+            <ButtonLink
+              href="/about"
+              variant="outline"
+              data-boot-flick
+              style={at(9)}
+            >
               About me
             </ButtonLink>
             <span
               aria-hidden="true"
+              data-boot-signal
+              style={at(3)}
               className="hidden min-w-16 flex-1 items-center gap-2 xl:flex"
             >
               <span className="size-1.5 shrink-0 bg-accent" />
@@ -58,7 +92,9 @@ export default function HomePage() {
             </span>
           </div>
         </div>
-        <IdCard focal className="lg:col-span-5" />
+        <div data-form-plane="right" className="lg:col-span-5">
+          <IdCard focal />
+        </div>
       </section>
 
       <section aria-labelledby="what-i-do">

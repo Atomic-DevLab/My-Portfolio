@@ -48,29 +48,18 @@ export const decode = {
 } as const;
 
 /**
- * Scene cuts between pages (D24). The first visit to a section gets the
- * full cut: the old page lifts away, the new one wipes in from the top and
- * a project cover travels to its new place. Repeat visits get a short
- * rise using `duration.panel`. CSS runs these (transitions.css).
+ * Scene cuts between pages: the crossfade used when no cut plays (reduced
+ * motion, or a navigation no link started). The full and short cuts and
+ * the intro are choreographed sequences, timed in src/lib/choreography.ts.
  */
 export const scene = {
-  /** The old page leaving. */
+  /** The old page fading out. */
   exit: 0.2,
-  /** The new page wiping in, first visit only. */
-  wipe: 0.7,
-  /** A cover travelling from its card to the case study, first visit. */
-  morph: 0.6,
 } as const;
 
 /**
- * The intro, once per session (D24, CLAUDE.md Motion rule 1). The MA mark
- * draws its outline, fills, then flies into the header while the cover
- * panel slides away. draw + fill + exit stays under 1.5 s.
+ * The cinematic sequences (D29): scene cuts, the intro, the page boot and
+ * the ambient loops, in milliseconds. CSS runs them; the root layout
+ * exposes these numbers as CSS custom properties.
  */
-export const intro = {
-  draw: 0.5,
-  fill: 0.3,
-  exit: 0.55,
-  /** Reduced motion: how long the still mark shows before it fades. */
-  hold: 0.4,
-} as const;
+export { ambient, boot, cut, intro } from "./choreography";

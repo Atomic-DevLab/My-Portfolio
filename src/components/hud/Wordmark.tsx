@@ -18,7 +18,7 @@ export function Wordmark() {
       className="flex shrink-0 items-center gap-3 no-underline"
     >
       <BrandMark data-brand-mark />
-      <span className="type-label leading-tight text-bone">
+      <span data-form-part className="type-label leading-tight text-bone">
         <span className="block">{words[0]}</span>
         <span className="block">{words.slice(1).join(" ")}</span>
         <span className="sr-only">, home</span>

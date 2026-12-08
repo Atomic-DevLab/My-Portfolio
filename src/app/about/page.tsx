@@ -38,11 +38,17 @@ export default function AboutPage() {
       }}
     >
       <div className="grid grid-cols-1 items-start gap-block lg:grid-cols-12">
-        <IdCard className="lg:col-span-5" />
-        <Panel corner="triangle" tick="right" className="lg:col-span-7">
-          <p className="type-lead text-bone">{about.intro}</p>
-          <DataRows className="mt-8" rows={about.facts} />
-        </Panel>
+        <div data-form-plane="left" className="lg:col-span-5">
+          <IdCard />
+        </div>
+        <div data-form-plane="right" className="lg:col-span-7">
+          <Panel data-boot-frame corner="triangle" tick="right">
+            <p data-boot-scan className="type-lead text-bone">
+              {about.intro}
+            </p>
+            <DataRows bootFrom={3} className="mt-8" rows={about.facts} />
+          </Panel>
+        </div>
       </div>
 
       <section aria-labelledby="capabilities">

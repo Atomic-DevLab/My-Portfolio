@@ -2,7 +2,7 @@
 // DevTools Protocol: real viewports and display scales, key presses, page
 // queries and screenshots. No packages: Node's built-in fetch and WebSocket.
 // Set BROWSER_PATH to use a browser this script does not find by itself.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,11 +25,57 @@ const KEYS = {
 };
 
 /**
+ * Ends the browser and every process it started, then removes its profile.
+ * Killing only the spawned process is not enough: Edge's child processes
+ * outlive it, keep running in the background and hold the profile, which
+ * filled a disk with 10 GB of leftover profiles (2026-12-08). So: ask the
+ * browser to close itself, then end the whole process tree if it has not,
+ * then retry the delete while files are still being released.
+ */
+async function shutdown(proc, port, profile) {
+  const exited = new Promise((resolve) => proc.once("exit", resolve));
+  try {
+    const version = await (
+      await fetch(`http://127.0.0.1:${port}/json/version`)
+    ).json();
+    const ws = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = reject;
+    });
+    ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  } catch {
+    // The browser is already gone.
+  }
+  await Promise.race([exited, delay(3000)]);
+  if (proc.exitCode === null && proc.signalCode === null) {
+    if (process.platform === "win32") {
+      spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"], {
+        stdio: "ignore",
+      });
+    } else {
+      proc.kill("SIGKILL");
+    }
+  }
+  for (let attempt = 0; attempt < 10; attempt++) {
+    try {
+      rmSync(profile, { recursive: true, force: true });
+      return;
+    } catch {
+      await delay(300);
+    }
+  }
+}
+
+/**
  * `intro: false` (the default) marks the once-per-session intro as already
  * seen in every page this browser opens, so checks and screenshots see the
  * page itself. Pass `intro: true` to test the intro.
+ * `gpu: true` renders on the GPU, as a visitor's browser does: use it to
+ * judge smoothness. The default (software) keeps screenshots identical
+ * from machine to machine.
  */
-export async function launch({ intro = false } = {}) {
+export async function launch({ intro = false, gpu = false } = {}) {
   const browser = CANDIDATES.find((path) => path && existsSync(path));
   if (!browser) throw new Error("No Chromium browser found. Set BROWSER_PATH.");
 
@@ -39,7 +85,9 @@ export async function launch({ intro = false } = {}) {
     browser,
     [
       "--headless=new",
-      "--disable-gpu",
+      ...(gpu
+        ? ["--enable-gpu-rasterization", "--ignore-gpu-blocklist"]
+        : ["--disable-gpu"]),
       "--no-first-run",
       "--no-default-browser-check",
       "--hide-scrollbars",
@@ -224,13 +272,7 @@ export async function launch({ intro = false } = {}) {
       } catch {
         // Already closed.
       }
-      proc.kill();
-      await delay(400);
-      try {
-        rmSync(profile, { recursive: true, force: true });
-      } catch {
-        // The browser may still hold a file for a moment; the OS cleans up.
-      }
+      await shutdown(proc, port, profile);
     },
   };
   return page;

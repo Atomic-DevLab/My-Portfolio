@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Diagonal } from "@/components/frames/Outline";
 import { CommsLink } from "./CommsLink";
 import { MobileMenu } from "./MobileMenu";
@@ -24,7 +25,12 @@ export function SiteHeader() {
       />
       <div className="relative mx-auto grid h-plate max-w-content grid-cols-[minmax(0,1fr)_auto] grid-rows-[var(--spacing-plate)] items-center gap-4 px-gutter md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Wordmark />
-        <nav aria-label="Main" className="header-tab hidden px-10 md:block">
+        <nav
+          aria-label="Main"
+          data-form-part
+          style={{ "--bi": 1 } as CSSProperties}
+          className="header-tab hidden px-10 md:block"
+        >
           <span aria-hidden="true" className="header-tab-fill" />
           <span
             aria-hidden="true"
@@ -39,7 +45,11 @@ export function SiteHeader() {
             <NavLinks variant="header" />
           </div>
         </nav>
-        <div className="flex items-center justify-end gap-3">
+        <div
+          data-form-part
+          style={{ "--bi": 2 } as CSSProperties}
+          className="flex items-center justify-end gap-3"
+        >
           <div className="hidden md:block">
             <CommsLink />
           </div>

@@ -1,7 +1,11 @@
-import { site } from "@/content/site";
+import type { CSSProperties } from "react";
 import { BrandMark } from "./BrandMark";
+import { Barcode } from "@/components/frames/Marks";
+import { Scaffold } from "@/components/motion/Scaffold";
+import { SliceText } from "@/components/motion/SliceText";
+import { site } from "@/content/site";
 
-/** One 45-degree corner of the outline, drawn across its 12 x 12 box. */
+/** One 45-degree corner of the mark's outline, drawn across its 12 x 12 box. */
 function Corner({ className }: { className: string }) {
   return (
     <svg className={`intro-corner ${className}`} viewBox="0 0 12 12">
@@ -10,10 +14,17 @@ function Corner({ className }: { className: string }) {
   );
 }
 
+/** A place in the box's cascade (transitions.css). */
+const at = (index: number) => ({ "--bi": index }) as CSSProperties;
+
 /**
- * The intro (D24): the MA mark traces its outline, fills, then flies into
- * the header while the cover panel slides away. Once per session, under
- * 1.5 s, and any key, click or tap skips it.
+ * The intro (D31, after the owner's review of D30 and the "Three FUIs"
+ * reference). A line draws across the dark; the operator's box unfolds
+ * from it, its brackets lock on, and it boots (the mark traces and fills,
+ * the name locks in, the bar draws). Guide lines reach the side spaces,
+ * where the page is born on tilted screens (boot.css). Then the box folds,
+ * the mark flies into the header, and the page swings flat and locks.
+ * Once per session, and any key, click or tap skips it.
  *
  * Server-rendered and hidden by default. The boot script in the root
  * layout (src/lib/intro-script.ts) shows it before the first paint, only
@@ -22,34 +33,63 @@ function Corner({ className }: { className: string }) {
  * - a returning visitor never sees it flash;
  * - it can be skipped from the first frame, even on a slow phone.
  *
- * Every moving part is a transform or opacity, which the browser animates
- * off the main thread: the intro plays while a first visit is still
- * loading and starting up the page, and must not stutter then. The
- * outline is four CSS-border edges that grow (crisp at any display
- * scaling), and the fill is revealed by a black cover sliding off it.
- *
- * The page's real content is already rendered underneath (content first).
- * Decoration only, so it is hidden from screen readers.
+ * Every part moves by transform or opacity only, timed by
+ * src/lib/choreography.ts, so it all runs on the compositor while the
+ * page loads. The page's real content is rendered underneath (content
+ * first). Decoration only, so it is hidden from screen readers, and every
+ * readout on it is real.
  */
 export function Intro() {
   return (
-    <div aria-hidden="true" className="intro">
-      <div className="intro-panel" />
-      <div className="intro-stage">
-        <div className="intro-mark" data-intro-mark>
-          <BrandMark className="intro-fill" />
-          <span className="intro-cover" />
-          <span className="intro-outline">
-            <span className="intro-edge intro-edge-top" />
-            <span className="intro-edge intro-edge-right" />
-            <span className="intro-edge intro-edge-bottom" />
-            <span className="intro-edge intro-edge-left" />
-            <Corner className="intro-corner-tl" />
-            <Corner className="intro-corner-br" />
-          </span>
+    <>
+      <span aria-hidden="true" className="intro-veil" />
+      <div aria-hidden="true" className="intro">
+        <span className="intro-clock" />
+        <Scaffold horizon />
+        <div className="cut-stage">
+          <div className="boot-panel">
+            <div className="boot-box intro-box">
+              <span className="boot-frame">
+                <span className="boot-flash" />
+                <span className="boot-ghost" />
+                <span className="boot-marker" />
+              </span>
+              <div className="intro-mark" data-intro-mark>
+                <BrandMark className="intro-fill" />
+                <span className="intro-cover" />
+                <span className="intro-outline">
+                  <span className="intro-edge intro-edge-top" />
+                  <span className="intro-edge intro-edge-right" />
+                  <span className="intro-edge intro-edge-bottom" />
+                  <span className="intro-edge intro-edge-left" />
+                  <Corner className="intro-corner-tl" />
+                  <Corner className="intro-corner-br" />
+                </span>
+              </div>
+              <div className="boot-content grid min-w-0 gap-2">
+                <p className="boot-part type-micro text-steel" style={at(0)}>
+                  [ Dossier // MA-000 ]
+                </p>
+                <SliceText
+                  overlay
+                  as="p"
+                  text={site.name}
+                  className="type-label text-bone"
+                />
+                <p className="boot-part type-micro text-steel" style={at(3)}>
+                  {site.role}
+                </p>
+              </div>
+            </div>
+            <div className="boot-bar">
+              <span className="type-micro">
+                Base // {site.base} {site.timeZoneLabel}
+              </span>
+              <Barcode value={site.name} height={10} className="text-bone/80" />
+            </div>
+          </div>
         </div>
-        <p className="intro-name type-label text-steel">{site.name}</p>
       </div>
-    </div>
+    </>
   );
 }

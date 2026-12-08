@@ -6,7 +6,15 @@ import { chamfer } from "@/components/frames/tokens";
 import { MotionToggle } from "@/components/motion/MotionToggle";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
+import { previewCut } from "@/lib/cut-store";
 import { INTRO_KEY } from "@/lib/intro-script";
+import { prefersReducedMotion } from "@/lib/motion-preference";
+
+/** Plays a scene cut over the lab, unless motion is reduced (no cut then). */
+function playCut(kind: "full" | "short") {
+  if (prefersReducedMotion()) return;
+  previewCut(kind, kind === "full" ? "/work/nexus" : "/work");
+}
 
 /** The intro shows once per session: forget that it played, then reload. */
 function replayIntro() {
@@ -30,6 +38,12 @@ export function MotionDemo() {
         </Button>
         <Button variant="outline" onClick={replayIntro}>
           Replay intro
+        </Button>
+        <Button variant="outline" onClick={() => playCut("full")}>
+          Play full cut
+        </Button>
+        <Button variant="outline" onClick={() => playCut("short")}>
+          Play short cut
         </Button>
         <MotionToggle />
       </div>

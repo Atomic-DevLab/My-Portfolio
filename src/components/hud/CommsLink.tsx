@@ -28,13 +28,13 @@ export function CommsLink() {
         as="span"
         cuts={{ tl: 6, br: 6 }}
         tone="inherit"
-        className="grid size-9 place-items-center text-line-strong motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong group-hover:text-accent"
+        className="grid size-9 place-items-center text-line-strong group-hover:text-accent motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong"
       >
         <svg
           aria-hidden="true"
           focusable="false"
           viewBox="0 0 16 16"
-          className="size-3.5 fill-none stroke-bone stroke-[1.25] motion-safe:transition-transform motion-safe:duration-(--duration-control) motion-safe:ease-out-strong group-hover:translate-x-0.5"
+          className="size-3.5 fill-none stroke-bone stroke-[1.25] group-hover:translate-x-0.5 motion-safe:transition-transform motion-safe:duration-(--duration-control) motion-safe:ease-out-strong"
         >
           <path d="M2 8h11M9 4l4 4-4 4" />
         </svg>

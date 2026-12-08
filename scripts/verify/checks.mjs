@@ -1,6 +1,11 @@
 // Accessibility, layout and restraint checks against a running site.
 // Usage: `npm run build && npm run start`, then in a second terminal
 // `npm run verify`. Set VERIFY_URL to check another address.
+import {
+  cut as cutChoreography,
+  cutTotal,
+  intro as introChoreography,
+} from "../../src/lib/choreography.ts";
 import { launch } from "./cdp.mjs";
 
 const BASE = process.env.VERIFY_URL ?? "http://localhost:3000";
@@ -23,6 +28,9 @@ const FAKE =
 const MAX_DISPLAY = 64.5;
 const MAX_TITLE = 44.5;
 const MENU = "dialog#site-menu";
+// Headless software rendering runs 150 to 300 ms behind the choreography's
+// timings, hence this margin on every timed check.
+const MARGIN = 900;
 const MENU_BUTTON = '[aria-controls="site-menu"]';
 
 let failures = 0;
@@ -45,10 +53,22 @@ try {
     { width: 360, height: 780, mobile: true, scale: 3 },
     { width: 1536, height: 864, mobile: false, scale: 1.25 },
   ];
+  // Fast-forwards the page assembly to its end, so the layout is measured
+  // as it rests. While a page forms its planes stand partly beyond the
+  // screen's edges (the root clips that: it cannot scroll), and after the
+  // phone layouts a headless page stops advancing animations, so waiting
+  // for them is not enough.
+  const formed = () =>
+    page.eval(`(() => {
+      for (const animation of document.getAnimations()) {
+        if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+      }
+    })()`);
   for (const layout of layouts) {
     await page.viewport(layout.width, layout.height, layout);
     for (const route of ROUTES) {
-      await page.goto(BASE + route, 450);
+      await page.goto(BASE + route, 200);
+      await formed();
       const overflow = await page.eval(
         "document.documentElement.scrollWidth - window.innerWidth",
       );
@@ -136,7 +156,11 @@ try {
           }));
           return clashes;
         })()`);
-        check(`one red button per screen ${at}`, reds.length === 0, reds.join(", "));
+        check(
+          `one red button per screen ${at}`,
+          reds.length === 0,
+          reds.join(", "),
+        );
       }
       if (wide) {
         const limit = route === "/" ? MAX_DISPLAY : MAX_TITLE;
@@ -260,7 +284,8 @@ try {
   while (!(await page.focused()).includes("Work") && guard++ < 6)
     await page.press("Tab");
   await page.press("Enter");
-  await page.wait(900);
+  // A scene cut now (D31): the page arrives once its box has booted.
+  await page.wait(cutTotal("full") + MARGIN);
   const after = await page.eval(
     `({ path: location.pathname, open: document.querySelector('${MENU}').open })`,
   );
@@ -317,14 +342,19 @@ try {
     const html = await response.text();
     check(
       `${path} is a 404 with its heading in the HTML`,
-      response.status === 404 && /<h1[^>]*>Page not found/.test(html),
+      // The heading's text sits in its lock-in body (SliceText, D31).
+      response.status === 404 &&
+        /<h1[^>]*>(?:<span[^>]*>)?Page not found/.test(html),
       `${response.status}`,
     );
   }
 
-  // 7. Motion (Phase 6).
+  // 7. Motion (Phase 6). A fresh browser: after the phone layouts above,
+  // a headless page stops advancing animations (measured 2026-12-08), and
+  // these wait for reveals to finish.
+  const reveals = await launch();
   const scrollThrough = () =>
-    page.eval(`(async () => {
+    reveals.eval(`(async () => {
       for (let y = 0; y <= document.documentElement.scrollHeight; y += innerHeight / 2) {
         scrollTo(0, y);
         await new Promise((r) => setTimeout(r, 120));
@@ -332,11 +362,11 @@ try {
       await new Promise((r) => setTimeout(r, 1200));
     })()`);
   for (const route of ["/", "/work", "/work/project-talos", "/about"]) {
-    await page.viewport(1536, 864, layouts[2]);
-    await page.goto(BASE + route, 300);
+    await reveals.viewport(1536, 864, layouts[2]);
+    await reveals.goto(BASE + route, 300);
     // Content first: nothing in view at load is hidden.
     const hiddenAtLoad =
-      await page.eval(`[...document.querySelectorAll("[data-reveal]")]
+      await reveals.eval(`[...document.querySelectorAll("[data-reveal]")]
       .filter((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })
       .filter((el) => getComputedStyle(el).opacity !== "1").length`);
     check(
@@ -344,11 +374,11 @@ try {
       hiddenAtLoad === 0,
       `${hiddenAtLoad}`,
     );
-    await page.eval(`window.__cls = 0; new PerformanceObserver((list) => {
+    await reveals.eval(`window.__cls = 0; new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value;
     }).observe({ type: "layout-shift", buffered: true })`);
     await scrollThrough();
-    const after = await page.eval(`({
+    const after = await reveals.eval(`({
       unrevealed: [...document.querySelectorAll("[data-reveal]")].filter((el) => getComputedStyle(el).opacity !== "1").length,
       cls: Math.round(window.__cls * 1000) / 1000,
     })`);
@@ -365,12 +395,12 @@ try {
   }
 
   // The toggle persists, survives a reload and switches CSS motion off too.
-  await page.goto(BASE + "/", 500);
-  await page.eval(
+  await reveals.goto(BASE + "/", 500);
+  await reveals.eval(
     `document.querySelector("footer button[aria-pressed]").click()`,
   );
-  await page.wait(200);
-  const toggled = await page.eval(`({
+  await reveals.wait(200);
+  const toggled = await reveals.eval(`({
     attr: document.documentElement.dataset.motion,
     pressed: document.querySelector("footer button[aria-pressed]").getAttribute("aria-pressed"),
     stored: localStorage.getItem("motion"),
@@ -382,8 +412,8 @@ try {
       toggled.stored === "reduced",
     JSON.stringify(toggled),
   );
-  await page.goto(BASE + "/work", 500);
-  const persisted = await page.eval(`({
+  await reveals.goto(BASE + "/work", 500);
+  const persisted = await reveals.eval(`({
     attr: document.documentElement.dataset.motion,
     transition: getComputedStyle(document.querySelector('nav[aria-label="Main"] a')).transitionDuration,
   })`);
@@ -392,22 +422,23 @@ try {
     persisted.attr === "reduced" && persisted.transition === "0s",
     JSON.stringify(persisted),
   );
-  await page.eval(
+  await reveals.eval(
     `document.querySelector("footer button[aria-pressed]").click()`,
   );
-  await page.wait(200);
+  await reveals.wait(200);
   check(
     "toggle turns full motion back on",
-    (await page.eval("document.documentElement.dataset.motion ?? 'full'")) ===
-      "full",
+    (await reveals.eval(
+      "document.documentElement.dataset.motion ?? 'full'",
+    )) === "full",
   );
 
   // With the operating system asking for reduced motion, reveals do not move.
-  await page.send("Emulation.setEmulatedMedia", {
+  await reveals.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   });
-  await page.goto(BASE + "/about", 400);
-  const moved = await page.eval(`(async () => {
+  await reveals.goto(BASE + "/about", 400);
+  const moved = await reveals.eval(`(async () => {
     const last = [...document.querySelectorAll("[data-reveal]")].at(-1);
     last.scrollIntoView({ block: "center" });
     await new Promise((r) => setTimeout(r, 120));
@@ -418,7 +449,8 @@ try {
     moved === "none" || moved === "matrix(1, 0, 0, 1, 0, 0)",
     moved,
   );
-  await page.send("Emulation.setEmulatedMedia", { features: [] });
+  await reveals.send("Emulation.setEmulatedMedia", { features: [] });
+  await reveals.close();
 
   // 8. No heading splits a word across two lines (the overflow safety net
   // wraps long words rather than scrolling sideways, but a heading must
@@ -452,74 +484,128 @@ try {
     }
   }
 
-  // 9. Scene cuts between pages (Phase 7). A fresh browser: these time
-  // animations, which a long-lived session stops delivering (see below).
+  // 9. Scene cuts between pages (Phase 7, D29, reworked in D31). A fresh
+  // browser: these time animations, which a long-lived session stops
+  // delivering (see below). Timings come from the choreography.
   const scenes = await launch();
   try {
     await scenes.viewport(1440, 900, layouts[2]);
     await scenes.goto(BASE + "/", 600);
-    // Record every view transition: its scene, animations and length.
+    // Record each cut: the overlay's states (with the path and what the
+    // box says at each), the click, and every view transition with its
+    // animations.
     const record = () =>
       scenes.eval(`(() => {
-        window.__cuts = [];
+        window.__cut = { marks: [], vts: [], clickAt: null };
         if (window.__recording) return;
         window.__recording = true;
+        const overlay = document.querySelector(".cut");
+        addEventListener("click", () => {
+          if (window.__cut.clickAt === null) window.__cut.clickAt = performance.now();
+        }, true);
+        new MutationObserver(() => {
+          window.__cut.marks.push({
+            t: performance.now(),
+            cut: overlay.dataset.cut ?? null,
+            state: overlay.dataset.cutState ?? null,
+            title: overlay.querySelector(".cut-title")?.textContent ?? null,
+            tag: overlay.querySelector(".cut-tag")?.textContent ?? null,
+            path: location.pathname,
+          });
+        }).observe(overlay, { attributes: true, attributeFilter: ["data-cut", "data-cut-state"] });
         const start = document.startViewTransition.bind(document);
         document.startViewTransition = (arg) => {
           const transition = start(arg);
-          const cut = { at: performance.now(), scene: document.documentElement.dataset.scene };
-          window.__cuts.push(cut);
+          const vt = { t: performance.now(), scene: document.documentElement.dataset.scene ?? null };
+          window.__cut.vts.push(vt);
           transition.ready.then(() => {
-            cut.animations = document.getAnimations()
+            vt.animations = document.getAnimations()
               .map((a) => (a.effect?.pseudoElement ?? "") + " " + (a.animationName ?? ""))
               .filter((name) => name.startsWith("::view-transition"));
           }, () => {});
-          transition.finished.then(() => { cut.ms = Math.round(performance.now() - cut.at); });
           return transition;
         };
       })()`);
-    const cuts = () => scenes.eval("window.__cuts");
+    // The recorded cut, in ms from the click.
+    const recorded = async () => {
+      const { marks, vts, clickAt } = await scenes.eval("window.__cut");
+      const from = (t) => (t == null ? null : Math.round(t - clickAt));
+      const cover = marks.find((mark) => mark.state === "cover");
+      const reveal = marks.find((mark) => mark.state === "reveal");
+      const done = marks.find((mark, index) => index > 0 && mark.cut === null);
+      return {
+        kind: cover?.cut ?? null,
+        coverPath: cover?.path ?? null,
+        revealPath: reveal?.path ?? null,
+        title: reveal?.title ?? null,
+        tag: reveal?.tag ?? null,
+        swapAt: from(vts[0]?.t),
+        total: from(done?.t),
+        scene: vts[0]?.scene ?? null,
+        // Every view transition of the navigation: React can start a
+        // second one, which cancels the first before its animations run.
+        animations: vts.flatMap((vt) => vt.animations ?? []),
+      };
+    };
     const nav = (href) => `nav[aria-label="Main"] a[href="${href}"]`;
     const settled = () =>
       scenes.eval(`({
         path: location.pathname,
         h1: getComputedStyle(document.querySelector("main h1")).opacity,
-        cutRunning: Boolean(document.activeViewTransition),
+        cutRunning: Boolean(document.activeViewTransition) || Boolean(document.querySelector(".cut")?.dataset.cut),
       })`);
+
+    // The overlay has gone and nothing is left marked once a cut is over.
+    const overlayGone = () =>
+      scenes.eval(
+        `!document.querySelector(".cut")?.dataset.cut && !document.documentElement.dataset.scene`,
+      );
 
     await record();
     await scenes.click(nav("/work"));
-    await scenes.wait(1200);
-    let [cut] = await cuts();
+    await scenes.wait(cutTotal("full") + MARGIN);
+    let cut = await recorded();
     check(
-      "a link plays the full cut on a first visit, under 1 s",
-      cut?.scene === "full" && cut.ms < 1000,
-      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+      `a link plays the full cut on a first visit: the destination's box, then its page, done under ${cutTotal("full") + MARGIN} ms`,
+      cut.kind === "full" &&
+        cut.title === "Work" &&
+        cut.coverPath === "/" &&
+        cut.revealPath === "/work" &&
+        cut.total !== null &&
+        cut.total < cutTotal("full") + MARGIN,
+      JSON.stringify(cut),
     );
+    check(
+      "the pages swap only once the box has booted and the screen is still",
+      cut.swapAt !== null && cut.swapAt >= cutChoreography.full.push - 40,
+      `swap at ${cut.swapAt} ms, push at ${cutChoreography.full.push} ms`,
+    );
+    check(
+      "a cut never animates the page snapshots (the overlay covers the swap)",
+      !cut.animations.some((name) => /scene-fade|cover-/.test(name)),
+      cut.animations.join(" | "),
+    );
+    check("the full cut leaves no overlay behind", await overlayGone());
 
     await record();
     await scenes.click('a[href="/work/nexus"]');
-    await scenes.wait(1200);
-    [cut] = await cuts();
+    await scenes.wait(cutTotal("full") + MARGIN);
     const landed = await scenes.eval(
-      `({ y: scrollY, focus: document.activeElement?.id })`,
+      `({ y: scrollY, focus: document.activeElement?.id, path: location.pathname })`,
     );
     check(
-      "a card's cover travels to the case study",
-      Boolean(cut?.animations?.some((name) => name.includes("(cover-nexus)"))),
-      cut?.animations?.join(" | "),
-    );
-    check(
-      "the case study starts at the top, focus on <main>",
-      landed.y === 0 && landed.focus === "main",
+      "a card opens its case study at the top, focus on <main>",
+      landed.path === "/work/nexus" &&
+        landed.y === 0 &&
+        landed.focus === "main",
       JSON.stringify(landed),
     );
 
     await scenes.eval("history.back()");
-    await scenes.wait(700);
+    await scenes.wait(1500);
     const back = await settled();
     await scenes.eval("history.forward()");
-    await scenes.wait(700);
+    await scenes.wait(1500);
     const forward = await settled();
     check(
       "back and forward work and leave the page visible",
@@ -533,35 +619,44 @@ try {
     );
 
     await scenes.click(nav("/about"));
-    await scenes.wait(1200);
+    await scenes.wait(cutTotal("full") + MARGIN);
     await record();
     await scenes.click(nav("/work"));
-    await scenes.wait(900);
-    [cut] = await cuts();
+    await scenes.wait(cutTotal("short") + MARGIN);
+    cut = await recorded();
     check(
-      "a repeat visit plays the short cut",
-      cut?.scene === "short" && cut.ms < 600,
-      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+      `a repeat visit plays the short cut, tagged with the destination, done under ${cutTotal("short") + MARGIN} ms`,
+      cut.kind === "short" &&
+        cut.tag?.includes("Work") &&
+        cut.revealPath === "/work" &&
+        cut.total !== null &&
+        cut.total < cutTotal("short") + MARGIN,
+      JSON.stringify(cut),
     );
+    check("the short cut leaves no overlay behind", await overlayGone());
 
     await record();
     await scenes.eval(`sessionStorage.removeItem("scenes")`);
     await scenes.click(nav("/contact"));
     await scenes.wait(120);
     await scenes.press("Tab");
-    await scenes.wait(300);
-    [cut] = await cuts();
+    await scenes.wait(400);
+    cut = await recorded();
     check(
-      "any key fast-forwards a cut",
-      cut?.scene === "full" && cut.ms < 400,
-      JSON.stringify({ scene: cut?.scene, ms: cut?.ms }),
+      "any key fast-forwards a cut: the page is there at once, overlay gone",
+      cut.kind === "full" &&
+        cut.total !== null &&
+        cut.total < 500 &&
+        (await settled()).path === "/contact" &&
+        (await overlayGone()),
+      JSON.stringify({ kind: cut.kind, total: cut.total }),
     );
 
     await scenes.eval(`sessionStorage.removeItem("scenes")`);
     await scenes.click(nav("/about"));
-    await scenes.wait(120);
+    await scenes.wait(300);
     await scenes.click(nav("/work"));
-    await scenes.wait(1200);
+    await scenes.wait(cutTotal("full") + MARGIN);
     check(
       "a click mid-cut goes to the new destination",
       (await settled()).path === "/work",
@@ -576,9 +671,11 @@ try {
     const tabsBefore = await tabs();
     await scenes.click(nav("/about"), 2);
     await scenes.wait(1000);
+    const afterCtrl = { tabs: await tabs(), ...(await settled()) };
     check(
       "Ctrl-click opens a new tab and stays",
-      (await tabs()) === tabsBefore + 1 && (await settled()).path === "/work",
+      afterCtrl.tabs === tabsBefore + 1 && afterCtrl.path === "/work",
+      JSON.stringify({ before: tabsBefore, ...afterCtrl }),
     );
 
     await scenes.send("Emulation.setEmulatedMedia", {
@@ -587,32 +684,35 @@ try {
     await record();
     await scenes.click(nav("/contact"));
     await scenes.wait(800);
-    [cut] = await cuts();
+    cut = await recorded();
     check(
-      "reduced motion: cuts crossfade without moving",
-      cut?.scene === "reduced" &&
-        !cut.animations.some((name) => /scene-(rise|wipe|leave)/.test(name)),
-      cut?.animations?.join(" | "),
+      "reduced motion: no cut, the pages crossfade without moving",
+      cut.kind === null &&
+        cut.scene === "reduced" &&
+        cut.animations.some((name) => name.includes("scene-fade")) &&
+        (await settled()).path === "/contact",
+      JSON.stringify({ scene: cut.scene, animations: cut.animations }),
     );
   } finally {
     await scenes.close();
   }
 
-  // 10. The intro (Phase 7), in a browser that has not seen it.
+  // 10. The intro (Phase 7, reworked in D29 to D31), in a browser that has
+  // not seen it.
   const intro = await launch({ intro: true });
   try {
     await intro.viewport(1440, 900, layouts[2]);
     const introState = () =>
       intro.eval(`({
         state: document.documentElement.dataset.intro ?? null,
-        shown: getComputedStyle(document.querySelector(".intro")).display !== "none",
-        mark: getComputedStyle(document.querySelector("[data-brand-mark]")).visibility,
+        shown: document.querySelector(".intro") ? getComputedStyle(document.querySelector(".intro")).display !== "none" : false,
+        mark: document.querySelector("[data-brand-mark]") ? getComputedStyle(document.querySelector("[data-brand-mark]")).visibility : "loading",
         t: Math.round(performance.now()),
       })`);
     // Watch it play: which states it passes through, and when it ends.
     const watch = async () => {
       const seen = [];
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 200; i++) {
         const now = await introState();
         if (seen.at(-1)?.state !== now.state) seen.push(now);
         if (now.state === null && seen.length > 1) break;
@@ -631,12 +731,14 @@ try {
       Boolean(playing?.shown) && playing.mark === "hidden",
       JSON.stringify(timeline),
     );
+    // Its clock ends it (D31: about 4.9 s, the owner's call, 2026-12-08),
+    // with the same headless margin as the cuts.
     check(
-      "the intro ends in under 1.5 s and hands over to the header mark",
+      `the intro ends with its timeline (${introChoreography.total} ms) and hands over to the header mark`,
       ended.state === null &&
         !ended.shown &&
         ended.mark === "visible" &&
-        ended.t - playing.t < 1500,
+        ended.t - playing.t < introChoreography.total + MARGIN,
       `${ended.t - (playing?.t ?? 0)} ms`,
     );
 
@@ -925,9 +1027,32 @@ try {
     const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
     return { average: Math.round(1000 / mean), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]) };
   })()`);
+  // The same during a full scene cut (D29): the data columns, the screen
+  // and the page snapshots, from a click on a file until it has settled.
+  await fresh.eval(`scrollTo(0, 0)`);
+  await fresh.wait(400);
+  await fresh.eval(`(() => {
+    window.__stamps = [];
+    window.__running = true;
+    const tick = (now) => { window.__stamps.push(now); if (window.__running) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  })()`);
+  await fresh.click('main a[href="/work/nexus"]');
+  await fresh.wait(1800);
+  const cutFps = await fresh.eval(`(() => {
+    window.__running = false;
+    const stamps = window.__stamps;
+    const gaps = stamps.slice(1).map((t, i) => t - stamps[i]).sort((a, b) => a - b);
+    if (gaps.length === 0) return { average: 0, p95: 0 };
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    return { average: Math.round(1000 / mean), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]) };
+  })()`);
   await fresh.close();
   console.log(
     `INFO  frame rate on /work, phone, CPU 4x slower: ${fps.average} fps average, 95th percentile frame ${fps.p95} ms`,
+  );
+  console.log(
+    `INFO  frame rate during a full cut, phone, CPU 4x slower: ${cutFps.average} fps average, 95th percentile frame ${cutFps.p95} ms`,
   );
 } finally {
   await page.close();

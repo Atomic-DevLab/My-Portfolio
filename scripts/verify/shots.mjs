@@ -40,7 +40,12 @@ try {
 
     await page.goto(BASE + "/about");
     const cta = await boxOf("[data-cta]");
-    await save(`cta@${scale}`, { x: 0, y: cta.y - 40, width: 1536, height: 200 });
+    await save(`cta@${scale}`, {
+      x: 0,
+      y: cta.y - 40,
+      width: 1536,
+      height: 200,
+    });
 
     await page.goto(BASE + "/lab");
     for (const [id, height] of [

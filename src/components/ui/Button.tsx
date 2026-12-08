@@ -1,5 +1,10 @@
 import Link, { type LinkProps } from "next/link";
-import type { ButtonHTMLAttributes, MouseEventHandler, ReactNode } from "react";
+import type {
+  ButtonHTMLAttributes,
+  CSSProperties,
+  MouseEventHandler,
+  ReactNode,
+} from "react";
 import { CornerBrackets } from "@/components/frames/CornerBrackets";
 import { ChamferSurface } from "@/components/frames/ChamferSurface";
 import { cn } from "@/lib/cn";
@@ -93,6 +98,8 @@ export function Button({
 type ButtonLinkProps = LinkProps & {
   variant?: Variant;
   className?: string;
+  /** For the page boot's cascade place (--bi). */
+  style?: CSSProperties;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 };

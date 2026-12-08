@@ -61,8 +61,10 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
         }}
       >
         <div className="grid grid-cols-1 items-start gap-block lg:grid-cols-12">
-          <SpecSheet project={project} className="lg:col-span-4" />
-          <div className="lg:col-span-8">
+          <div data-form-plane="left" className="lg:col-span-4">
+            <SpecSheet project={project} />
+          </div>
+          <div data-form-plane="right" className="lg:col-span-8">
             <FileCover
               project={project}
               variant="hero"

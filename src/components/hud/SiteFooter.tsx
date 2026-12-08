@@ -24,7 +24,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  */
 export function SiteFooter() {
   return (
-    <footer className="mt-section border-t border-line-strong bg-void">
+    <footer className="site-footer mt-section border-t border-line-strong bg-void">
       <div className="mx-auto grid max-w-content grid-cols-1 gap-x-10 gap-y-8 px-gutter py-8 sm:grid-cols-2 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="flex flex-col justify-between gap-4">
           <p className="flex items-center gap-3 self-start bg-bone py-2 pr-6 pl-3 type-control text-void [clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,0_100%)]">

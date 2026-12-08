@@ -10,6 +10,7 @@ export function GridBackdrop() {
     <svg
       aria-hidden="true"
       focusable="false"
+      data-form-grid
       className="hud-print-hidden pointer-events-none fixed inset-0 -z-20 size-full text-line"
     >
       <defs>

@@ -5,7 +5,12 @@ import { SiteFooter } from "@/components/hud/SiteFooter";
 import { SiteHeader } from "@/components/hud/SiteHeader";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { SceneDirector } from "@/components/motion/SceneDirector";
+import { SceneConsole } from "@/components/motion/SceneConsole";
+import { SceneHud } from "@/components/motion/SceneHud";
+import { categories, projects } from "@/content/projects";
 import { site } from "@/content/site";
+import { choreographyCss } from "@/lib/choreography";
+import { buildCutTargets } from "@/lib/cut-targets";
 import { martianMono, michroma, saira } from "@/lib/fonts";
 import { introScript } from "@/lib/intro-script";
 import "./globals.css";
@@ -27,7 +32,7 @@ export const metadata: Metadata = {
 /*
   The shell: skip link, sticky header, main, footer, then the decorative
   layers last in the DOM so they never sit in the reading or tab order: the
-  fixed crosshair grid (D26) and the intro. <main> is the positioning box
+  fixed crosshair grid (D26), the scene cut's overlay and the intro (D29). <main> is the positioning box
   for each page's backdrop (PageShell), and `isolate` keeps that backdrop
   above the grid and below the page.
   `scroll-pt-header` keeps in-page links and focused elements out from
@@ -36,12 +41,26 @@ export const metadata: Metadata = {
 
   Two inline scripts run before the first paint. The first restores the
   visitor's "Reduce motion" choice, so a reload never flashes full motion.
-  The second starts the intro on a session's first page (Intro.tsx). Both
+  The second starts the intro on a session's first page (Intro.tsx), or
+  the page boot when the intro does not play. Both
   change attributes on <html> before React hydrates, hence
   suppressHydrationWarning (which covers that one element only). The
   <noscript> style keeps every revealed block visible if JavaScript never
   runs; the intro needs no such rule, because only its script shows it.
+  The <style> holds the cinematic timings (src/lib/choreography.ts) as
+  CSS custom properties.
 */
+// What the scene cut's screen says about each page (D29), from content.
+const cutTargets = buildCutTargets({
+  name: site.name,
+  role: site.role,
+  base: site.base,
+  zone: site.timeZoneLabel,
+  nav: site.nav,
+  projects,
+  categories,
+});
+
 const restoreMotionSetting = `try{if(localStorage.getItem("motion")==="reduced")document.documentElement.dataset.motion="reduced"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -52,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${michroma.variable} ${saira.variable} ${martianMono.variable} scroll-pt-header`}
     >
       <head>
+        <style dangerouslySetInnerHTML={{ __html: choreographyCss }} />
         <script dangerouslySetInnerHTML={{ __html: restoreMotionSetting }} />
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <noscript>
@@ -78,7 +98,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SceneDirector />
         </MotionProvider>
         <GridBackdrop />
+        <SceneHud targets={cutTargets} />
         <Intro />
+        {/* The review tool for scenes (D30): previews and local builds only. */}
+        {process.env.VERCEL_ENV !== "production" && <SceneConsole />}
       </body>
     </html>
   );

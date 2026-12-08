@@ -3,6 +3,8 @@
 @import "./transitions.css";
 /* The HUD frame parts: outlines, plates, bars (Phase 8.5, D26). */
 @import "./hud.css";
+/* The scene cut's overlay, the intro's screen and the page boot (D29). */
+@import "./boot.css";
 
 /*
   `motion-safe:` also respects the site's motion toggle: it applies only
@@ -122,13 +124,12 @@
   --duration-control: 160ms;
   --duration-panel: 320ms;
   --duration-scene: 900ms;
-  /* Scene cuts and the intro (transitions.css, D24). */
+  /*
+    The crossfade between pages when no cut plays. The cuts, the intro
+    and the page boot are timed in src/lib/choreography.ts, which the root
+    layout writes out as --cut-*, --intro-*, --boot-* and --ambient-*.
+  */
   --duration-exit: 200ms;
-  --duration-wipe: 700ms;
-  --duration-morph: 600ms;
-  --duration-intro-draw: 500ms;
-  --duration-intro-fill: 300ms;
-  --duration-intro-exit: 550ms;
   --distance-rise: 16px;
 
   /*

@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import { DotMatrix } from "@/components/frames/Marks";
 import { Outline } from "@/components/frames/Outline";
 import { BrandMark } from "@/components/hud/BrandMark";
+import { SliceText } from "@/components/motion/SliceText";
 import { Label } from "@/components/ui/Label";
 
 export type TitlePlateProps = {
@@ -20,6 +22,9 @@ export type TitlePlateProps = {
  * title box holding the label and the h1, and a bone plate with the page
  * number and the mark. On wide screens the box's end and the plate's edge
  * slant in parallel (src/app/hud.css). The plate is decoration.
+ * In the page assembly (D31) it is a plane of its own: it hangs in depth
+ * above the page as it forms, the box builds itself, the title locks in,
+ * the plate slides in, then it swings flat (boot.css).
  */
 export function TitlePlate({
   label,
@@ -29,15 +34,18 @@ export function TitlePlate({
   lead,
 }: TitlePlateProps) {
   return (
-    <div data-title-plate className="title-plate">
+    <div data-title-plate data-form-plane="top" className="title-plate">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto]">
         <Outline
+          data-boot-frame
           cuts={{ bl: 10 }}
           fill="panel"
           className="title-plate-box flex flex-col justify-center gap-3 px-panel py-5"
         >
-          <Label parts={label} decode={decode} />
-          <h1 className="type-title">{title}</h1>
+          <div data-boot-flick>
+            <Label parts={label} decode={decode} />
+          </div>
+          <SliceText text={title} className="type-title" />
         </Outline>
         <div
           aria-hidden="true"
@@ -61,7 +69,13 @@ export function TitlePlate({
         </div>
       </div>
       {lead && (
-        <p className="mt-block max-w-prose type-lead text-steel">{lead}</p>
+        <p
+          data-boot-scan
+          style={{ "--bi": 2 } as CSSProperties}
+          className="mt-block max-w-prose type-lead text-steel"
+        >
+          {lead}
+        </p>
       )}
     </div>
   );
