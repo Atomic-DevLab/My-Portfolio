@@ -1,0 +1,1437 @@
+/*
+  The cinematic HUD (D31): the overlay parts the intro and the scene cuts
+  share (the box, its target brackets, the guide lines, the covers, the
+  tag), the cut's overlay, and the page assembly: how every page is born.
+
+  One grammar everywhere (src/lib/choreography.ts):
+    line -> shell -> scaffold -> data -> signal -> lock
+
+  Timing comes from src/lib/choreography.ts, written out by the root
+  layout as custom properties (--cut-*, --intro-*, --boot-*, --ambient-*).
+  Everything that moves animates transform or opacity, on the compositor.
+  Masks and clip-paths here are static: set once, never animated.
+  Flicker stays within flash safety (choreography.test.ts), and nothing
+  red ever fills the screen.
+
+  Base styles are the finished state (or hidden, for parts that only
+  exist in motion). The animations bring parts there with `both` fills,
+  so a state that drops an animation (an intro skipped, reduced motion)
+  falls back to the finished page.
+*/
+
+/* ---------------------------------------------------------------------
+   Shared parts: the box
+   --------------------------------------------------------------------- */
+
+/* The stage the box stands on: the centre of the screen. */
+.cut-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--spacing-gutter);
+}
+
+.boot-panel {
+  position: relative;
+  width: min(30rem, 100%);
+}
+
+.boot-box {
+  position: relative;
+  isolation: isolate;
+  padding: 1.25rem 1.5rem;
+}
+
+/* The box's frame and fill, on their own so the frame can unfold from the
+   horizon while the content resolves separately. Bone corner pieces sit
+   on the frame's own border, inside its box. */
+.boot-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-panel);
+}
+
+.boot-frame::before,
+.boot-frame::after {
+  content: "";
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0 solid var(--color-bone);
+}
+
+.boot-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.boot-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+/* The box's one flash as it powers up. Small: under the flash threshold. */
+.boot-flash {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-accent);
+  opacity: 0;
+}
+
+/* The red marker at the box's corner, on the horizon. */
+.boot-marker {
+  position: absolute;
+  top: 50%;
+  left: -1.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.25rem;
+  background-color: var(--color-accent);
+}
+
+/* Target brackets: four bone corners around a part, drawn as one border
+   masked down to its corners (crisp CSS borders, no gradients). They lock
+   on by contracting onto the part. The box has them, and so does every
+   plane of the page as it forms. */
+.boot-ghost,
+[data-form-plane]::after {
+  --bracket: 0.875rem;
+  position: absolute;
+  inset: -0.75rem;
+  border: 1px solid var(--color-bone);
+  pointer-events: none;
+  opacity: 0;
+  mask:
+    linear-gradient(#000 0 0) top left / var(--bracket) var(--bracket) no-repeat,
+    linear-gradient(#000 0 0) top right / var(--bracket) var(--bracket)
+      no-repeat,
+    linear-gradient(#000 0 0) bottom left / var(--bracket) var(--bracket)
+      no-repeat,
+    linear-gradient(#000 0 0) bottom right / var(--bracket) var(--bracket)
+      no-repeat;
+}
+
+.boot-bar {
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0.75rem;
+  background-color: var(--color-accent-deep);
+  color: var(--color-bone);
+  transform-origin: left;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.cut-title {
+  text-wrap: balance;
+}
+
+/* ---------------------------------------------------------------------
+   Shared parts: headings that lock in (slice)
+
+   A heading resolves from misregistered slices: two copies of its text,
+   each masked to alternate horizontal bands, slide in from opposite
+   sides, jitter in a few hard steps and lock. Then the real text takes
+   over. The copies are pseudo-elements with an empty alternative text
+   (content: attr() / ""), so screen readers never hear them twice, and
+   the real text is a child (data-slice-body), so it can be hidden with
+   opacity on the compositor. Pages use [data-boot-slice] (SliceText);
+   the overlay's boxes use .boot-slice, so the page's rules never reach
+   them.
+   --------------------------------------------------------------------- */
+
+/* The slices start beside the text: clipped to its box sideways, so they
+   never widen a phone's layout. */
+:is([data-boot-slice], .boot-slice) {
+  --slice: 0.2em;
+  position: relative;
+  overflow-x: clip;
+}
+
+:is([data-boot-slice], .boot-slice)::before,
+:is([data-boot-slice], .boot-slice)::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  color: var(--color-bone);
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  mask: repeating-linear-gradient(
+    to bottom,
+    #000 0 var(--slice),
+    transparent var(--slice) calc(var(--slice) * 2)
+  );
+}
+
+:is([data-boot-slice], .boot-slice)::after {
+  mask-position: 0 var(--slice);
+}
+
+/* ---------------------------------------------------------------------
+   Shared parts: the guide lines (scaffold)
+
+   Construction lines, after the reference's: a horizon through the
+   centre, and two guides at the content's edges, where the page's halves
+   are born. Nodes where they cross. Structure, so steel at most; hidden
+   at rest.
+   --------------------------------------------------------------------- */
+
+.scaffold {
+  /* The content's edges: main is centred, max-w-content, px-gutter. */
+  --edge: calc(
+    max(0px, (100vw - var(--container-content)) / 2) + var(--spacing-gutter)
+  );
+  position: absolute;
+  inset: 0;
+}
+
+.scaffold > * {
+  position: absolute;
+  opacity: 0;
+}
+
+/* The intro's first mark: a node at the centre, shown still from the
+   first paint while the browser starts up; the horizon grows from it. */
+.scaffold-origin {
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2px 0 0 -2px;
+  background-color: var(--color-bone);
+}
+
+.scaffold-horizon {
+  top: 50%;
+  inset-inline: 0;
+  border-top: 1px solid var(--color-bone);
+}
+
+.scaffold-guide {
+  inset-block: 0;
+  border-left: 1px solid var(--color-line-strong);
+}
+
+.scaffold-guide-l {
+  left: var(--edge);
+}
+
+.scaffold-guide-r {
+  right: var(--edge);
+}
+
+.scaffold-node {
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2px;
+  background-color: var(--color-bone);
+}
+
+.scaffold-node-l {
+  left: calc(var(--edge) - 2px);
+}
+
+.scaffold-node-r {
+  right: calc(var(--edge) - 3px);
+}
+
+/* Short ticks across the guides, a third of the screen above and below
+   the horizon: a ruler for the planes. */
+.scaffold-tick {
+  width: 1.25rem;
+  border-top: 1px solid var(--color-line-strong);
+}
+
+.scaffold-tick-a {
+  top: 18%;
+  left: calc(var(--edge) - 0.625rem);
+}
+
+.scaffold-tick-b {
+  top: 82%;
+  left: calc(var(--edge) - 0.625rem);
+}
+
+.scaffold-tick-c {
+  top: 18%;
+  right: calc(var(--edge) - 0.625rem);
+}
+
+.scaffold-tick-d {
+  top: 82%;
+  right: calc(var(--edge) - 0.625rem);
+}
+
+/* ---------------------------------------------------------------------
+   The scene cut's overlay (SceneHud). Its own data-cut (full or short)
+   and data-cut-state (cover, reveal) run it (src/lib/cut-store.ts):
+     cover   from the click: the covers close to a seam over the old page,
+             and the destination's box boots on it (full) or its tag
+             flicks on (short). It holds, still, while the new page loads.
+     reveal  once the page is in: the box folds, the covers open, and the
+             page is born behind them (the assembly, below).
+   Each part's cover animation is one custom property, reused unchanged
+   in the reveal's list, so it keeps running instead of restarting (a CSS
+   animation that stays in the list keeps its place in time).
+   --------------------------------------------------------------------- */
+
+/* Below the header, above the page. While a cut runs it takes the
+   pointer, so a click never lands on the hidden old page: it skips the
+   cut instead (SceneDirector). The header's links stay live above it. */
+.cut {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: clip;
+  pointer-events: none;
+  view-transition-name: scene-hud;
+}
+
+.cut[data-cut] {
+  pointer-events: auto;
+}
+
+.cut .cut-stage,
+.cut-tag {
+  visibility: hidden;
+}
+
+.cut[data-cut="full"] .cut-stage,
+.cut[data-cut="short"] .cut-tag {
+  visibility: visible;
+}
+
+/* The covers: two halves of the dark that close over the page. The top
+   one's lower edge is a bone hairline: the seam they close on. */
+.cut-cover {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  background-color: var(--color-void);
+}
+
+.cut-cover-top {
+  top: 0;
+  translate: 0 -100%;
+}
+
+.cut-cover-bottom {
+  bottom: 0;
+  translate: 0 100%;
+}
+
+.cut-seam {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  border-top: 1px solid var(--color-bone);
+}
+
+/* The short cut's tag: the destination on the seam, at the centre. */
+.cut-tag {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 1rem;
+  background-color: var(--color-void);
+  translate: -50% -50%;
+  white-space: nowrap;
+}
+
+.cut-tag .boot-marker {
+  position: static;
+  margin: 0;
+}
+
+/* The parts' animations. One animation per property per element: Chrome
+   runs an animation on the compositor only if no other animation on the
+   element touches the same property (measured 2026-12-08). So each part
+   arrives on one property and leaves on another (the covers close with
+   `translate` and open with `transform`; the frame unfolds with `scale`
+   and folds with `transform`), or a part arrives and its container
+   leaves (the box's content, the guide lines). A part whose animation
+   stays in the list from cover to reveal keeps running. */
+
+/* Full, cover: the covers close, the box unfolds on the seam and boots. */
+.cut[data-cut="full"] {
+  & .cut-cover-top {
+    animation: cut-close-top var(--cut-full-close-duration)
+      var(--ease-in-out-heavy) var(--cut-full-close-start) both;
+  }
+
+  & .cut-cover-bottom {
+    animation: cut-close-bottom var(--cut-full-close-duration)
+      var(--ease-in-out-heavy) var(--cut-full-close-start) both;
+  }
+
+  & .cut-seam {
+    animation: seam-dim var(--cut-full-box-duration) linear
+      var(--cut-full-box-start) both;
+  }
+
+  & .boot-frame {
+    animation: form-unfold var(--cut-full-box-duration) var(--ease-in-out-heavy)
+      var(--cut-full-box-start) both;
+  }
+
+  & .boot-flash {
+    animation: boot-flash var(--cut-full-box-data-duration) linear
+      calc(var(--cut-full-box-start) + var(--cut-full-box-duration)) both;
+  }
+
+  & .boot-marker {
+    animation: boot-flicker-in var(--cut-full-box-duration) steps(1, end)
+      var(--cut-full-box-start) both;
+  }
+
+  & .boot-ghost {
+    animation: ghost-lock var(--cut-full-box-lock-duration) var(--ease-out-expo)
+      var(--cut-full-box-lock-start) both;
+  }
+
+  & .boot-part {
+    animation: boot-flicker-in var(--cut-full-box-data-duration) steps(1, end)
+      calc(
+        var(--cut-full-box-data-start) + var(--bi, 0) *
+          var(--cut-full-box-stagger)
+      )
+      both;
+  }
+
+  & .boot-slice {
+    --at: var(--cut-full-box-title-start);
+    --for: var(--cut-full-box-title-duration);
+
+    & > [data-slice-body] {
+      animation: slice-body var(--for) linear var(--at) both;
+    }
+
+    &::before {
+      animation: slice-a var(--for) linear var(--at) both;
+    }
+
+    &::after {
+      animation: slice-b var(--for) linear var(--at) both;
+    }
+  }
+
+  & .boot-bar {
+    animation: boot-draw-x var(--cut-full-bar-duration) var(--ease-out-strong)
+      var(--cut-full-bar-start) both;
+  }
+
+  & .boot-bar > * {
+    animation: boot-flicker-in var(--cut-full-box-data-duration) steps(1, end)
+      calc(var(--cut-full-bar-start) + var(--cut-full-bar-duration) * 0.6) both;
+  }
+
+  & :is(.scaffold-guide, .scaffold-tick) {
+    animation: guide-grow var(--cut-full-scaffold-duration) var(--ease-out-expo)
+      var(--cut-full-scaffold-start) both;
+  }
+
+  & .scaffold-node {
+    animation: boot-flicker-in var(--cut-full-box-data-duration) steps(1, end)
+      calc(var(--cut-full-scaffold-start) + var(--cut-full-scaffold-duration))
+      both;
+  }
+}
+
+/* Full, reveal: the box folds to a line and goes, the covers open, the
+   guide lines go once the page has locked. */
+.cut[data-cut="full"][data-cut-state="reveal"] {
+  & .cut-cover-top {
+    animation:
+      cut-close-top var(--cut-full-close-duration) var(--ease-in-out-heavy)
+        var(--cut-full-close-start) both,
+      cut-open-up var(--cut-full-open-duration) var(--ease-in-out-heavy)
+        var(--cut-full-open-start) forwards;
+  }
+
+  & .cut-cover-bottom {
+    animation:
+      cut-close-bottom var(--cut-full-close-duration) var(--ease-in-out-heavy)
+        var(--cut-full-close-start) both,
+      cut-open-down var(--cut-full-open-duration) var(--ease-in-out-heavy)
+        var(--cut-full-open-start) forwards;
+  }
+
+  & .boot-frame {
+    animation:
+      form-unfold var(--cut-full-box-duration) var(--ease-in-out-heavy)
+        var(--cut-full-box-start) both,
+      fold-away var(--cut-full-fold-duration) var(--ease-in-out-heavy)
+        var(--cut-full-fold-start) forwards;
+  }
+
+  & .boot-content {
+    animation: boot-fade-out calc(var(--cut-full-fold-duration) / 2) linear
+      var(--cut-full-fold-start) forwards;
+  }
+
+  & .boot-bar {
+    animation:
+      boot-draw-x var(--cut-full-bar-duration) var(--ease-out-strong)
+        var(--cut-full-bar-start) both,
+      undraw-right var(--cut-full-fold-duration) var(--ease-in-out-heavy)
+        var(--cut-full-fold-start) forwards;
+  }
+
+  & .scaffold {
+    animation: boot-fade-out var(--cut-full-scaffold-out-duration) linear
+      var(--cut-full-scaffold-out-start) forwards;
+  }
+}
+
+/* Short, cover: the covers close and the tag flicks on the seam. */
+.cut[data-cut="short"] {
+  & .cut-cover-top {
+    animation: cut-close-top var(--cut-short-close-duration)
+      var(--ease-in-out-heavy) var(--cut-short-close-start) both;
+  }
+
+  & .cut-cover-bottom {
+    animation: cut-close-bottom var(--cut-short-close-duration)
+      var(--ease-in-out-heavy) var(--cut-short-close-start) both;
+  }
+
+  & .cut-tag > * {
+    animation: boot-flicker-in var(--cut-short-tag-duration) steps(1, end)
+      calc(var(--cut-short-tag-start) + var(--bi, 0) * 60ms) both;
+  }
+
+  & .cut-tag {
+    animation: boot-fade-in 1ms linear var(--cut-short-tag-start) both;
+  }
+}
+
+/* Short, reveal. */
+.cut[data-cut="short"][data-cut-state="reveal"] {
+  & .cut-cover-top {
+    animation:
+      cut-close-top var(--cut-short-close-duration) var(--ease-in-out-heavy)
+        var(--cut-short-close-start) both,
+      cut-open-up var(--cut-short-open-duration) var(--ease-in-out-heavy)
+        var(--cut-short-open-start) forwards;
+  }
+
+  & .cut-cover-bottom {
+    animation:
+      cut-close-bottom var(--cut-short-close-duration) var(--ease-in-out-heavy)
+        var(--cut-short-close-start) both,
+      cut-open-down var(--cut-short-open-duration) var(--ease-in-out-heavy)
+        var(--cut-short-open-start) forwards;
+  }
+
+  & .cut-tag {
+    animation: boot-fade-out var(--cut-short-tag-out-duration) linear
+      var(--cut-short-tag-out-start) forwards;
+  }
+}
+
+/* The page is still loading after the push: the bar's dots blink. */
+.cut[data-cut-wait] .boot-wait {
+  animation: boot-blink var(--cut-wait-blink) steps(1, end) infinite;
+}
+
+/* ---------------------------------------------------------------------
+   The page assembly (D31): how every page is born.
+     planes   [data-form-plane]  the first screen's blocks: left, right,
+                                 top (the title plate), bottom (wide
+                                 content). Target brackets lock on each.
+                                 Wide screens: each stands in the side
+                                 spaces as a tilted glass screen while it
+                                 forms, then swings flat and locks.
+     frames   [data-boot-frame]  fills unfold from their centre line,
+                                 edges trace, cut corners close
+     plate    .title-plate-plate the bone plate slides in, flickering
+     slice    [data-boot-slice]  headings lock in from misregistered slices
+     flick    [data-boot-flick]  parts flick on in a cascade (--bi)
+     scan     [data-boot-scan]   paragraphs scan in under a moving line
+     lines    [data-boot-line]   section lines draw out, nodes flick on
+     sweep    [data-boot-sweep]  a band sweeps down the ID card's rows
+     signal   [data-boot-signal] the red parts switch on last (--bi)
+     backdrop [data-boot-flicker] the word and traces flicker on
+     rest     everything below the first screen, last
+   It runs under <html data-boot> (a cut, or a page load without the
+   intro: "full" or "short", which sets its pace) and inside the intro
+   (data-intro="play"). --boot-delay holds it back until its moment.
+   Content is in the page all along: these are covers, lines and flickers
+   over it, and every part moves by transform or opacity.
+   --------------------------------------------------------------------- */
+
+/* The planes stand partly beyond the screen's edges while they form, and
+   transformed boxes count as overflow: clip sideways, so no scrollbar
+   flashes. (Layout overflow still shows in scrollWidth, which
+   `npm run verify` checks once the page has formed.) In the base layer,
+   so the open menu's scroll lock (globals.css) still wins. */
+@layer base {
+  :root {
+    overflow-x: clip;
+  }
+}
+
+[data-form-plane] {
+  /* The glass a plane stands on while it forms (wide screens): the panel
+     colour over the page's black, opaque, so scan covers can match it. */
+  --plane-glass: color-mix(in srgb, var(--color-panel) 78%, var(--color-void));
+  position: relative;
+}
+
+/* The title plate clips sideways (hud.css), so its brackets sit inside. */
+[data-form-plane="top"]::after {
+  inset-inline: 0;
+}
+
+/* The sweep's band, parked above the rows until the boot runs it down. */
+.boot-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.boot-sweep::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 18%;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--color-accent) 70%, transparent);
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--color-accent) 14%, transparent)
+  );
+  translate: 0 -100%;
+}
+
+/* Covers and lines for the scan, collapsed at rest. A cover is the colour
+   behind its text (--boot-cover), so it reads as the text not being there
+   yet. */
+[data-boot-scan] {
+  position: relative;
+}
+
+.title-plate-box {
+  --boot-cover: var(--color-panel);
+}
+
+:root:is([data-boot], [data-intro="play"]) [data-boot-scan] {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.15em -0.2em;
+    background-color: var(--boot-cover, var(--color-void));
+    pointer-events: none;
+  }
+
+  /* The scan line: the top edge of a full-size box, moved down. */
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-top: 1px solid var(--color-bone);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Intro timing: the page forms in the planes from --intro-form on a wide
+   screen; on a phone, or a page without planes, once the veil lifts. */
+:root[data-intro="play"] {
+  --boot-delay: var(--intro-veil-start);
+}
+
+@media (width >= 64rem) {
+  :root[data-intro="play"]:has([data-form-plane]) {
+    --boot-delay: var(--intro-form);
+  }
+}
+
+/* The planes' life: each plane, its glass and its brackets have one
+   animation each, from the plane's arrival to the end of the sequence,
+   with keyframes generated from the timeline (choreography.ts). A cut, a
+   reload or a phone's intro uses the assembly's timing: arrive, swing
+   flat while the page forms. The intro on a wide screen holds the planes
+   in the side spaces longer. */
+:root:is([data-boot], [data-intro="play"]) {
+  --plane-in-start: calc(var(--boot-delay, 0ms) + var(--boot-plane-in-start));
+  --plane-span: var(--boot-plane-span);
+  --plane-anim: plane-boot;
+  --slab-anim: slab-boot;
+  --ghost-anim: ghost-boot;
+}
+
+@media (width >= 64rem) {
+  :root[data-intro="play"]:has([data-form-plane]) {
+    --plane-in-start: var(--intro-planes-start);
+    --plane-span: var(--intro-plane-span);
+    --plane-anim: plane-intro;
+    --slab-anim: slab-intro;
+    --ghost-anim: ghost-intro;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"]) {
+    /* Each plane's target brackets lock on as it starts to form and go
+       as it locks, at every width. */
+    & [data-form-plane]::after {
+      content: "";
+      animation: var(--ghost-anim) var(--plane-span) linear
+        var(--plane-in-start) both;
+    }
+
+    & [data-boot-frame] > .hud-art > .hud-fill {
+      animation: form-unfold var(--boot-plate-duration) var(--ease-in-out-heavy)
+        calc(var(--boot-delay, 0ms) + var(--boot-plate-start)) both;
+    }
+
+    & [data-boot-frame] > .hud-art > .hud-edge-top {
+      transform-origin: left;
+      animation: boot-trace-x var(--boot-trace-duration)
+        var(--ease-in-out-heavy)
+        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
+    }
+
+    & [data-boot-frame] > .hud-art > .hud-edge-right {
+      transform-origin: top;
+      animation: boot-trace-y var(--boot-trace-duration)
+        var(--ease-in-out-heavy)
+        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
+    }
+
+    & [data-boot-frame] > .hud-art > .hud-edge-bottom {
+      transform-origin: right;
+      animation: boot-trace-x var(--boot-trace-duration)
+        var(--ease-in-out-heavy)
+        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
+    }
+
+    & [data-boot-frame] > .hud-art > .hud-edge-left {
+      transform-origin: bottom;
+      animation: boot-trace-y var(--boot-trace-duration)
+        var(--ease-in-out-heavy)
+        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
+    }
+
+    & [data-boot-frame] > .hud-art > .hud-corner {
+      animation: boot-flicker-in var(--boot-corners-duration) steps(1, end)
+        calc(var(--boot-delay, 0ms) + var(--boot-corners-start)) both;
+    }
+
+    & .title-plate-plate {
+      animation:
+        boot-slide-in var(--boot-plate-duration) var(--ease-out-expo)
+          calc(var(--boot-delay, 0ms) + var(--boot-plate-start)) both,
+        boot-flicker-in var(--boot-plate-duration) steps(1, end)
+          calc(var(--boot-delay, 0ms) + var(--boot-plate-start)) both;
+    }
+
+    & [data-boot-slice] {
+      --at: calc(var(--boot-delay, 0ms) + var(--boot-slice-start));
+      --for: var(--boot-slice-duration);
+
+      & > [data-slice-body] {
+        animation: slice-body var(--for) linear var(--at) both;
+      }
+
+      &::before {
+        animation: slice-a var(--for) linear var(--at) both;
+      }
+
+      &::after {
+        animation: slice-b var(--for) linear var(--at) both;
+      }
+    }
+
+    & [data-boot-scan]::after {
+      transform-origin: bottom;
+      animation: form-uncover-y var(--boot-scan-duration)
+        var(--ease-in-out-heavy)
+        calc(
+          var(--boot-delay, 0ms) + var(--boot-scan-start) + var(--bi, 0) *
+            var(--boot-stagger)
+        )
+        both;
+    }
+
+    & [data-boot-scan]::before {
+      animation: boot-scanline var(--boot-scan-duration)
+        var(--ease-in-out-heavy)
+        calc(
+          var(--boot-delay, 0ms) + var(--boot-scan-start) + var(--bi, 0) *
+            var(--boot-stagger)
+        )
+        forwards;
+    }
+
+    & [data-boot-flick] {
+      animation: boot-flicker-in var(--boot-flick-duration) steps(1, end)
+        calc(
+          var(--boot-delay, 0ms) + var(--boot-flick-start) + var(--bi, 0) *
+            var(--boot-stagger)
+        )
+        both;
+    }
+
+    & [data-boot-signal] {
+      animation: boot-flicker-in var(--boot-signal-duration) steps(1, end)
+        calc(
+          var(--boot-delay, 0ms) + var(--boot-signal-start) + var(--bi, 0) *
+            var(--boot-stagger)
+        )
+        both;
+    }
+
+    & [data-boot-line] {
+      transform-origin: left;
+      animation: boot-draw-x var(--boot-line-duration) var(--ease-out-expo)
+        calc(var(--boot-delay, 0ms) + var(--boot-line-start)) both;
+    }
+
+    & [data-boot-node] {
+      animation: boot-flicker-in var(--boot-node-duration) steps(1, end)
+        calc(var(--boot-delay, 0ms) + var(--boot-node-start)) both;
+    }
+
+    & [data-boot-sweep]::before {
+      animation: boot-sweep var(--boot-sweep-duration) var(--ease-in-out-heavy)
+        calc(var(--boot-delay, 0ms) + var(--boot-sweep-start)) both;
+    }
+
+    & [data-boot-flicker] {
+      animation: boot-flicker-in var(--boot-backdrop-duration) steps(1, end)
+        calc(var(--boot-delay, 0ms) + var(--boot-backdrop-start)) both;
+    }
+
+    /* Below the first screen: in once the first screen has formed. */
+    & [data-page-body] > :not(:first-child),
+    & [data-cta] {
+      animation: boot-flicker-in var(--boot-rest-duration) steps(1, end)
+        calc(var(--boot-delay, 0ms) + var(--boot-rest-start)) both;
+    }
+  }
+
+  /* The intro's world around the page (the crosshair grid is there from
+     the first paint, drawn while the screen is still): the header drops
+     in as the box folds, its parts flick on as the mark
+     lands; the backdrop and the rest of the page arrive once the planes
+     have locked. */
+  :root[data-intro="play"]:not([data-motion="reduced"]) {
+    & .site-header {
+      animation:
+        form-drop var(--intro-header-duration) var(--ease-out-expo)
+          var(--intro-header-start) both,
+        boot-flicker-in var(--intro-header-duration) steps(1, end)
+          var(--intro-header-start) both;
+    }
+
+    & .site-header [data-form-part] {
+      animation: boot-flicker-in var(--boot-flick-duration) steps(1, end)
+        calc(
+          var(--intro-header-start) + var(--intro-header-duration) * 0.8 +
+            var(--bi, 0) * var(--intro-header-stagger)
+        )
+        both;
+    }
+
+    & [data-boot-flicker],
+    & [data-page-body] > :not(:first-child),
+    & [data-cta],
+    & .site-footer {
+      animation: boot-flicker-in var(--intro-rest-duration) steps(1, end)
+        var(--intro-rest-start) both;
+    }
+  }
+}
+
+/* The planes (wide screens): each block of the first screen stands in the
+   side spaces, turned toward the centre like a curved display, as a dim
+   glass screen with target brackets, while the page forms on it. Then it
+   swings flat into the page and locks with one short jolt, and the glass
+   fades. Each plane carries its own perspective (perspective() in its
+   transform), so it works wherever it sits in the page. Every pose lists
+   the same functions in the same order, so they interpolate cleanly; the
+   last frame is `none`, so a page at rest has no transform at all. */
+[data-form-plane="left"] {
+  --plane-deep: perspective(1400px) translateX(-16vw) translateY(0)
+    translateZ(-760px) rotateX(0deg) rotateY(56deg);
+  --plane-pose: perspective(1400px) translateX(-6vw) translateY(0)
+    translateZ(-240px) rotateX(0deg) rotateY(34deg);
+  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock: perspective(1400px) translateX(-6px) translateY(0) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock-back: perspective(1400px) translateX(3px) translateY(0)
+    translateZ(0) rotateX(0deg) rotateY(0deg);
+  transform-origin: 0% 50%;
+}
+
+[data-form-plane="right"] {
+  --plane-deep: perspective(1400px) translateX(16vw) translateY(0)
+    translateZ(-760px) rotateX(0deg) rotateY(-56deg);
+  --plane-pose: perspective(1400px) translateX(6vw) translateY(0)
+    translateZ(-240px) rotateX(0deg) rotateY(-34deg);
+  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock: perspective(1400px) translateX(6px) translateY(0) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock-back: perspective(1400px) translateX(-3px) translateY(0)
+    translateZ(0) rotateX(0deg) rotateY(0deg);
+  transform-origin: 100% 50%;
+}
+
+/* The title plate hangs above, tilted toward the viewer from its top. */
+[data-form-plane="top"] {
+  --plane-deep: perspective(1400px) translateX(0) translateY(-10vh)
+    translateZ(-760px) rotateX(-40deg) rotateY(0deg);
+  --plane-pose: perspective(1400px) translateX(0) translateY(-2vh)
+    translateZ(-220px) rotateX(-22deg) rotateY(0deg);
+  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock: perspective(1400px) translateX(0) translateY(-5px) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock-back: perspective(1400px) translateX(0) translateY(2px)
+    translateZ(0) rotateX(0deg) rotateY(0deg);
+  transform-origin: 50% 0%;
+}
+
+/* Wide content under the title rises like a floor from its bottom edge. */
+[data-form-plane="bottom"] {
+  --plane-deep: perspective(1400px) translateX(0) translateY(12vh)
+    translateZ(-760px) rotateX(40deg) rotateY(0deg);
+  --plane-pose: perspective(1400px) translateX(0) translateY(3vh)
+    translateZ(-220px) rotateX(20deg) rotateY(0deg);
+  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock: perspective(1400px) translateX(0) translateY(5px) translateZ(0)
+    rotateX(0deg) rotateY(0deg);
+  --plane-lock-back: perspective(1400px) translateX(0) translateY(-2px)
+    translateZ(0) rotateX(0deg) rotateY(0deg);
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"]) {
+    /* One transform animation for the plane's whole life (arrive, hold,
+       settle, lock, held), and one flicker as it switches on. */
+    & [data-form-plane] {
+      animation:
+        boot-flicker-in var(--boot-flick-duration) steps(1, end)
+          var(--plane-in-start) both,
+        var(--plane-anim) var(--plane-span) linear var(--plane-in-start) both;
+    }
+
+    /* Scan covers inside a plane match its glass, not the page's black. */
+    & [data-form-plane] {
+      --boot-cover: var(--plane-glass);
+    }
+
+    /* The glass: a dim screen behind the plane's content while it forms. */
+    & [data-form-plane]::before {
+      content: "";
+      position: absolute;
+      inset: -1.5rem;
+      z-index: -1;
+      border: 1px solid var(--color-line-strong);
+      background-color: var(--plane-glass);
+      pointer-events: none;
+      animation: var(--slab-anim) var(--plane-span) linear var(--plane-in-start)
+        both;
+    }
+
+    & [data-form-plane="top"]::before {
+      inset-inline: 0;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Ambient loops: data packets travelling along the backdrop's traces.
+   AmbientRegion marks them off while the backdrop is off screen.
+   Positions are in the traces' SVG units (Backdrop.tsx); a packet travels
+   for the first 30% of each cycle, then rests.
+   --------------------------------------------------------------------- */
+
+.hud-packet {
+  opacity: 0;
+}
+
+/* The packets are SVG shapes, and the browser can only move SVG shapes on
+   the main thread. While a sequence plays the main thread is busy (the
+   page starting up, the next page loading), and a frame waiting on a late
+   packet is dropped whole, cuts and planes included (measured 2026-12-08).
+   So they never run during the intro, a cut stops them on the old page
+   (cut-store.ts), and on a new page they start once it has formed. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-intro])
+    [data-ambient="on"]
+    .hud-packet {
+    animation: var(--packet) var(--ambient-packet) linear
+      calc(
+        var(--boot-delay, 0ms) + var(--boot-total) + var(--ambient-packet) *
+          var(--i) / 3
+      )
+      infinite;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Keyframes
+   --------------------------------------------------------------------- */
+
+/* Off, on, a short dip, on: one flicker (with steps(1, end)). */
+@keyframes boot-flicker-in {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.2;
+  }
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes boot-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes boot-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes boot-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes boot-draw-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes boot-trace-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes boot-trace-y {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes boot-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes boot-slide-in {
+  from {
+    translate: 2rem 0;
+  }
+}
+
+@keyframes boot-sweep {
+  from {
+    translate: 0 -100%;
+  }
+  to {
+    translate: 0 560%;
+  }
+}
+
+/* A part opening from its centre line. */
+@keyframes form-unfold {
+  from {
+    scale: 1 0.006;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+/* A cover shrinking off its paragraph, downward. */
+@keyframes form-uncover-y {
+  from {
+    scale: 1 1;
+  }
+  to {
+    scale: 1 0;
+  }
+}
+
+/* The scan line riding the cover's top edge, gone at the end. */
+@keyframes boot-scanline {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  99.9% {
+    opacity: 1;
+    translate: 0 100%;
+  }
+  to {
+    opacity: 0;
+    translate: 0 100%;
+  }
+}
+
+/* The header plate dropping in from above the screen. */
+@keyframes form-drop {
+  from {
+    translate: 0 calc(-100% - 1rem);
+  }
+}
+
+/* Target brackets: flick on wide, contract onto the part, one dip, hold. */
+@keyframes ghost-lock {
+  0% {
+    opacity: 0;
+    scale: 1.14;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    scale: 1;
+    opacity: 1;
+    animation-timing-function: steps(1, end);
+  }
+  78% {
+    opacity: 0.3;
+    animation-timing-function: steps(1, end);
+  }
+  86%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* A guide line growing out of the horizon, both ways. */
+@keyframes guide-grow {
+  from {
+    opacity: 1;
+    scale: 1 0;
+  }
+  to {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+
+/* The horizon drawing out from the centre, then dimming to a guide as
+   the box opens on it: one animation. */
+@keyframes horizon-draw {
+  0% {
+    opacity: 1;
+    scale: 0 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.4;
+    scale: 1 1;
+  }
+}
+
+/* The box folding to its centre line, then gone. `transform`, so it can
+   follow the unfold (`scale`) on the compositor. */
+@keyframes fold-away {
+  0% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  80% {
+    transform: scaleY(0.006);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0.006);
+    opacity: 0;
+  }
+}
+
+/* A bar drawn from the left, undrawn toward the right: `transform`, so it
+   can follow the draw (`scale`) on the compositor. Its origin is left. */
+@keyframes undraw-right {
+  from {
+    transform: translateX(0) scaleX(1);
+  }
+  to {
+    transform: translateX(100%) scaleX(0);
+  }
+}
+
+/* Shown at once, held, then gone (a still part: no motion to drop). */
+@keyframes hold-then-go {
+  0%,
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The seam dimming to a guide. */
+@keyframes seam-dim {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes cut-close-top {
+  from {
+    translate: 0 -100%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes cut-close-bottom {
+  from {
+    translate: 0 100%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* The covers opening: `transform`, after closing with `translate`. */
+@keyframes cut-open-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes cut-open-down {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* The real text of a heading, hidden until its slices have locked. */
+@keyframes slice-body {
+  0%,
+  90% {
+    opacity: 0;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* One set of slices: in from the right, fast, then hard steps that
+   settle, then gone as the real text takes over. */
+@keyframes slice-a {
+  0% {
+    opacity: 0;
+    translate: 1.6em 0;
+    animation-timing-function: var(--ease-out-expo);
+  }
+  8% {
+    opacity: 1;
+  }
+  30% {
+    translate: 0.3em 0;
+    animation-timing-function: steps(1, end);
+  }
+  42% {
+    opacity: 0.45;
+    translate: -0.22em 0;
+    animation-timing-function: steps(1, end);
+  }
+  54% {
+    opacity: 1;
+    translate: 0.12em 0;
+    animation-timing-function: steps(1, end);
+  }
+  66% {
+    translate: -0.05em 0;
+    animation-timing-function: steps(1, end);
+  }
+  76% {
+    translate: 0 0;
+    opacity: 1;
+    animation-timing-function: steps(1, end);
+  }
+  90% {
+    opacity: 1;
+    translate: 0 0;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+/* The other set: the mirror image, from the left. */
+@keyframes slice-b {
+  0% {
+    opacity: 0;
+    translate: -1.6em 0;
+    animation-timing-function: var(--ease-out-expo);
+  }
+  8% {
+    opacity: 1;
+  }
+  30% {
+    translate: -0.3em 0;
+    animation-timing-function: steps(1, end);
+  }
+  42% {
+    opacity: 1;
+    translate: 0.22em 0;
+    animation-timing-function: steps(1, end);
+  }
+  54% {
+    opacity: 0.45;
+    translate: -0.12em 0;
+    animation-timing-function: steps(1, end);
+  }
+  66% {
+    opacity: 1;
+    translate: 0.05em 0;
+    animation-timing-function: steps(1, end);
+  }
+  76% {
+    translate: 0 0;
+    opacity: 1;
+    animation-timing-function: steps(1, end);
+  }
+  90% {
+    opacity: 1;
+    translate: 0 0;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+/* The three traces' packets (Backdrop.tsx paths A, B and C). */
+@keyframes packet-a {
+  0% {
+    translate: 0 132px;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  12% {
+    translate: 176px 132px;
+  }
+  16.6% {
+    translate: 224px 180px;
+  }
+  28% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    translate: 420px 180px;
+    opacity: 0;
+  }
+}
+
+@keyframes packet-b {
+  0% {
+    translate: 1440px 640px;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  10.1% {
+    translate: 1236px 640px;
+  }
+  13.5% {
+    translate: 1188px 592px;
+  }
+  22.8% {
+    translate: 1000px 592px;
+  }
+  25.6% {
+    translate: 960px 632px;
+  }
+  28% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    translate: 872px 632px;
+    opacity: 0;
+  }
+}
+
+@keyframes packet-c {
+  0% {
+    translate: 640px 0;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  4.6% {
+    translate: 640px 36px;
+  }
+  11.9% {
+    translate: 680px 76px;
+  }
+  28% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    translate: 820px 76px;
+    opacity: 0;
+  }
+}

@@ -21,6 +21,7 @@ export function SpecSheet({
     <Outline
       as="section"
       aria-label="File details"
+      data-boot-frame
       cuts={{ tr: 18, bl: 18 }}
       fill="panel"
       className={cn("grid grid-cols-[2rem_minmax(0,1fr)]", className)}

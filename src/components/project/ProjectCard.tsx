@@ -41,6 +41,7 @@ export function ProjectCard({
       className="group relative block h-full no-underline focus-visible:outline-hidden"
     >
       <Outline
+        data-boot-frame
         cuts={{ tr: CUT }}
         tone="inherit"
         fill="panel"

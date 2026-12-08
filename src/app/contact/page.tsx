@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { PageShell } from "@/components/page/PageShell";
 import { SectionBar } from "@/components/page/SectionBar";
@@ -25,23 +26,39 @@ export default function ContactPage() {
       }}
     >
       <div className="grid grid-cols-1 items-start gap-section lg:grid-cols-12 lg:gap-x-12">
-        <section aria-labelledby="send-a-message" className="lg:col-span-7">
+        <section
+          aria-labelledby="send-a-message"
+          data-form-plane="left"
+          className="lg:col-span-7"
+        >
           <SectionBar
             index="01"
             id="send-a-message"
             title={contact.form.name}
           />
-          <ContactForm className="mt-block" />
+          <div data-boot-flick style={{ "--bi": 2 } as CSSProperties}>
+            <ContactForm className="mt-block" />
+          </div>
         </section>
 
-        <section aria-labelledby="channels" className="lg:col-span-5">
+        <section
+          aria-labelledby="channels"
+          data-form-plane="right"
+          className="lg:col-span-5"
+        >
           <SectionBar
             index="02"
             id="channels"
             title={contact.channelsHeading}
           />
-          <Panel corner="dots" tick="right" className="mt-block">
+          <Panel
+            data-boot-frame
+            corner="dots"
+            tick="right"
+            className="mt-block"
+          >
             <DataRows
+              bootFrom={2}
               rows={[
                 ...contact.channels.map(
                   (channel) =>

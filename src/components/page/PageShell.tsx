@@ -35,7 +35,10 @@ export function PageShell({
       <Backdrop word={backdrop} />
       <Tag className={className}>
         {plate && <TitlePlate {...plate} />}
-        <div className={cn("space-y-section", plate && "mt-section")}>
+        <div
+          data-page-body
+          className={cn("space-y-section", plate && "mt-section")}
+        >
           {children}
         </div>
       </Tag>

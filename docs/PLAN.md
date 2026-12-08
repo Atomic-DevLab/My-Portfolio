@@ -1,6 +1,6 @@
 # Portfolio v2: Structural Plan
 
-Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is built and verified; its last check, a real email from the preview deployment, waits for your Resend key. Phase 8.5 (the visual overhaul, D26 and D27) is done. Phase 8.6 (motion rework) waits for your ideas, then Phase 9 (the production pass). Since 2026-12-05, `main` (production) follows `next` at your request (D28); the `v1.0` tag still waits for Phase 9. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
+Status: approved 2026-11-30. Every decision in section 1 is settled. Phases 0 to 7 are done. Phase 8 (the contact form) is done: you confirmed a real message from production on 2026-12-06. Phase 8.5 (the visual overhaul, D26 and D27) is done. Phase 8.6 (the cinematic motion layer) is done: after two reviews it became the assembly (D31), which you approved on 2026-12-08. Next is Phase 9 (the production pass). Since 2026-12-05, `main` (production) follows `next` at your request (D28); the `v1.0` tag still waits for Phase 9. This file replaces the vanilla-era roadmap, which is now archived at `docs/archive/ROADMAP-vanilla.md`.
 
 How the docs fit together:
 - `CLAUDE.md` holds the rules. It is short and loaded in every session.
@@ -66,13 +66,16 @@ How the docs fit together:
 | D26 | Direction change: a rich HUD (2026-12-04) | **Your review of the site:** the layout is inconsistent between pages, the type is too big (your name fills the screen), the face isn't futuristic, and the pages feel empty. You asked for the moodboard to be used fully, mainly the new references (the КИБЕРСИСТЕМ site and the T-012 sheets), for color beyond black and white used minimally, and for no placeholders. Motion gets its own rework later, with your ideas. <br>**Outcome:** Phase 8.5, a visual overhaul before the launch, then Phase 8.6 for motion. It replaces D20's restraint budgets and D3's display face. It keeps the rendering rules (crisp vectors, no textures), accessibility, the two voices, the content model and the architecture. Every page is built from one template and one component library (section 8, Phase 8.5). The reference shapes are generic, so they are drawn in code (D13) and need no license; the packs' logos and named marks are not used. | **Measured** at 1536 × 864 and 125%: <br>- The home name is 120 px over two lines (221 px tall). Every page title is 80 px and every section heading 40 px. The references' page titles are about 40 to 50 px. <br>- Five pages build five different headers, and their section layouts differ. <br>- Only Contact has a frame. <br>- The right half of the first screen is empty on Home, Work and About. <br>**Why before the launch:** the look is the main goal. Launching first and redesigning after would mean running Phase 9's audits twice. |
 | D27 | The rich HUD, built (Phase 8.5) | **Answers (2026-12-04):** your GitHub is `github.com/Atomic-DevLab`; the footer and ID cards show Pakistan and your local time; I decided the rest. <br>**Type: Michroma, Saira, Martian Mono.** Rendered side by side with your text, Michroma (a Microgramma-style extended face) almost matches the T-012 sheet titles: thin, wide, squared, clean. My earlier pick, Tektur, looked heavier and more like a game logo. Saira is the body face, Martian Mono stays for data. New scale: the home name 64 px at most, page titles 44 px, section headings 20 px. <br>**Outlines in CSS.** `Outline` draws four CSS-border edges and one SVG diagonal per cut corner, sized by CSS variables, so frames are in the server HTML, crisp at 125%, and resizable per breakpoint. `--hair` gives the diagonals exactly one device pixel. <br>**The library** (`src/components/page/`, `panels/`, `frames/Marks.tsx`): `PageShell` (the one page template), `TitlePlate`, `SectionBar`, `CtaDivider`, `Backdrop`, `GridBackdrop`, `Panel`, `IdCard`, `SpecSheet`, `IconTile` with icons drawn on a 32-unit grid, `CodeWindow` and `CodeCover` with a small tested highlighter, `DataRows`, `LocalTime`, and marks (barcode from a tested generator, dot matrix, crosshairs, chevrons, hazard triangle, corner pieces). The header is the КИБЕРСИСТЕМ plate with a hanging tab and a red call to action; the footer is the T-012 data strip with the real version and commit. <br>**Content.** The five placeholder files are hidden until their real content exists. **The Dossier** (this site, MA-008) is a real third file. Software files get code covers, which also replaces the Nexus screenshot you removed. Talos, capabilities, tools and the log are written from real facts, for you to correct. <br>**Removed.** `TitleBar` (you rejected the filled slanted bars), `ViewportMarks` (the crosshair grid replaces them), the three-mono-label budget and the jargon list. | **Checks.** `npm run verify` now requires, on every route: a title plate (except Home), one h1 within the type scale, no placeholder text, no fake alarms, every decorative SVG hidden from screen readers, one shared container width, and no sideways scroll. All pass, at 60 fps with a 17 ms 95th-percentile frame on a throttled phone. <br>**Bugs found by looking.** <br>- The frame colour leaked into its content, so titles rendered grey. Tones now colour the lines only. <br>- A phone grid column grew to the code window's longest line and pushed the page sideways. Page grids now start from `grid-cols-1`, and code scrolls inside its window. <br>- The header grid row stretched to the tab's height. It is fixed at 56 px and the tab overflows it. <br>- Bone text on signal red, the first hover design, was only 3.6:1. Hover now inverts the label to void (4.7:1), covered by a unit test. <br>**Motion note.** Outline frames are static: the draw-in now runs only on the SVG `Frame` (the mobile menu). Phase 8.6 can draw outlines in with CSS transforms, on the compositor. |
 | D28 | Production follows `next` (2026-12-05) | You merged Phase 8 into `main` (pull request #1) and asked for Phase 8.5 there too, so production serves the new site before the Phase 9 pass. `next` is merged into `main` with a regular merge, never a force-push. `v1.0` is tagged when Phase 9 is done. | Two production gaps until then: <br>- The contact form sends from production only once `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set for Production on Vercel. Until then it shows its "not sent" state. <br>- Phase 9's metadata (Open Graph images, sitemap, favicons) is not built yet. <br>`/lab` stays a 404 in production. |
+| D29 | The cinematic motion layer (Phase 8.6, 2026-12-07) | **Your direction (2026-12-06):** a big motion phase with multiple screens and elements like the showreel you added (`MoodBoard/2026-12-06 23-16-48.mp4`), with flashy, game-inspired transitions. After your first look: "very very short", so every sequence was roughly doubled. <br>**Taken from the showreel: its motion language, not its look.** Screens boot from a marker and a line, unfold, flash once and type on; data columns sweep in; satellite screens tilt in 3D depth; hard cuts; slow blinks. Not taken: the game's logos, brands and screens, and its fake alarms ("HACKED", "UNAUTHORIZED ACCESS"). Every readout is real: the destination's number, title, route and place, your local time, the build. <br>**Scene cuts.** A cut starts at the click: glitch bars, ten data columns closing from the centre, then the destination's screen boots with three satellite screens. It holds until the new page is in (the view transition starts, reported by React's `onEnter`), and for at least 1.7 s, so the screen is readable and a slow page never shows the old one. Then the screen folds and the columns open onto the new page. The full cut takes 2.4 s on a section's first visit; the short cut, a tag on a line, takes 1 s after that. Any input still ends a cut at once. Back and forward stay instant. <br>**Intro.** The same screen boots over the closed columns with your mark, then the mark flies into the header as the columns open: 1.74 s, leaving room under the 2 s cap for late timers. <br>**Page boot.** As a page is revealed, its frames trace themselves in, the title plate slides in, section lines draw out and the ID card is swept. Data packets travel along the backdrop's traces while it is on screen. Decoration only. <br>**One timing source.** `src/lib/choreography.ts` holds every time, the layout writes it out as CSS variables, and its tests hold the caps, readability and flash safety. <br>**Cheap state changes.** The cut marks its state on the overlay element, not on `<html>`, and lines the page snapshots up by retiming their running animations (Web Animations API), so the browser never restyles the whole page at the click while React renders the new one. | **Rules changed:** glitch is allowed as the cut's thin bars and a short page jitter (D20 had ruled it out), and the cinematic layer is openly game-inspired. The resting pages stay as you approved them. **Kept:** at most three large flashes in any second (tested), no full-screen red, and reduced motion gets crossfades with no overlay. **Performance:** the columns, screens and page boot move by transform and opacity; the screen's unfold and type-on are small clip-paths. On a phone with the CPU slowed 4x in a headless browser, the cut measures 36 fps on the main thread, mostly React rendering the new page while the columns keep moving on the compositor. Worth checking on your phone. |
+| D30 | Formation (2026-12-07, superseded by D31) | **Your review of D29:** the centre box is fine; the red dot columns look like an exact copy of Cyberpunk 2077's interface and don't match the layout; the motion reads as generic; and it lags ("no compromises"). Your idea: the landing page's own elements are born in the left and right curve spaces. <br>**Built:** the page forming on tilted planes in the side spaces around the box, structure first, data next, red last; headings typing on behind a block cursor, paragraphs scanning in. A scene console (`?scenes` in local and preview builds: replay, slow motion, pause, frame steps) and `npm run scenes` (frozen storyboards, frame measurement), so scenes can be reviewed fast and tests come after approval. | **The lag, measured:** a view transition freezes the screen for 60 to 140 ms while the browser captures the pages, and the D29 cut was moving then; root-level restyles mid-motion; clip-path animations on the main thread; and 48 headless browsers left running by the screenshot tool (fixed). <br>**Kept in D31:** the side-space planes, the console, the one-timeline intro, the still beat. **Replaced:** type-on (you disliked it) and the short timings. |
+| D31 | The assembly (2026-12-08) | **Your review of D30:** the transitions looked basic and quick ("no need for quick"); the elements looked as if they were "just there all the way"; no typed-on headings; and every page must use the new language. New reference: "Three FUIs / Platonic Dialogs" (section 2.1), whose panels boot from a sliver to an empty shell, reach out with construction lines and nodes, then fill. <br>**One grammar for every sequence:** line, shell, guide lines, data, red signal, lock. <br>**Intro (4.86 s, once per session, any input skips):** a node holds still while the browser starts up; the horizon grows from it; the box unfolds on the line, its brackets lock on, it boots; guide lines grow at the content's edges; the page is born on dim glass planes standing in the side spaces (frames unfold from their centre lines, headings lock in, paragraphs scan in, rows populate, red last); the box folds, the mark flies into the header, the planes swing flat and lock with one short jolt. <br>**Cuts:** at the click the old page jitters and dims while two covers close over it to a seam; the destination's box boots on the seam (full) or its tag flicks on (short). `SceneDirector` holds the link's own navigation back and the cut navigates itself at the push (1.44 s), when nothing on screen moves, with the transition type "cut", so the page snapshots never animate. Then the covers open and the new page is born the same way, faster. Full cut 3.3 s, short 2.1 s. A key fast-forwards; a link pressed mid-cut becomes the new destination; a click on the current page cancels. <br>**Every page:** planes are marked on Home, About, Contact, the case studies (left and right) and Work; the title plate hangs above (`top`) and wide content rises (`bottom`). <br>**Headings never type on:** `SliceText` locks them in from two masked copies that slide in from opposite sides and snap into place, then the real text takes over. Screen readers hear the heading once. <br>**Changed behaviour:** a card's cover no longer travels to its case study during a cut (the covers hide the swap); it still would for a navigation without one. | **Smoothness, measured with Chrome's own frame verdicts** (`npm run scenes -- frames` and `cutframes`, GPU, 125%): the intro drops 0 to 5 frames of about 260, never more than 2 in a row; a cut's visible parts never more than 2 in a row. Four rules came out of the measurements (CLAUDE.md, Motion): <br>- one animation per property per element: a second one sends both to the main thread, so planes, glass and brackets each get one whole-life animation, with keyframes generated by `choreography.ts`; <br>- nothing on the main thread during a sequence: the backdrop's packets (SVG shapes) and the intro's clock (a change no one could see) made every frame wait on it; <br>- big layers end their animations only at still moments, because the browser redraws a layer when its animation ends; <br>- the browser's startup stall lasts up to 470 ms, so the intro holds a still node for 560 ms. <br>**Rules changed (your call):** the 2 s intro cap is lifted; glitch is now the cut's page jitter and the headings' slice lock-in. |
 | D15 | Impeccable and Taste Skill | **Impeccable** (Paul Bakaus, Apache 2.0, v4.12.1) installed into `.claude/skills/impeccable` with its hooks off. Its detector program downloads from GitHub releases, checked against bundled checksums, only when it is run. **Taste Skill** (Leonxlnx, MIT, 2.5.1) not installed. | Impeccable's director workflow (shape, critique, audit, polish, typeset) fits a site with a strong point of view. Two of its detector rules (glow shadows, monospace used for a technical feel) are overridden by our design rules. Taste Skill is built for company sites and its house rules override everything: no captions under images, one section per screen, real photographs, full-colour icons. It would fight the dossier look on every UI task. |
 
 ## 2. Creative direction
 
 ### 2.1 Moodboard log
 
-Reviewed on 2026-11-30 and 2026-12-04. When you add images, I add rows here, so this table also records what has been reviewed. The 2026-12-04 rows are the main references for Phase 8.5 (D26).
+Reviewed on 2026-11-30, 2026-12-04, 2026-12-06 and 2026-12-08. When you add images or videos, I add rows here, so this table also records what has been reviewed. The 2026-12-04 rows are the main references for Phase 8.5 (D26); the video is the reference for Phase 8.6 (D29).
 
 | File | What it is | What we take from it |
 |---|---|---|
@@ -96,6 +99,8 @@ Reviewed on 2026-11-30 and 2026-12-04. When you add images, I add rows here, so 
 | `Screenshot 2026-12-04 214834.png` | T-012, H.U.D Elements sheet | Corner bracket sets, crosshairs, reticle rings, hatched squares, chevrons `>>`, tag bars, connector lines with nodes, dot matrices, barcodes, a hexagon cluster, triangle glyphs, data rows |
 | `Screenshot 2026-12-04 215009.png` | T-012, Icons sheet | Icons in framed tiles with crosshair corners and a numbered tag (`001`) under each |
 | `Screenshot 2026-12-04 215047.png` | T-012, HUD composition | A symmetric HUD around one glowing red focal element, with mirrored side panels, tick rulers at the top and bottom, and rings. Not taken: the fake alarms ("Trojan detected", "Downloading…") |
+| `2026-12-06 23-16-48.mp4` | A 97 s screen recording of a game UI showreel: Cyberpunk 2077's interface, by its UI designer | The motion language for Phase 8.6 (D29): screens that boot from a marker and a line, unfold, flash once and type on; data columns; satellite screens tilted in 3D depth; hard cuts; slow blinks. Not taken: the game's logos, brands and screens, its fake alarms, its full-screen red |
+| "Three FUIs / Platonic Dialogs" (external, 2026-12-08: Behance gallery 227991259, Vimeo 1092742038; frames studied from the designer's own site, opacity.ru) | Three film-style interface sequences: grey glass panels in 3D space, a loading readout, construction lines, exploded layers | The motion language for D31: a panel boots from a sliver to an empty shell, target brackets and guide lines with nodes reach out, then the content resolves and the camera settles. Not taken: its blue glass look, its shapes and its type |
 
 Optional: add a `MoodBoard/NOTES.md` with one line per image saying what you like about it, for example "the connector lines" or "only the typography". Then I work from your intent instead of guessing.
 
@@ -189,7 +194,9 @@ src/
     layout.tsx          root: <html>, fonts, providers, header, footer, grid, boot scripts, intro
     globals.css         Tailwind import, @theme tokens, type roles
     hud.css             outline edges and cuts, the header tab, the title plate (D27)
-    transitions.css     scene cuts (view transitions) and the intro (D24)
+    transitions.css     view transitions between pages and the intro (D24, D29, D31)
+    boot.css            the overlay's parts, the cut's overlay, the page assembly, the planes,
+                        ambient loops (D31)
     page.tsx            /              title screen
     not-found.tsx       404            FILE NOT FOUND
     error.tsx           runtime errors SYSTEM FAULT
@@ -212,7 +219,9 @@ src/
     hud/                SiteHeader, SiteFooter, Wordmark, BrandMark, NavLinks, MobileMenu,
                         GridBackdrop, LocalTime, Intro
     motion/             MotionProvider, Reveal, DecodeText, MotionToggle (frame draw-in lives in Frame),
-                        Scene (wraps every page), SceneDirector
+                        Scene (wraps every page), SceneDirector, SceneHud (the cut's overlay),
+                        Scaffold (guide lines), SliceText (headings that lock in),
+                        SceneConsole (the review tool, local and preview builds), AmbientRegion
     ui/                 Button, Label, Tag, Field (TextField, TextAreaField)
     contact/            ContactForm
     project/            ProjectCard, Archive, FileCover, SpecSheet, FileSections, NextFile
@@ -231,7 +240,11 @@ src/
   lib/
     types.ts            Project, Section, Cover, CodeSample, ImageAsset
     highlight.ts        the code windows' syntax highlighter (pure, tested)
-    motion.ts           easing curves, durations, scene and intro timings
+    motion.ts           easing curves, durations, the crossfade; re-exports the choreography
+    choreography.ts     every cinematic timing: cuts, intro, page assembly, ambient, and the
+                        planes' generated keyframes (pure, tested)
+    cut-store.ts        the cut's state: cover, push, reveal; it navigates at the push
+    cut-targets.ts      what the cut's screen says about each page (pure, tested)
     motion-preference.ts  the Reduce motion setting
     scenes.ts           which cut a navigation plays (pure, tested)
     intro-script.ts     the intro's boot script; intro-gate.ts lets entrances wait for it
@@ -243,7 +256,7 @@ public/                 favicon and other static files only
 docs/
   PLAN.md               this file
   archive/              the vanilla-era roadmap
-scripts/verify/         browser checks and screenshots (npm run verify, npm run shots)
+scripts/verify/         browser checks, screenshots and scene review (npm run verify, shots, scenes)
 MoodBoard/              local references, git-ignored, never deployed
 ```
 
@@ -372,7 +385,7 @@ You only need to send these when there is a specific shape you want. Most frames
 
 The rules are in `CLAUDE.md` under Motion. This section explains why they're shaped the way they are.
 
-- **Immersion first.** The experience is the point, so there's no time limit on scene transitions. The boot sequence is the one exception. It stands between a first-time visitor and everything else, so it stays under 2 s and can be skipped.
+- **Immersion first.** The experience is the point, so there's no time limit on scene transitions. The intro stands between a first-time visitor and everything else, so it plays once per session and any input skips it. It was capped at 2 s until 2026-12-08, when you asked for slower, fuller sequences (D31); it now runs about 4.9 s.
 - **No dead time.**
   - A long sequence feels cinematic when it carries information and responds to input. When it does neither, it feels like a loading screen.
   - Games keep long transitions from feeling slow by letting any input fast-forward them, switching straight to a newly chosen destination, and doing the loading behind the animation.
@@ -382,7 +395,7 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
   - Paint-only properties cost more but are fine on small areas.
   - Layout properties force the browser to recompute the page on every frame. They are the usual cause of janky animation.
 - **FX toggle.** Heavy motion is part of the site's identity, so the site has its own settings switch, as games do. It works alongside the operating system's reduced-motion setting.
-- **Flash safety.** More than three flashes per second can trigger seizures (WCAG 2.3.1), so this limit is never broken. Glitch effects are out entirely (D20).
+- **Flash safety.** More than three flashes per second can trigger seizures (WCAG 2.3.1), so this limit is never broken: `choreography.test.ts` counts the large flashes in every sequence. Glitch is limited to the cut's short page jitter and the headings' slice lock-in (D31), and nothing turns the whole screen red.
 - **Bundle size.** Motion's `LazyMotion` loads only the features we use, and the lightweight `m` component keeps the initial JavaScript small.
 
 ### 6.2 Effects
@@ -390,11 +403,13 @@ The rules are in `CLAUDE.md` under Motion. This section explains why they're sha
 | Effect | What the visitor sees | Technique | Reduced motion |
 |---|---|---|---|
 | Reveal | Sections slide and fade in on scroll | `whileInView`, transform and opacity | Fade only |
-| FrameDraw | Frame outlines draw themselves. Since D27 only the SVG `Frame` (the mobile menu) draws; `Outline` frames are static until Phase 8.6 | SVG `pathLength` | The frame appears already drawn |
+| FrameDraw | Frame outlines draw themselves: the SVG `Frame` (the mobile menu), and in the page assembly every `Outline` frame: its fill unfolds from its centre line, its edges trace, its cut corners close (D31) | SVG `pathLength`; CSS-border edges and the fill growing with `scale` | The frame appears already drawn |
 | DecodeText | One label per page at most decodes from random glyphs | Text swaps in fixed-width mono, with space reserved | The final text appears immediately |
 | TargetLock | Small brackets lock onto the keyboard-focused control | CSS borders, shown on `:focus-visible` with no travel (D23: keyboard actions get no animation) | Unchanged |
-| Scene cut | The old page lifts away and the new one wipes in from the top. A project cover travels from its card to the case study | Native view transitions through React `<ViewTransition>`: opacity, translate and clip-path on the snapshots. Full on a section's first visit, a short rise after | A short crossfade, nothing moves |
-| Intro | The MA mark traces its outline, fills, then flies into the header while a black panel slides away | CSS-border edges growing with `scale`, a cover sliding off the fill, then a FLIP transform. Compositor only | The finished mark, shown still, then a fade |
+| Scene cut | At the click the old page jitters and dims while two covers close over it to a seam. The destination's box unfolds on the seam and boots (full), or its tag flicks on (short). With the screen still, the new page is requested; then the box folds, the covers open and the page is born. Full on a section's first visit (3.3 s), short after (2.1 s) | `SceneDirector` holds the link's navigation; `cut-store` navigates at the push with the transition type "cut", so no snapshot animates; the overlay (`SceneHud`) has its own view-transition name. Transform and opacity only, timed by `choreography.ts` (D31) | A short crossfade, no overlay, nothing moves |
+| Intro | A node, then the horizon; the box unfolds on it and boots, the mark traces and fills, the name locks in; guide lines reach the side spaces, where the page is born on tilted glass planes; then the box folds, the mark flies into the header and the planes swing flat and lock (4.86 s) | One CSS timeline from the first paint, a Web Animation for the mark's flight, generated whole-life keyframes for the planes (D31) | The finished box, shown still, then a fade |
+| Page assembly | Each page is born: target brackets lock onto its blocks, which stand as tilted glass planes in the side spaces (wide screens); frames unfold, headings lock in from slices, paragraphs scan in, rows populate, lines draw, red last; then the planes swing flat and lock | CSS animations under `<html data-boot="full\|short">` (the pace) or the intro, held back by `--boot-delay` (D31) | None: everything is already there |
+| Ambient packets | Small data packets travel along the backdrop's traces now and then | Translate keyframes in the traces' SVG units, running only while the backdrop is on screen (`AmbientRegion`), and never during a sequence: SVG shapes move on the main thread (D31) | None |
 
 DecodeText gives screen readers the final text and hides the scrambling glyphs with `aria-hidden`.
 
@@ -404,8 +419,8 @@ The App Router replaces the old page immediately, so exit animations (`AnimatePr
 
 1. React 19.3's `<ViewTransition>` hooks into the browser's View Transitions API, and Next.js runs every navigation as a React transition. The browser snapshots the old page, swaps the DOM, and animates the old snapshot out and the live new page in. The old page can leave *after* the swap, which the curtain could only fake.
 2. Each `page.tsx` wraps its content in `<Scene>`. Wrapping a layout would not work, because layouts persist and never enter or exit. Pages that Next.js keeps hidden in `<Activity>` count as entering and exiting too.
-3. `SceneDirector` marks `<html data-scene>` as `full`, `short` or `reduced` before each link navigation, and CSS picks the animation from that. Links need no wrapper, and Ctrl-click and Cmd-click open new tabs as usual.
-4. Any key, click, wheel or touch jumps a running cut to its end. During a cut the browser's overlay receives clicks (they land on `<html>`), so the director passes a mid-cut click on to the link under the pointer. The visitor goes to the new destination.
+3. Since D31, `SceneDirector` holds a link's own navigation back (`preventDefault` before `next/link` sees the click) and starts the cut (`src/lib/cut-store.ts`): the covers close and the destination's box boots. At the push, when nothing on screen moves, the cut calls `router.push` with the transition type "cut"; for that type `<Scene>` sets no class, so the page snapshots never animate, and the browser's capture freeze lands on a still frame. When the new path has rendered, the director reports it and the cut reveals the page. Reduced motion marks `<html data-scene="reduced">` and lets the link navigate: a crossfade. Links need no wrapper, and Ctrl-click and Cmd-click open new tabs as usual.
+4. Any key, click, wheel or touch fast-forwards a running cut: the page is requested at once and shown finished. A link pressed mid-cut (the header stays live above the overlay) becomes the new destination; the current page's link cancels the cut.
 5. The browser's back and forward buttons swap pages instantly. Next.js runs them outside a React transition, and phones' swipe-back gestures already animate.
 6. Next.js scrolls to the top. If the focused element left with the old page, focus moves to `<main>`, so the next Tab starts at the top of the new page.
 
@@ -419,7 +434,7 @@ This prevents two flashes:
 - returning visitors briefly seeing the boot screen
 - first-time visitors briefly seeing the page before it
 
-The same script runs the intro's timeline and listens for the skip, so the intro never waits for React to load. A CSS failsafe hides the overlay after 3 s even if the script stops.
+The same script runs the intro's timeline and listens for the skip, so the intro never waits for React to load. A CSS failsafe hides the overlay after 6 s even if the script stops.
 
 Dark-mode sites use the same technique to avoid a flash of the light theme.
 
@@ -937,13 +952,15 @@ Effort: about three working sessions. The first covers type, tokens and the elem
 
 ### Phase 8.6: Motion rework
 
-Status: waiting for your ideas. It runs after Phase 8.5, so the motion is designed for the new elements. Candidates noted so far:
-- panels assembling
-- the backdrop drawing in
-- reticles and rings turning
-- readouts updating
-- a reading-progress rail on file pages
-- hover and press feedback on the new controls
+Status: done, approved on 2026-12-08. Built three times: the showreel's language (D29), formation in the side spaces (D30), then the assembly after the "Three FUIs" reference (D31): one grammar for the intro, the cuts and every page's birth, measured smooth with Chrome's own frame verdicts.
+
+**Done when:**
+- Every cut, the intro and the page boot are timed from `src/lib/choreography.ts`, and its tests pass: the caps, readability and flash safety.
+- `npm run verify` passes: the full cut shows the destination's box and swaps pages only once the screen is still, no snapshot animates in a cut, the short cut shows its tag, no overlay is left behind, any key fast-forwards a cut, reduced motion crossfades with no overlay, and the intro ends with its timeline.
+- `npm run scenes -- frames` and `cutframes` show no visible run of dropped frames.
+- You approve the motion on your computer and your phone.
+
+Not built from the earlier candidates: reticles and rings turning, a reading-progress rail on file pages, and new hover feedback. They can follow if you want them.
 
 ### Phase 9: Production pass and v1.0 launch
 

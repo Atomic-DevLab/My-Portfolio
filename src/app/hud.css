@@ -161,8 +161,11 @@
     plate's left edge slants in parallel, 12 px away. On narrow screens the
     box takes a small cut and the plate sits under it, at the right.
   */
+  /* Clipped sideways: the plate slides in from the right in the page
+     boot (boot.css), and must never push a phone layout wider. */
   .title-plate {
     --plate-h: 2.75rem;
+    overflow-x: clip;
   }
 
   .title-plate-box {

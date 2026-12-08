@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { ViewTransition } from "react";
 import { cn } from "@/lib/cn";
+import { COVER_SHARE } from "@/lib/scenes";
 import { chamferClipPath, insetChamfer } from "./geometry";
 import { Outline } from "./Outline";
 import { chamfer, type ChamferSize } from "./tokens";
@@ -68,13 +69,21 @@ export function ImageFrame({
 
   return (
     <figure className={cn("relative", className)}>
-      <Outline cuts={{ tl: cut, br: cut }} style={{ padding: GAP }}>
+      <Outline
+        data-boot-frame
+        cuts={{ tl: cut, br: cut }}
+        style={{ padding: GAP }}
+      >
         <div style={ratio ? { aspectRatio: ratio } : undefined}>
           {transitionName ? (
             // Only the image travels; each page's frame stays around it.
             // `share` names the CSS class for the trip, and
             // `default="none"` keeps it still in every other transition.
-            <ViewTransition name={transitionName} share="cover" default="none">
+            <ViewTransition
+              name={transitionName}
+              share={COVER_SHARE}
+              default="none"
+            >
               {picture}
             </ViewTransition>
           ) : (

@@ -10,7 +10,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 - This is the professional portfolio of **Muhammad Abdullah**. It contains six brand identity projects (cyberpunk, futuristic and gaming) and **Nexus**, a multithreaded HTTP server written in C++.
 - Purpose: get the owner hired. Audience: recruiters, studios and clients.
-- Experience: a dossier with the *feel* of a game. Motion and pacing create that feel: a short intro, cinematic scene transitions and frames drawing in. Game interface chrome never does. The site must not look like a game.
+- Experience: a dossier with the *feel* of a game. Motion and pacing create that feel: an intro, cinematic scene cuts and a page boot. At rest the pages read as a dossier; the cinematic layer is openly game-inspired, after the game UI showreel in `MoodBoard/` and the "Three FUIs" reference (D29, D31 in `docs/PLAN.md`).
 - Goals:
   - The main goal is the look: the owner's Subject 25 and Tactical Ink work, cyberpunk in subject and minimal in execution.
     - Crisp white hairlines on black, big extended type and lots of empty space.
@@ -55,6 +55,8 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 - Keep Client Components small and low in the tree. Pass server-rendered children into them.
 - Content is typed data in `src/content/`. Pages never hard-code project content.
 - Every `page.tsx` renders its content inside `<PageShell>` (`src/components/page/`), the one page template: backdrop, title plate, sections, call to action. It renders `<Scene>`, so navigating to the page plays the scene cut (D24, D26 in `docs/PLAN.md`).
+- Scene cuts (D31): `SceneDirector` holds a link's own navigation and starts the cut at the click; `src/lib/cut-store.ts` runs it (cover, then the push, when nothing on screen moves, then the reveal) and navigates itself with the transition type "cut"; `SceneHud` renders the overlay; `src/app/boot.css` animates it and the page assembly. What the overlay says comes from content (`src/lib/cut-targets.ts`) and must be real data.
+- Every page's first screen is built from planes (`data-form-plane`: left, right, top, bottom), and its headings use `SliceText`, so the page assembly reaches every page.
 - Project images sit next to their content and are imported statically.
 - Every page is statically generated. The contact Server Action is the only server code that runs at request time.
   - It never throws: every outcome becomes a form state (D25).
@@ -114,10 +116,11 @@ Motion has two layers, and each follows its own rules:
 - **The cinematic layer:** the intro, scene transitions, frame draw-ins and entrances. It follows the immersion-first rules below.
 - Where a skill conflicts with these rules, these rules win. For example, skills may say "remove the animation" or "keep everything under 300 ms".
 
-1. **Immersion first.** A sequence lasts as long as the moment needs. The only hard cap is the boot sequence:
-   - It lasts under 2 s.
+1. **Immersion first.** A sequence lasts as long as the moment needs. The intro is the one every first-time visitor must sit through, so:
    - Any key, click or tap skips it.
    - It shows once per session.
+   - Its length is the owner's call: about 5 s since 2026-12-08 (it was capped at 2 s before).
+   - Every page and cut is born in one grammar (D31): line, shell, guide lines, data, red signal, lock. Elements must visibly come to life; headings lock in, they never type on.
 2. **No dead time.** Anything longer than about 1 s must:
    - fast-forward on any input
    - switch to the new destination if the visitor picks one mid-transition
@@ -128,18 +131,21 @@ Motion has two layers, and each follows its own rules:
    - Anything that moves or loops animates only `transform` and `opacity`.
    - Signature effects may also animate paint-only properties: `clip-path`, SVG stroke and path, color, decoding text, and filters on small elements.
    - Never animate layout properties (`width`, `height`, `top`, `left`, `margin`, `padding`, `font-size`). Use transforms or Motion layout animations instead.
+   - One animation per property per element. A second animation on the same property sends both to the main thread. Arrive on one property and leave on another (`scale` and `transform`, `translate` and `transform`), let the container leave, or generate one whole-life animation (`choreography.ts`).
+   - Nothing runs on the main thread while a sequence plays: no animations on SVG child elements, and no animation without a visible change. A frame waiting on one is dropped whole.
+   - A large layer ends its animation only at a still moment: the browser redraws a layer when its animation ends.
 5. **Performance.**
    - Motion stays smooth on a mid-range laptop and phone.
-   - Profile every signature effect in the DevTools Performance panel before calling it done.
+   - Profile every signature effect in the DevTools Performance panel before calling it done, and measure the sequences with `npm run scenes -- frames` and `cutframes` (Chrome's own frame verdicts on a production build).
    - Pause loops when they are off-screen or the tab is hidden.
    - Use `LazyMotion` with `m` components.
-6. **Tokens.** All durations and easing curves come from `src/lib/motion.ts`.
+6. **Tokens.** All durations and easing curves come from `src/lib/motion.ts`. The cinematic sequences (cuts, intro, page assembly, ambient loops) are timed in `src/lib/choreography.ts`, which the root layout writes out as CSS custom properties; never hard-code their times in CSS.
 7. **Reduced motion.** Respect `prefers-reduced-motion` and the site's FX toggle. In reduced mode:
    - There is no movement, parallax, scroll-linked motion or camera motion.
    - Transitions become short crossfades.
    - Decoding text shows its final text immediately.
    - Content and functionality stay the same.
-8. **Flash safety.** Nothing flashes more than three times per second. No glitch effects. No full-screen flashes of saturated red.
+8. **Flash safety.** Nothing flashes more than three times per second: `choreography.test.ts` counts the large flashes in every sequence. Glitch is limited to the cut's short page jitter and the headings' slice lock-in (D31). No full-screen flashes of saturated red.
 9. **Content first.** The server HTML already contains the final content above the fold. Motion enhances content that is already there and never holds its only copy.
 
 ## Design skills
@@ -206,3 +212,4 @@ From Phase 1 on:
 - Run `npm install`, then `npm run dev`, then open http://localhost:3000.
 - Checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
 - Browser checks need the site running (`npm run build` then `npm run start`): `npm run verify` for accessibility, layout and restraint, and `npm run shots` for screenshots at 100%, 125% and 150% in `.verify/shots/`. They drive Edge or Chrome; set `BROWSER_PATH` if neither is found.
+- Scene review: open any page with `?scenes` for the scene console (replay, slow motion, pause, frame steps; local and preview builds only). `npm run scenes -- storyboard` and `-- cut /about full` save frozen storyboards in `.verify/scenes/`; `-- frames` and `-- cutframes` measure smoothness. `npm run dev` is slower than production by design: judge smoothness on `npm run build` plus `npm run start`.

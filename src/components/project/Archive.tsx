@@ -45,7 +45,7 @@ export function ArchiveView({
       : projects.filter((project) => project.category === active);
 
   return (
-    <div>
+    <div data-form-plane="bottom">
       {/* HUD tabs (T-012 tags, SurveilTrack tabs): cut-corner hairline
           boxes, the current one in bone with a red square. */}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b border-line pb-4">
