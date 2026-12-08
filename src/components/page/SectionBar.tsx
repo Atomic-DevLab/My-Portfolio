@@ -1,17 +1,20 @@
-import { Hatch } from "@/components/frames/Marks";
-import { Diagonal } from "@/components/frames/Outline";
+import { Chevrons, Hatch } from "@/components/frames/Marks";
 import { cn } from "@/lib/cn";
 
 /**
- * A section's heading (D26), after the КИБЕРСИСТЕМ section header: a
- * `//////////` stripe, the number and title, then a hairline that steps up
- * 45 degrees and ends in a red node. Only the title is read aloud; the
- * stripe, number and line are decoration. In the page boot (D29) the line
- * draws out and the node flickers on (boot.css).
+ * A section's heading (D26, reworked in D32): a `//////////` stripe, the
+ * number and title, and at the far end a bracket tag with the section's
+ * real count, in the owner's keyword grammar (`03//FILES`), and chevrons,
+ * after the tracks in the "Three FUIs" reference. The owner removed the
+ * plain hairline with its red node, then the dotted leader that replaced
+ * it (2026-12-08): open space between is the design. Only the title is
+ * read aloud; the stripe, number, tag and chevrons are decoration. In the
+ * page assembly the tag flicks on (boot.css).
  */
 export function SectionBar({
   index,
   title,
+  tag,
   id,
   as: Heading = "h2",
   className,
@@ -19,6 +22,8 @@ export function SectionBar({
   /** "01", "02"…: the section's place on the page. */
   index?: string;
   title: string;
+  /** System-voice tag with real data, e.g. "03//FILES" (src/content/keywords.ts grammar). */
+  tag?: string;
   id?: string;
   as?: "h2" | "h3";
   className?: string;
@@ -34,19 +39,17 @@ export function SectionBar({
         )}
         {title}
       </Heading>
-      <span
-        aria-hidden="true"
-        data-boot-line
-        className="relative mb-[0.55em] h-3 min-w-6 flex-1 text-line-strong sm:min-w-12"
-      >
-        <span className="absolute bottom-0 left-0 w-8 border-b border-current" />
-        <Diagonal className="bottom-0 left-8 size-3" />
-        <span className="absolute top-0 right-2 left-11 border-t border-current" />
+      <span aria-hidden="true" className="min-w-6 flex-1" />
+      {tag && (
         <span
-          data-boot-node
-          className="absolute -top-[2px] right-0 size-[5px] bg-accent"
-        />
-      </span>
+          aria-hidden="true"
+          data-boot-flick
+          className="hidden shrink-0 pb-[0.25em] type-micro whitespace-nowrap text-steel md:inline"
+        >
+          [ {tag} ]
+        </span>
+      )}
+      <Chevrons className="mb-[0.45em] h-2.5 w-4 text-line-strong" />
     </div>
   );
 }

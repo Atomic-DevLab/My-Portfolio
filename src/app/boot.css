@@ -856,7 +856,8 @@
     & [data-boot-flicker],
     & [data-page-body] > :not(:first-child),
     & [data-cta],
-    & .site-footer {
+    & .site-footer,
+    & .edge-hud {
       animation: boot-flicker-in var(--intro-rest-duration) steps(1, end)
         var(--intro-rest-start) both;
     }
@@ -991,6 +992,27 @@
           var(--i) / 3
       )
       infinite;
+  }
+}
+
+/* The edge rail's scroll gauge: its node rides the page's real scroll
+   position. A scroll-driven animation (transform, on the compositor);
+   where unsupported, or in reduced motion, the node rests at the top. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduced"]) .edge-gauge-mark {
+      animation: edge-gauge linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes edge-gauge {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
   }
 }
 

@@ -53,6 +53,66 @@ export type OutlineProps = {
  * keeps its own colour; with tone="inherit" the lines take the frame's
  * text-* class instead, for states such as hover and error.
  */
+/** The cut sizes as the CSS variables the frame parts read (hud.css). */
+export function outlineVars(cuts: Partial<Record<Corner, number>>) {
+  return {
+    ...(cuts.tl ? { "--cut-tl": `${cuts.tl}px` } : {}),
+    ...(cuts.tr ? { "--cut-tr": `${cuts.tr}px` } : {}),
+    ...(cuts.br ? { "--cut-br": `${cuts.br}px` } : {}),
+    ...(cuts.bl ? { "--cut-bl": `${cuts.bl}px` } : {}),
+  } as CSSProperties;
+}
+
+/**
+ * The frame's parts alone: fill, four edges, four diagonals, behind the
+ * content. For an element that must be something else (a link, a
+ * button) yet wear the frame: give it `hud-outline relative isolate`
+ * and `outlineVars(cuts)`, and render this inside it.
+ */
+export function OutlineArt({
+  tone = "line-strong",
+  fill = "none",
+  className,
+  fillClassName,
+}: {
+  tone?: keyof typeof tones;
+  fill?: keyof typeof fills;
+  className?: string;
+  fillClassName?: string;
+}) {
+  return (
+    <span aria-hidden="true" className={cn("hud-art", tones[tone], className)}>
+      {fill !== "none" && (
+        <span className={cn("hud-fill", fills[fill], fillClassName)} />
+      )}
+      <span className="hud-edge hud-edge-top" />
+      <span className="hud-edge hud-edge-right" />
+      <span className="hud-edge hud-edge-bottom" />
+      <span className="hud-edge hud-edge-left" />
+      {(Object.keys(diagonals) as Corner[]).map((corner) => {
+        const [x1, y1, x2, y2] = diagonals[corner];
+        return (
+          <svg
+            key={corner}
+            className={`hud-corner hud-corner-${corner}`}
+            viewBox="0 0 1 1"
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            <line
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        );
+      })}
+    </span>
+  );
+}
+
 export function Outline({
   as: Tag = "div",
   cuts = {},
@@ -63,46 +123,13 @@ export function Outline({
   children,
   ...rest
 }: OutlineProps) {
-  const vars = {
-    ...(cuts.tl ? { "--cut-tl": `${cuts.tl}px` } : {}),
-    ...(cuts.tr ? { "--cut-tr": `${cuts.tr}px` } : {}),
-    ...(cuts.br ? { "--cut-br": `${cuts.br}px` } : {}),
-    ...(cuts.bl ? { "--cut-bl": `${cuts.bl}px` } : {}),
-  } as CSSProperties;
-
   return (
     <Tag
       className={cn("hud-outline relative isolate", className)}
-      style={{ ...vars, ...style }}
+      style={{ ...outlineVars(cuts), ...style }}
       {...rest}
     >
-      <span aria-hidden="true" className={cn("hud-art", tones[tone])}>
-        {fill !== "none" && <span className={cn("hud-fill", fills[fill])} />}
-        <span className="hud-edge hud-edge-top" />
-        <span className="hud-edge hud-edge-right" />
-        <span className="hud-edge hud-edge-bottom" />
-        <span className="hud-edge hud-edge-left" />
-        {(Object.keys(diagonals) as Corner[]).map((corner) => {
-          const [x1, y1, x2, y2] = diagonals[corner];
-          return (
-            <svg
-              key={corner}
-              className={`hud-corner hud-corner-${corner}`}
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-              focusable="false"
-            >
-              <line
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-          );
-        })}
-      </span>
+      <OutlineArt tone={tone} fill={fill} />
       {children}
     </Tag>
   );

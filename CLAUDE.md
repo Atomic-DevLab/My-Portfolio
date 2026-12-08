@@ -79,20 +79,22 @@ The direction is D26 in `docs/PLAN.md` (2026-12-04): a dossier built from HUD pa
   - **Content:** the operator's words, in panels, first in the reading order.
   - **Signal:** red.
 - One focal element per screen, and at most one glow per page, on that element.
-- At most one red button on any one screen (the owner's rule, 2026-12-06). Small red lines, nodes and red text don't count. The header carries no red button, because it is on every screen. `npm run verify` checks this.
+- At most one red button on any one screen (the owner's rule, 2026-12-06), and since D32 (2026-12-08) no button has a red fill at all. Small red lines, nodes and red text don't count. The header carries no red button, because it is on every screen. `npm run verify` checks this.
 - Colors:
   - Near-black base, bone-white text, steel-grey hairlines.
-  - Signal red is the brand accent, with set jobs: the primary action, the current page, signal lines and nodes, corner pieces, invalid fields.
-  - Filled red buttons use `signal-deep` under bone text (4.9:1). On hover they turn signal red with void text (4.7:1).
+  - Signal red is the brand accent, with set jobs: the primary action's signal square, the current page, signal lines and nodes, corner pieces, invalid fields.
+  - Buttons (D32) are chamfered panels with a hairline frame and an optional index ("01"). The primary is a raised plate in a steel frame with one small red square; on hover a bone fill wipes in and the label turns void. The outline variant is the frame alone.
   - One accent family per screen. A project can set its own accent for its pages.
   - Hazard yellow is only for real warnings. Syntax colours appear only inside code windows.
 - Shapes:
   - 45-degree cuts on frames, panels and filled shapes, never rounded corners.
-  - Corner brackets mark keyboard focus.
+  - Corner brackets mark keyboard focus. Under the pointer, anything clickable gets the target lock (`TargetLock`, D32): brackets that close in with one soft flicker, centred on what the eye reads, with no label.
   - Notches, tabs, ticks, bars and `//` stripes are allowed where a library component defines them, never improvised on a page.
 - Readouts and the system voice:
   - Every readout shows real data: file IDs, counts, years, section numbers, the build and commit, the owner's base and local time.
   - No fake alarms or fake progress: no threat, trojan, breach, hack, virus, "downloading" or made-up percentages.
+  - Fictional keywords (`src/content/keywords.ts`, D32, the owner's request) follow the grammar of the owner's AKIRA and Talos designs: `NAME.YEAR`, `NAME/MK-1`, `KEY: VALUE`, `NN//WORD`, short slogans. They are decoration: hidden from screen readers, never alarms, never made-up numbers (numbers in them are real counts and years).
+  - The screen's margins carry the edge rails (`EdgeHud`, D32): vertical keyword strips between ticks and a scroll gauge from 64rem, plus readouts (route, local time, archive count, class, slogan, dial) a step larger from 105rem. Beside the content, never over it.
 - No textures: no grain, scanlines or noise. Dot fields and crosshairs are sparse vector marks, never 1px stripes.
 - Rendering:
   - Straight hairlines are CSS borders.

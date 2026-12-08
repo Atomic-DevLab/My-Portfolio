@@ -23,7 +23,7 @@ export function IconTile({
     >
       <CornerCrosses className="text-steel" />
       <div className="flex items-start justify-between gap-4">
-        <span className="grid size-14 place-items-center border border-line-strong text-bone group-hover:border-accent group-hover:text-accent-bright motion-safe:transition-colors motion-safe:duration-(--duration-control)">
+        <span className="grid size-14 place-items-center border border-line-strong text-bone group-hover:border-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)">
           <Icon name={capability.icon} className="size-7" />
         </span>
         <span

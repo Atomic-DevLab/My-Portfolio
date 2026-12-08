@@ -200,6 +200,168 @@
     }
   }
 
+  /* The target lock (D32, TargetLock.tsx): four bone brackets, placed by
+     transform on a fixed layer above the page and the header. */
+  .target-lock {
+    --lock-arm: 10px;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-exit) var(--ease-out-strong);
+  }
+
+  .target-lock[data-on] {
+    opacity: 1;
+    transition: none;
+  }
+
+  .target-lock-glitch {
+    position: absolute;
+    inset: 0;
+  }
+
+  .target-lock-corner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--lock-arm);
+    height: var(--lock-arm);
+    border: 0 solid var(--color-bone);
+    will-change: transform;
+  }
+
+  .target-lock[data-travel] .target-lock-corner {
+    transition: transform var(--duration-control) var(--ease-out-strong);
+  }
+
+  .target-lock-corner:nth-child(1) {
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .target-lock-corner:nth-child(2) {
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+
+  .target-lock-corner:nth-child(3) {
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .target-lock-corner:nth-child(4) {
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  /* The edge rails (D32, EdgeHud.tsx): fixed columns exactly as wide as
+     the margin plus the gutter, beside the content, never over it. Above
+     a cut's covers (z-25), below the header (z-30). From 105rem, where
+     the margins are wide, everything is a step larger to fill them. */
+  .edge-hud {
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .edge-hud {
+      display: block;
+    }
+  }
+
+  .edge-rail {
+    --rail-type: var(--text-micro);
+    position: fixed;
+    top: calc(var(--spacing-plate) + var(--spacing-block));
+    bottom: var(--spacing-block);
+    z-index: 26;
+    width: calc(
+      max(0px, (100vw - var(--container-content)) / 2) + var(--spacing-gutter)
+    );
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-block);
+    pointer-events: none;
+  }
+
+  .edge-rail-l {
+    left: 0;
+  }
+
+  .edge-rail-r {
+    right: 0;
+  }
+
+  .edge-vertical {
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: var(--rail-type);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .edge-tick {
+    width: 1.25rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  /* Wide screens only: the readouts. */
+  .edge-wide {
+    display: none;
+  }
+
+  /* The scroll gauge: a track and a node riding it with the page. */
+  .edge-gauge {
+    position: relative;
+    width: 1px;
+    height: 22vh;
+    background-color: var(--color-line-strong);
+  }
+
+  .edge-gauge-mark {
+    position: absolute;
+    inset: 0;
+  }
+
+  .edge-gauge-mark::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -2px;
+    width: 5px;
+    height: 5px;
+    background-color: var(--color-bone);
+  }
+
+  @media (width >= 105rem) {
+    .edge-rail {
+      --rail-type: var(--text-label);
+    }
+
+    .edge-wide {
+      display: grid;
+      justify-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: var(--rail-type);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .edge-tick {
+      width: min(5rem, 40%);
+    }
+
+    .edge-gauge {
+      height: 32vh;
+    }
+  }
+
   /* Vertical side text, read bottom to top (the ID card's strip). */
   .hud-vertical {
     writing-mode: vertical-rl;

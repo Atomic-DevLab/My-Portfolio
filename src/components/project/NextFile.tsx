@@ -18,7 +18,7 @@ export function NextFile({ next }: { next: Project }) {
         cuts={{ tl: 14, br: 14 }}
         tone="inherit"
         fill="panel"
-        className="flex items-center justify-between gap-6 p-panel text-line-strong group-hover:text-accent group-focus-visible:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)"
+        className="flex items-center justify-between gap-6 p-panel text-line-strong group-hover:text-bone group-focus-visible:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)"
       >
         <span className="grid gap-2">
           <span className="type-label text-steel">

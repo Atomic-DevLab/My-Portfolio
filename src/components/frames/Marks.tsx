@@ -139,6 +139,57 @@ export function Hatch({ className }: { className?: string }) {
 }
 
 /** `>>` chevrons (T-012), pointing right. */
+/**
+ * A track (D32), after the bottom bar in the "Three FUIs" reference: a
+ * `//` stripe between two chevrons pointing out. Structure, not a control.
+ */
+export function Track({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex items-center gap-2 text-line-strong select-none",
+        className,
+      )}
+    >
+      <svg
+        viewBox="0 0 6 10"
+        className="h-2.5 w-1.5 fill-none stroke-current"
+        focusable="false"
+      >
+        <path d="M5 1L1 5l4 4" strokeWidth={1.5} strokeLinecap="square" />
+      </svg>
+      <span className="type-label tracking-[0.05em]">{"//////////////"}</span>
+      <svg
+        viewBox="0 0 6 10"
+        className="h-2.5 w-1.5 fill-none stroke-current"
+        focusable="false"
+      >
+        <path d="M1 1l4 4-4 4" strokeWidth={1.5} strokeLinecap="square" />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * A dial (D32), after the ring between two chevrons in the "Three FUIs"
+ * reference's corner HUD. Decoration; the caller sets its size (40:16).
+ */
+export function Dial({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 40 16"
+      className={cn("shrink-0 fill-none stroke-current", className)}
+    >
+      <path d="M5 4L1 8l4 4M35 4l4 4-4 4" strokeWidth={1.5} />
+      <circle cx="20" cy="8" r="6.5" strokeWidth={1} />
+      <circle cx="20" cy="8" r="2" className="fill-current stroke-none" />
+    </svg>
+  );
+}
+
 export function Chevrons({ className }: { className?: string }) {
   return (
     <svg

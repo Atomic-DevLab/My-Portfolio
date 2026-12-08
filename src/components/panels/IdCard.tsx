@@ -1,8 +1,10 @@
+import Image from "next/image";
 import type { CSSProperties } from "react";
+import { chamferClipPath, insetChamfer } from "@/components/frames/geometry";
 import { Barcode, DotMatrix } from "@/components/frames/Marks";
 import { Outline } from "@/components/frames/Outline";
-import { BrandMark } from "@/components/hud/BrandMark";
 import { LocalTime } from "@/components/hud/LocalTime";
+import { portrait } from "@/content/operator";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -13,12 +15,22 @@ const at = (index: number) => ({ "--bi": index }) as CSSProperties;
 
 const SERIAL = "MA-000";
 
+/** The portrait slot's cut corners, and the photo's gap inside its frame. */
+const PORTRAIT_CUT = 12;
+const PORTRAIT_GAP = 3;
+const portraitClip = chamferClipPath({
+  tl: `${insetChamfer(PORTRAIT_CUT, PORTRAIT_GAP)}px`,
+  br: `${insetChamfer(PORTRAIT_CUT, PORTRAIT_GAP)}px`,
+});
+
 /**
  * The operator's identification card (the T-012 ID card): a side strip
- * with vertical text, a chamfered portrait slot holding the MA mark, real
- * data rows (with the live local time), a dot field, a barcode and a
- * serial. `focal` gives it the page's one glow (D26). In the page boot
- * (D29) its frame traces in and a band sweeps down the rows (boot.css).
+ * with vertical text, a chamfered portrait slot holding the operator's
+ * portrait (src/content/operator), real data rows (with the live local
+ * time), a dot field, a barcode and a serial. `focal` marks it as the
+ * first screen's card: its portrait loads early. In the page assembly
+ * (D31) its frame unfolds and traces in and a band sweeps down the rows
+ * (boot.css).
  */
 export function IdCard({
   focal = false,
@@ -53,19 +65,25 @@ export function IdCard({
         <div className="flex items-center gap-5">
           <div data-boot-flick style={at(1)} className="relative shrink-0">
             <Outline
-              cuts={{ tl: 12, br: 12 }}
+              cuts={{ tl: PORTRAIT_CUT, br: PORTRAIT_CUT }}
               tone="steel"
               fill="void"
-              className="grid size-28 place-items-center overflow-hidden sm:size-32"
+              className="size-28 sm:size-32"
             >
-              {focal && (
-                <span
-                  aria-hidden="true"
-                  data-boot-signal
-                  className="absolute inset-8 bg-accent/45 blur-2xl"
-                />
-              )}
-              <BrandMark className="relative [zoom:2.6]" />
+              <Image
+                src={portrait.image}
+                alt={portrait.alt}
+                sizes="128px"
+                placeholder="blur"
+                preload={focal}
+                className="absolute object-cover"
+                style={{
+                  inset: PORTRAIT_GAP,
+                  width: `calc(100% - ${PORTRAIT_GAP * 2}px)`,
+                  height: `calc(100% - ${PORTRAIT_GAP * 2}px)`,
+                  clipPath: portraitClip,
+                }}
+              />
             </Outline>
             <span
               aria-hidden="true"

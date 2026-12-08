@@ -11,6 +11,8 @@ import { about } from "@/content/about";
 import { capabilities } from "@/content/capabilities";
 import { reveal } from "@/lib/motion";
 
+const pad = (value: number) => String(value).padStart(2, "0");
+
 export const metadata: Metadata = {
   title: "About",
   description: about.lead,
@@ -52,7 +54,12 @@ export default function AboutPage() {
       </div>
 
       <section aria-labelledby="capabilities">
-        <SectionBar index="01" id="capabilities" title="Capabilities" />
+        <SectionBar
+          index="01"
+          id="capabilities"
+          title="Capabilities"
+          tag={`${pad(capabilities.length)}//MODULES`}
+        />
         <ul className="mt-block grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {capabilities.map((capability, index) => (
             <li key={capability.id}>
@@ -65,7 +72,12 @@ export default function AboutPage() {
       </section>
 
       <section aria-labelledby="how-i-work">
-        <SectionBar index="02" id="how-i-work" title="How I work" />
+        <SectionBar
+          index="02"
+          id="how-i-work"
+          title="How I work"
+          tag={`${pad(about.sections.length)}//PROTOCOLS`}
+        />
         <div className="mt-block grid grid-cols-1 gap-5 md:grid-cols-2">
           {about.sections.map((section, index) => (
             <Reveal key={section.heading} className="h-full">
@@ -88,7 +100,12 @@ export default function AboutPage() {
       </section>
 
       <section aria-labelledby="tools">
-        <SectionBar index="03" id="tools" title="Tools" />
+        <SectionBar
+          index="03"
+          id="tools"
+          title="Tools"
+          tag={`${pad(about.tools.reduce((sum, group) => sum + group.items.length, 0))}//LOADOUT`}
+        />
         <Reveal>
           <div className="mt-block grid grid-cols-1 gap-5 md:grid-cols-3">
             {about.tools.map((group) => (
@@ -113,7 +130,12 @@ export default function AboutPage() {
       </section>
 
       <section aria-labelledby="log">
-        <SectionBar index="04" id="log" title="Log" />
+        <SectionBar
+          index="04"
+          id="log"
+          title="Log"
+          tag={`${pad(about.log.length)}//ENTRIES`}
+        />
         <Reveal>
           <ol className="mt-block grid gap-px border-y border-line md:grid-cols-4 md:border-y-0 md:border-l">
             {about.log.map((entry, index) => (
