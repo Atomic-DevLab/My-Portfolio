@@ -549,34 +549,54 @@
 }
 
 /* ---------------------------------------------------------------------
-   The page assembly (D31): how every page is born.
-     planes   [data-form-plane]  the first screen's blocks: left, right,
-                                 top (the title plate), bottom (wide
-                                 content). Target brackets lock on each.
-                                 Wide screens: each stands in the side
-                                 spaces as a tilted glass screen while it
-                                 forms, then swings flat and locks.
-     frames   [data-boot-frame]  fills unfold from their centre line,
-                                 edges trace, cut corners close
-     plate    .title-plate-plate the bone plate slides in, flickering
-     slice    [data-boot-slice]  headings lock in from misregistered slices
-     flick    [data-boot-flick]  parts flick on in a cascade (--bi)
-     scan     [data-boot-scan]   paragraphs scan in under a moving line
-     lines    [data-boot-line]   section lines draw out, nodes flick on
-     sweep    [data-boot-sweep]  a band sweeps down the ID card's rows
-     signal   [data-boot-signal] the red parts switch on last (--bi)
-     backdrop [data-boot-flicker] the word and traces flicker on
-     rest     everything below the first screen, last
+   The page birth (D33): how every page comes to life.
+
+   Nothing travels: every block is born where it lives, in reading order
+   (--born), and the backdrop comes up behind it.
+     depth    [data-boot-backdrop] the backdrop fades up behind the page
+     seed     [data-form-plane]    the first screen's blocks (left, right,
+                                   top: the title plate, bottom: wide
+                                   content). Target brackets find each one
+                                   and leave once it is complete.
+     frames   [data-boot-frame]    the top edge draws from the corner, lit,
+                                   and cools; the fill extrudes down from it
+                                   with the sides; the bottom edge and the
+                                   cut corners close it. Content without
+                                   parts of its own fades up after.
+     plate    .title-plate-plate   the bone plate grows out of the title box
+     slice    [data-boot-slice]    headings shimmer in as soft slices and
+                                   pull into focus (an out-of-focus copy
+                                   fading out as the sharp text fades in)
+     flick    [data-boot-flick]    small parts power on, in an uneven
+                                   cascade (--bi, choreography.ts `place`)
+     rows     [data-boot-rows]     a list's hairlines come up with its first
+              [data-boot-row]      row; each row's line draws lit, then its
+                                   text powers on
+     scan     [data-boot-scan]     paragraphs come up under a soft scan
+     sweep    [data-boot-sweep]    a band sweeps down the ID card's rows
+     signal   [data-boot-signal]   the red parts warm up last
+     bars     .section-bar         stripes draw, the title powers on
+     rest     everything below the first screen fades up, last
    It runs under <html data-boot> (a cut, or a page load without the
    intro: "full" or "short", which sets its pace) and inside the intro
    (data-intro="play"). --boot-delay holds it back until its moment.
-   Content is in the page all along: these are covers, lines and flickers
-   over it, and every part moves by transform or opacity.
+
+   Blocks below the fold are born the same way when they scroll into
+   view (Reveal: [data-reveal="wait"], then "born"), with --reveal-delay
+   for a grid's stagger. A part inside a waiting or born block is left to
+   that block, so its birth starts fresh when it is seen.
+
+   Every time is multiplied by --boot-pace where it is used. Content is in
+   the page all along: these are covers, lights and fades over it. Every
+   part moves by transform or opacity, on the compositor: blurs are
+   static, and only their opacity moves.
+   Large parts only ramp one way (no flash); the power-on dip is kept to
+   small parts (choreography.ts `largeFlashes`).
    --------------------------------------------------------------------- */
 
-/* The planes stand partly beyond the screen's edges while they form, and
-   transformed boxes count as overflow: clip sideways, so no scrollbar
-   flashes. (Layout overflow still shows in scrollWidth, which
+/* Nothing in the birth reaches past the screen's sides now, but the root
+   still clips sideways, so a transformed part can never flash a
+   scrollbar. (Layout overflow still shows in scrollWidth, which
    `npm run verify` checks once the page has formed.) In the base layer,
    so the open menu's scroll lock (globals.css) still wins. */
 @layer base {
@@ -585,11 +605,19 @@
   }
 }
 
+/* Each block of the first screen starts `--boot-block` after the one
+   before it, in reading order. */
 [data-form-plane] {
-  /* The glass a plane stands on while it forms (wide screens): the panel
-     colour over the page's black, opaque, so scan covers can match it. */
-  --plane-glass: color-mix(in srgb, var(--color-panel) 78%, var(--color-void));
   position: relative;
+}
+
+[data-form-plane="left"] {
+  --born: calc(var(--boot-block) * var(--boot-pace));
+}
+
+[data-form-plane="right"],
+[data-form-plane="bottom"] {
+  --born: calc(var(--boot-block) * 2 * var(--boot-pace));
 }
 
 /* The title plate clips sideways (hud.css), so its brackets sit inside. */
@@ -597,7 +625,29 @@
   inset-inline: 0;
 }
 
-/* The sweep's band, parked above the rows until the boot runs it down. */
+/* The time every part counts from: the birth's start (first screen), or
+   the moment a block below the fold is seen. */
+:root:is([data-boot], [data-intro="play"]) {
+  --t0: var(--boot-delay, 0ms);
+}
+
+[data-reveal="born"] {
+  --t0: var(--reveal-delay, 0ms);
+  --born: 0ms;
+}
+
+/* A block below the fold waits unseen until it scrolls into view. */
+[data-reveal="wait"] {
+  opacity: 0;
+}
+
+/* The intro: the page is born once the box has folded and the veil
+   lifts, between the guide lines. */
+:root[data-intro="play"] {
+  --boot-delay: var(--intro-veil-start);
+}
+
+/* The sweep's band, parked above the rows until the birth runs it down. */
 .boot-sweep {
   position: absolute;
   inset: 0;
@@ -618,223 +668,399 @@
     transparent,
     color-mix(in srgb, var(--color-accent) 14%, transparent)
   );
-  translate: 0 -100%;
+  /* Fully above the rows, its red line included, whatever the rounding. */
+  translate: 0 calc(-100% - 2px);
 }
 
-/* Covers and lines for the scan, collapsed at rest. A cover is the colour
-   behind its text (--boot-cover), so it reads as the text not being there
-   yet. */
+/* A page heading's second copy (D33): the whole text, out of focus. It
+   fades out as the sharp text fades in, which reads as the heading
+   pulling into focus. The blur is static; only opacity moves, so it stays
+   on the compositor (an animated blur cannot). The overlay's boxes keep
+   both slice copies (.boot-slice). */
+[data-boot-slice]::after {
+  mask: none;
+  filter: blur(0.16em);
+}
+
+/* A row's lit line sits on its top hairline. */
+[data-boot-row] {
+  position: relative;
+}
+
+/* A scan's cover is the colour behind its text (--boot-cover), so it
+   reads as the text not being there yet. The paragraph holds the cover
+   and clips it. */
 [data-boot-scan] {
   position: relative;
 }
 
-.title-plate-box {
+[data-boot-frame] {
   --boot-cover: var(--color-panel);
-}
-
-:root:is([data-boot], [data-intro="play"]) [data-boot-scan] {
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -0.15em -0.2em;
-    background-color: var(--boot-cover, var(--color-void));
-    pointer-events: none;
-  }
-
-  /* The scan line: the top edge of a full-size box, moved down. */
-  &::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    border-top: 1px solid var(--color-bone);
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
-/* Intro timing: the page forms in the planes from --intro-form on a wide
-   screen; on a phone, or a page without planes, once the veil lifts. */
-:root[data-intro="play"] {
-  --boot-delay: var(--intro-veil-start);
-}
-
-@media (width >= 64rem) {
-  :root[data-intro="play"]:has([data-form-plane]) {
-    --boot-delay: var(--intro-form);
-  }
-}
-
-/* The planes' life: each plane, its glass and its brackets have one
-   animation each, from the plane's arrival to the end of the sequence,
-   with keyframes generated from the timeline (choreography.ts). A cut, a
-   reload or a phone's intro uses the assembly's timing: arrive, swing
-   flat while the page forms. The intro on a wide screen holds the planes
-   in the side spaces longer. */
-:root:is([data-boot], [data-intro="play"]) {
-  --plane-in-start: calc(var(--boot-delay, 0ms) + var(--boot-plane-in-start));
-  --plane-span: var(--boot-plane-span);
-  --plane-anim: plane-boot;
-  --slab-anim: slab-boot;
-  --ghost-anim: ghost-boot;
-}
-
-@media (width >= 64rem) {
-  :root[data-intro="play"]:has([data-form-plane]) {
-    --plane-in-start: var(--intro-planes-start);
-    --plane-span: var(--intro-plane-span);
-    --plane-anim: plane-intro;
-    --slab-anim: slab-intro;
-    --ghost-anim: ghost-intro;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"]) {
-    /* Each plane's target brackets lock on as it starts to form and go
-       as it locks, at every width. */
+    /* The backdrop, the far layer, fades up. It ends with the birth, on
+       a still frame: a large layer redraws when its animation ends. (A
+       camera move on the whole page, and a scale on the backdrop, were
+       tried and cost frames: both are huge layers, measured 2026-12-09.) */
+    & [data-boot-backdrop] {
+      animation: boot-depth calc(var(--boot-depth-duration) * var(--boot-pace))
+        linear calc(var(--t0) + var(--boot-depth-start) * var(--boot-pace)) both;
+    }
+
+    /* Target brackets find each block, hold, and leave once it is whole. */
     & [data-form-plane]::after {
       content: "";
-      animation: var(--ghost-anim) var(--plane-span) linear
-        var(--plane-in-start) both;
+      animation: ghost-birth calc(var(--boot-seed-life) * var(--boot-pace))
+        linear
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-seed-start) *
+            var(--boot-pace)
+        )
+        both;
     }
 
-    & [data-boot-frame] > .hud-art > .hud-fill {
-      animation: form-unfold var(--boot-plate-duration) var(--ease-in-out-heavy)
-        calc(var(--boot-delay, 0ms) + var(--boot-plate-start)) both;
-    }
-
-    & [data-boot-frame] > .hud-art > .hud-edge-top {
-      transform-origin: left;
-      animation: boot-trace-x var(--boot-trace-duration)
-        var(--ease-in-out-heavy)
-        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
-    }
-
-    & [data-boot-frame] > .hud-art > .hud-edge-right {
-      transform-origin: top;
-      animation: boot-trace-y var(--boot-trace-duration)
-        var(--ease-in-out-heavy)
-        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
-    }
-
-    & [data-boot-frame] > .hud-art > .hud-edge-bottom {
-      transform-origin: right;
-      animation: boot-trace-x var(--boot-trace-duration)
-        var(--ease-in-out-heavy)
-        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
-    }
-
-    & [data-boot-frame] > .hud-art > .hud-edge-left {
-      transform-origin: bottom;
-      animation: boot-trace-y var(--boot-trace-duration)
-        var(--ease-in-out-heavy)
-        calc(var(--boot-delay, 0ms) + var(--boot-trace-start)) both;
-    }
-
-    & [data-boot-frame] > .hud-art > .hud-corner {
-      animation: boot-flicker-in var(--boot-corners-duration) steps(1, end)
-        calc(var(--boot-delay, 0ms) + var(--boot-corners-start)) both;
-    }
-
-    & .title-plate-plate {
-      animation:
-        boot-slide-in var(--boot-plate-duration) var(--ease-out-expo)
-          calc(var(--boot-delay, 0ms) + var(--boot-plate-start)) both,
-        boot-flicker-in var(--boot-plate-duration) steps(1, end)
-          calc(var(--boot-delay, 0ms) + var(--boot-plate-start)) both;
-    }
-
-    & [data-boot-slice] {
-      --at: calc(var(--boot-delay, 0ms) + var(--boot-slice-start));
-      --for: var(--boot-slice-duration);
+    & [data-boot-slice]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      --at: calc(
+        var(--t0) + var(--born, 0ms) + var(--boot-slice-start) *
+          var(--boot-pace)
+      );
+      --for: calc(var(--boot-slice-duration) * var(--boot-pace));
 
       & > [data-slice-body] {
-        animation: slice-body var(--for) linear var(--at) both;
+        animation: slice-focus var(--for) linear var(--at) both;
       }
 
       &::before {
-        animation: slice-a var(--for) linear var(--at) both;
+        animation: slice-soft-a var(--for) linear var(--at) both;
       }
+
+      /* The out-of-focus copy (see the base styles below). */
+      &::after {
+        animation: slice-ghost var(--for) linear var(--at) both;
+      }
+    }
+
+    & [data-boot-flick]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      animation: power-on calc(var(--boot-flick-duration) * var(--boot-pace))
+        linear
+        calc(
+          var(--t0) + var(--born, 0ms) +
+            (var(--boot-flick-start) + var(--bi, 0) * var(--boot-stagger)) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & [data-boot-signal]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      animation: power-on calc(var(--boot-signal-duration) * var(--boot-pace))
+        linear
+        calc(
+          var(--t0) + var(--born, 0ms) +
+            (var(--boot-signal-start) + var(--bi, 0) * var(--boot-stagger)) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    /* A list of rows: its hairlines come up with its first row. */
+    & [data-boot-rows]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      animation: boot-fade-in
+        calc(var(--boot-flick-duration) * var(--boot-pace)) ease-out
+        calc(
+          var(--t0) + var(--born, 0ms) +
+            (var(--boot-flick-start) + var(--bi, 0) * var(--boot-stagger)) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & [data-boot-row]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      --row-at: calc(
+        var(--t0) + var(--born, 0ms) +
+          (var(--boot-flick-start) + var(--bi, 0) * var(--boot-stagger)) *
+          var(--boot-pace)
+      );
+      /* The row and its own hairline come up as its lit line draws. */
+      animation: boot-fade-in calc(var(--boot-row-gap) * var(--boot-pace))
+        ease-out var(--row-at) both;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -1px 0 auto;
+        border-top: 1px solid var(--color-bone);
+        pointer-events: none;
+        transform-origin: left;
+        animation: row-line calc(var(--boot-row-line) * var(--boot-pace)) linear
+          var(--row-at) both;
+      }
+
+      & > * {
+        animation: power-on calc(var(--boot-flick-duration) * var(--boot-pace))
+          linear calc(var(--row-at) + var(--boot-row-gap) * var(--boot-pace))
+          both;
+      }
+    }
+
+    /* The cover's top is a soft band: as it moves down, the text comes up
+       through it. The paragraph clips the cover a little outside itself,
+       so it never shades what is around it. */
+    & [data-boot-scan]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      overflow: clip;
+      overflow-clip-margin: 0.3em;
+      /* Unseen, cover and all, until its scan starts: before its shell
+         stands, a cover would show on the black. */
+      animation: boot-fade-in var(--duration-control) linear
+        calc(
+          var(--t0) + var(--born, 0ms) +
+            (var(--boot-scan-start) + var(--bi, 0) * var(--boot-stagger)) *
+            var(--boot-pace)
+        )
+        both;
 
       &::after {
-        animation: slice-b var(--for) linear var(--at) both;
+        content: "";
+        position: absolute;
+        inset: -1.6em -0.2em -0.2em;
+        background-image: linear-gradient(
+          to bottom,
+          transparent,
+          var(--boot-cover, var(--color-void)) 1.6em
+        );
+        pointer-events: none;
+        animation: scan-soft calc(var(--boot-scan-duration) * var(--boot-pace))
+          ease-in-out
+          calc(
+            var(--t0) + var(--born, 0ms) +
+              (var(--boot-scan-start) + var(--bi, 0) * var(--boot-stagger)) *
+              var(--boot-pace)
+          )
+          both;
       }
     }
 
-    & [data-boot-scan]::after {
-      transform-origin: bottom;
-      animation: form-uncover-y var(--boot-scan-duration)
-        var(--ease-in-out-heavy)
-        calc(
-          var(--boot-delay, 0ms) + var(--boot-scan-start) + var(--bi, 0) *
-            var(--boot-stagger)
-        )
-        both;
-    }
-
-    & [data-boot-scan]::before {
-      animation: boot-scanline var(--boot-scan-duration)
-        var(--ease-in-out-heavy)
-        calc(
-          var(--boot-delay, 0ms) + var(--boot-scan-start) + var(--bi, 0) *
-            var(--boot-stagger)
-        )
-        forwards;
-    }
-
-    & [data-boot-flick] {
-      animation: boot-flicker-in var(--boot-flick-duration) steps(1, end)
-        calc(
-          var(--boot-delay, 0ms) + var(--boot-flick-start) + var(--bi, 0) *
-            var(--boot-stagger)
-        )
-        both;
-    }
-
-    & [data-boot-signal] {
-      animation: boot-flicker-in var(--boot-signal-duration) steps(1, end)
-        calc(
-          var(--boot-delay, 0ms) + var(--boot-signal-start) + var(--bi, 0) *
-            var(--boot-stagger)
-        )
-        both;
-    }
-
-    & [data-boot-line] {
+    /* The bone plate grows out of the title box's slanted end; its marks
+       power on once it stands. */
+    & .title-plate-plate {
       transform-origin: left;
-      animation: boot-draw-x var(--boot-line-duration) var(--ease-out-expo)
-        calc(var(--boot-delay, 0ms) + var(--boot-line-start)) both;
+      animation: boot-draw-x calc(var(--boot-plate-duration) * var(--boot-pace))
+        var(--ease-settle)
+        calc(var(--t0) + var(--boot-plate-start) * var(--boot-pace)) both;
+
+      & > * {
+        animation: power-on calc(var(--boot-flick-duration) * var(--boot-pace))
+          linear
+          calc(
+            var(--t0) + (var(--boot-plate-start) + var(--boot-plate-duration)) *
+              var(--boot-pace)
+          )
+          both;
+      }
     }
 
-    & [data-boot-node] {
-      animation: boot-flicker-in var(--boot-node-duration) steps(1, end)
-        calc(var(--boot-delay, 0ms) + var(--boot-node-start)) both;
+    /* A frame's content that has no part of its own fades up once the
+       shell stands (a cover image, a card's text, a panel's details). */
+    &
+      [data-boot-frame]:not([data-reveal="wait"] *, [data-reveal="born"] *)
+      > :not(
+        .hud-art,
+        [data-boot-flick],
+        [data-boot-signal],
+        [data-boot-scan],
+        [data-boot-slice],
+        [data-boot-row]
+      ):not(
+        :has(
+          [data-boot-flick],
+          [data-boot-signal],
+          [data-boot-scan],
+          [data-boot-slice],
+          [data-boot-row],
+          [data-boot-frame]
+        )
+      ) {
+      animation: boot-fade-in
+        calc(var(--boot-flick-duration) * var(--boot-pace)) ease-out
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-flick-start) *
+            var(--boot-pace)
+        )
+        both;
     }
 
-    & [data-boot-sweep]::before {
-      animation: boot-sweep var(--boot-sweep-duration) var(--ease-in-out-heavy)
-        calc(var(--boot-delay, 0ms) + var(--boot-sweep-start)) both;
+    &
+      [data-boot-sweep]:not(
+        [data-reveal="wait"] *,
+        [data-reveal="born"] *
+      )::before {
+      animation: boot-sweep calc(var(--boot-sweep-duration) * var(--boot-pace))
+        ease-in-out
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-sweep-start) *
+            var(--boot-pace)
+        )
+        both;
     }
 
-    & [data-boot-flicker] {
-      animation: boot-flicker-in var(--boot-backdrop-duration) steps(1, end)
-        calc(var(--boot-delay, 0ms) + var(--boot-backdrop-start)) both;
-    }
-
-    /* Below the first screen: in once the first screen has formed. */
-    & [data-page-body] > :not(:first-child),
+    /* Below the first screen: up once the first screen has formed. A
+       section whose blocks are born as they are seen is left to them:
+       fading it would change nothing visible, and the browser would run
+       that fade on the main thread, every frame. */
+    &
+      [data-page-body]
+      > :not(:first-child, [data-reveal="wait"], [data-reveal="born"]):not(
+        :has([data-reveal="wait"], [data-reveal="born"])
+      ),
     & [data-cta] {
-      animation: boot-flicker-in var(--boot-rest-duration) steps(1, end)
-        calc(var(--boot-delay, 0ms) + var(--boot-rest-start)) both;
+      animation: boot-fade-in calc(var(--boot-rest-duration) * var(--boot-pace))
+        ease-out calc(var(--t0) + var(--boot-rest-start) * var(--boot-pace))
+        both;
+    }
+  }
+
+  /* Frames and section bars: the first screen's, and those of a block
+     below the fold once it is seen. The same score; a seen block has no
+     --born and plays at --boot-pace "reveal". */
+  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"])
+    [data-boot-frame]:not([data-reveal="wait"] *, [data-reveal="born"] *)
+    > .hud-art,
+  :root:not([data-motion="reduced"])
+    [data-reveal="born"]
+    .hud-outline
+    > .hud-art {
+    & > .hud-edge-top {
+      transform-origin: left;
+      animation: boot-draw-x calc(var(--boot-line-duration) * var(--boot-pace))
+        var(--ease-glide)
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-line-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    /* The edge's light: a bright copy with a soft halo, drawn with it,
+       then cooling to nothing. The halo is static; only its opacity
+       moves. */
+    & > .hud-edge-top::after {
+      content: "";
+      position: absolute;
+      inset: -1px 0 auto;
+      border-top: 1px solid var(--color-bone);
+      box-shadow: var(--shadow-boot-light);
+      pointer-events: none;
+      animation: boot-cool calc(var(--boot-light-life) * var(--boot-pace))
+        linear
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-line-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & > .hud-fill {
+      transform-origin: top;
+      animation: form-unfold calc(var(--boot-shell-duration) * var(--boot-pace))
+        var(--ease-settle)
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-shell-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & > :is(.hud-edge-left, .hud-edge-right) {
+      transform-origin: top;
+      animation: boot-trace-y
+        calc(var(--boot-shell-duration) * var(--boot-pace)) var(--ease-settle)
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-shell-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & > .hud-edge-bottom {
+      transform-origin: left;
+      animation: boot-draw-x calc(var(--boot-close-duration) * var(--boot-pace))
+        var(--ease-glide)
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-close-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & > .hud-corners {
+      animation: boot-fade-in
+        calc(var(--boot-close-duration) * var(--boot-pace)) ease-out
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-close-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+  }
+
+  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"])
+    .section-bar:not([data-reveal="wait"] *, [data-reveal="born"] *),
+  :root:not([data-motion="reduced"]) [data-reveal="born"] > .section-bar {
+    & > :first-child {
+      transform-origin: left;
+      animation: boot-draw-x calc(var(--boot-line-duration) * var(--boot-pace))
+        var(--ease-glide)
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-line-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    & > :is(h2, h3) {
+      animation: power-on calc(var(--boot-slice-duration) * var(--boot-pace))
+        linear
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-slice-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+
+    /* The tag and the chevrons; not the empty spacer between. */
+    & > :nth-child(n + 3):not(:empty) {
+      animation: power-on calc(var(--boot-flick-duration) * var(--boot-pace))
+        linear
+        calc(
+          var(--t0) + var(--born, 0ms) + var(--boot-flick-start) *
+            var(--boot-pace)
+        )
+        both;
+    }
+  }
+
+  /* A block below the fold, once seen: each frame's content once its
+     shell stands; anything else in the block at once, so the frames in it
+     can build. */
+  :root:not([data-motion="reduced"]) [data-reveal="born"] {
+    & .hud-outline > :not(.hud-art) {
+      animation: boot-fade-in
+        calc(var(--boot-flick-duration) * var(--boot-pace)) ease-out
+        calc(var(--t0) + var(--boot-flick-start) * var(--boot-pace)) both;
+    }
+
+    & > :not(.hud-outline, .section-bar) {
+      animation: boot-fade-in
+        calc(var(--boot-flick-duration) * var(--boot-pace)) ease-out var(--t0)
+        both;
     }
   }
 
   /* The intro's world around the page (the crosshair grid is there from
      the first paint, drawn while the screen is still): the header drops
-     in as the box folds, its parts flick on as the mark
-     lands; the backdrop and the rest of the page arrive once the planes
-     have locked. */
+     in as the box folds, its parts flick on as the mark lands; the footer
+     and the edge rails come up once the page has formed. */
   :root[data-intro="play"]:not([data-motion="reduced"]) {
     & .site-header {
       animation:
@@ -853,116 +1079,23 @@
         both;
     }
 
-    & [data-boot-flicker],
-    & [data-page-body] > :not(:first-child),
-    & [data-cta],
     & .site-footer,
     & .edge-hud {
-      animation: boot-flicker-in var(--intro-rest-duration) steps(1, end)
+      animation: boot-fade-in var(--intro-rest-duration) ease-out
         var(--intro-rest-start) both;
     }
   }
 }
 
-/* The planes (wide screens): each block of the first screen stands in the
-   side spaces, turned toward the centre like a curved display, as a dim
-   glass screen with target brackets, while the page forms on it. Then it
-   swings flat into the page and locks with one short jolt, and the glass
-   fades. Each plane carries its own perspective (perspective() in its
-   transform), so it works wherever it sits in the page. Every pose lists
-   the same functions in the same order, so they interpolate cleanly; the
-   last frame is `none`, so a page at rest has no transform at all. */
-[data-form-plane="left"] {
-  --plane-deep: perspective(1400px) translateX(-16vw) translateY(0)
-    translateZ(-760px) rotateX(0deg) rotateY(56deg);
-  --plane-pose: perspective(1400px) translateX(-6vw) translateY(0)
-    translateZ(-240px) rotateX(0deg) rotateY(34deg);
-  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock: perspective(1400px) translateX(-6px) translateY(0) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock-back: perspective(1400px) translateX(3px) translateY(0)
-    translateZ(0) rotateX(0deg) rotateY(0deg);
-  transform-origin: 0% 50%;
-}
-
-[data-form-plane="right"] {
-  --plane-deep: perspective(1400px) translateX(16vw) translateY(0)
-    translateZ(-760px) rotateX(0deg) rotateY(-56deg);
-  --plane-pose: perspective(1400px) translateX(6vw) translateY(0)
-    translateZ(-240px) rotateX(0deg) rotateY(-34deg);
-  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock: perspective(1400px) translateX(6px) translateY(0) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock-back: perspective(1400px) translateX(-3px) translateY(0)
-    translateZ(0) rotateX(0deg) rotateY(0deg);
-  transform-origin: 100% 50%;
-}
-
-/* The title plate hangs above, tilted toward the viewer from its top. */
-[data-form-plane="top"] {
-  --plane-deep: perspective(1400px) translateX(0) translateY(-10vh)
-    translateZ(-760px) rotateX(-40deg) rotateY(0deg);
-  --plane-pose: perspective(1400px) translateX(0) translateY(-2vh)
-    translateZ(-220px) rotateX(-22deg) rotateY(0deg);
-  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock: perspective(1400px) translateX(0) translateY(-5px) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock-back: perspective(1400px) translateX(0) translateY(2px)
-    translateZ(0) rotateX(0deg) rotateY(0deg);
-  transform-origin: 50% 0%;
-}
-
-/* Wide content under the title rises like a floor from its bottom edge. */
-[data-form-plane="bottom"] {
-  --plane-deep: perspective(1400px) translateX(0) translateY(12vh)
-    translateZ(-760px) rotateX(40deg) rotateY(0deg);
-  --plane-pose: perspective(1400px) translateX(0) translateY(3vh)
-    translateZ(-220px) rotateX(20deg) rotateY(0deg);
-  --plane-flat: perspective(1400px) translateX(0) translateY(0) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock: perspective(1400px) translateX(0) translateY(5px) translateZ(0)
-    rotateX(0deg) rotateY(0deg);
-  --plane-lock-back: perspective(1400px) translateX(0) translateY(-2px)
-    translateZ(0) rotateX(0deg) rotateY(0deg);
-  transform-origin: 50% 100%;
-}
-
-@media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
-  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"]) {
-    /* One transform animation for the plane's whole life (arrive, hold,
-       settle, lock, held), and one flicker as it switches on. */
-    & [data-form-plane] {
-      animation:
-        boot-flicker-in var(--boot-flick-duration) steps(1, end)
-          var(--plane-in-start) both,
-        var(--plane-anim) var(--plane-span) linear var(--plane-in-start) both;
-    }
-
-    /* Scan covers inside a plane match its glass, not the page's black. */
-    & [data-form-plane] {
-      --boot-cover: var(--plane-glass);
-    }
-
-    /* The glass: a dim screen behind the plane's content while it forms. */
-    & [data-form-plane]::before {
-      content: "";
-      position: absolute;
-      inset: -1.5rem;
-      z-index: -1;
-      border: 1px solid var(--color-line-strong);
-      background-color: var(--plane-glass);
-      pointer-events: none;
-      animation: var(--slab-anim) var(--plane-span) linear var(--plane-in-start)
-        both;
-    }
-
-    & [data-form-plane="top"]::before {
-      inset-inline: 0;
-    }
+/* Reduced motion: a block below the fold crossfades in when it is seen. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal="born"] {
+    animation: boot-fade-in var(--duration-panel) var(--ease-out-strong) both;
   }
+}
+
+:root[data-motion="reduced"] [data-reveal="born"] {
+  animation: boot-fade-in var(--duration-panel) var(--ease-out-strong) both;
 }
 
 /* ---------------------------------------------------------------------
@@ -979,9 +1112,11 @@
 /* The packets are SVG shapes, and the browser can only move SVG shapes on
    the main thread. While a sequence plays the main thread is busy (the
    page starting up, the next page loading), and a frame waiting on a late
-   packet is dropped whole, cuts and planes included (measured 2026-12-08).
+   packet is dropped whole, cuts included (measured 2026-12-08).
    So they never run during the intro, a cut stops them on the old page
-   (cut-store.ts), and on a new page they start once it has formed. */
+   (cut-store.ts), and on a new page they start once it has formed: after
+   the birth's whole score, which no pace exceeds, so their start never
+   moves when the birth is released (D33). */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"], [data-intro])
     [data-ambient="on"]
@@ -1083,15 +1218,9 @@
   }
 }
 
-@keyframes boot-slide-in {
-  from {
-    translate: 2rem 0;
-  }
-}
-
 @keyframes boot-sweep {
   from {
-    translate: 0 -100%;
+    translate: 0 calc(-100% - 2px);
   }
   to {
     translate: 0 560%;
@@ -1105,32 +1234,6 @@
   }
   to {
     scale: 1 1;
-  }
-}
-
-/* A cover shrinking off its paragraph, downward. */
-@keyframes form-uncover-y {
-  from {
-    scale: 1 1;
-  }
-  to {
-    scale: 1 0;
-  }
-}
-
-/* The scan line riding the cover's top edge, gone at the end. */
-@keyframes boot-scanline {
-  from {
-    opacity: 1;
-    translate: 0 0;
-  }
-  99.9% {
-    opacity: 1;
-    translate: 0 100%;
-  }
-  to {
-    opacity: 0;
-    translate: 0 100%;
   }
 }
 
@@ -1376,6 +1479,123 @@
   100% {
     opacity: 0;
     translate: 0 0;
+  }
+}
+
+/* The page birth (D33). */
+
+/* The backdrop: it fades up in 70% of the time, then holds, so it ends
+   with the birth. Opacity only: it is a large masked layer, and scaling it
+   cost frames (measured 2026-12-09). */
+@keyframes boot-depth {
+  0% {
+    opacity: 0;
+    animation-timing-function: var(--ease-settle);
+  }
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* A small part powering on: up, one soft dip as it warms, up. Never on a
+   large part (flash safety). */
+@keyframes power-on {
+  0% {
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  35% {
+    opacity: 0.85;
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    opacity: 0.5;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* A row's line: drawn lit from the left, then cooling onto the hairline
+   beneath it. */
+@keyframes row-line {
+  0% {
+    scale: 0 1;
+    opacity: 1;
+    animation-timing-function: var(--ease-glide);
+  }
+  55% {
+    scale: 1 1;
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    scale: 1 1;
+    opacity: 0;
+  }
+}
+
+/* A scan's cover moving down off its paragraph, soft edge first. */
+@keyframes scan-soft {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 100%;
+  }
+}
+
+/* A heading's soft slices: a brief, faint shimmer in from a little
+   beside it, converging as a spring settles, gone as the real text comes
+   into focus. One copy, every other band. */
+@keyframes slice-soft-a {
+  0% {
+    opacity: 0;
+    translate: 0.3em 0;
+    animation-timing-function: var(--ease-settle);
+  }
+  15% {
+    opacity: 0.55;
+  }
+  45% {
+    opacity: 0.55;
+    translate: 0 0;
+    animation-timing-function: ease-in;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+/* The out-of-focus copy: up as the slices arrive, gone as the sharp text
+   takes over. */
+@keyframes slice-ghost {
+  0% {
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    opacity: 0.9;
+    animation-timing-function: var(--ease-settle);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A heading's sharp text, coming up through its out-of-focus copy. */
+@keyframes slice-focus {
+  0%,
+  22% {
+    opacity: 0;
+    animation-timing-function: var(--ease-settle);
+  }
+  100% {
+    opacity: 1;
   }
 }
 

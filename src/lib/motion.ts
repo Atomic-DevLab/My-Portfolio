@@ -22,13 +22,16 @@ export const duration = {
   scene: 0.9,
 } as const;
 
-/** Sections rising into view as they scroll in. */
+/**
+ * Blocks born as they scroll into view (Reveal, D33): the page birth's
+ * score at its "reveal" pace (choreography.ts). Content that replaces
+ * other content in place rises by `distance` (--distance-rise).
+ */
 export const reveal = {
-  /** How far below its place a section starts, in px. */
+  /** How far below its place swapped-in content starts, in px. */
   distance: 16,
-  duration: 0.6,
   /** Delay between siblings in a grid, in seconds. */
-  stagger: 0.06,
+  stagger: 0.12,
   /** Share of the element that must be visible to start. */
   amount: 0.15,
 } as const;

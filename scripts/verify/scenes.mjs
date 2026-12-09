@@ -84,7 +84,8 @@ async function storyboard() {
   const frames = [];
   for (const time of times) {
     await page.eval(`(async () => {
-      for (const a of document.getAnimations()) { a.pause(); a.currentTime = ${time}; }
+      // Scroll-driven animations (the edge gauge) have no clock time.
+      for (const a of document.getAnimations()) { if (a.timeline !== document.timeline) continue; a.pause(); a.currentTime = ${time}; }
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     })()`);
     const { data } = await page.send("Page.captureScreenshot", {
@@ -299,14 +300,14 @@ async function framesOnce() {
       .filter((event) => event.name === "DrawFrame" && event.pid === parse.pid)
       .map((event) => event.ts / 1000),
   );
-  // The moving part: from the end of the still beat until the planes have
-  // landed. After that only flickers finish and parts at rest are folded
-  // back into the page, unseen.
+  // The moving part: from the end of the still beat until the page has
+  // been born and the footer and edge rails are up (D33). After that the
+  // large layers are folded back into the page on a still frame, unseen.
   return frameStats(
     events,
     parse.pid,
     first + intro.still,
-    first + intro.settle.start + intro.settle.duration,
+    first + intro.rest.start + intro.rest.duration,
   );
 }
 

@@ -89,26 +89,31 @@ export function OutlineArt({
       <span className="hud-edge hud-edge-right" />
       <span className="hud-edge hud-edge-bottom" />
       <span className="hud-edge hud-edge-left" />
-      {(Object.keys(diagonals) as Corner[]).map((corner) => {
-        const [x1, y1, x2, y2] = diagonals[corner];
-        return (
-          <svg
-            key={corner}
-            className={`hud-corner hud-corner-${corner}`}
-            viewBox="0 0 1 1"
-            preserveAspectRatio="none"
-            focusable="false"
-          >
-            <line
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        );
-      })}
+      {/* One layer for the four diagonals, so the page birth fades them in
+          as one part: a corner without a cut has no size, and fading it
+          alone would change nothing visible (boot.css). */}
+      <span className="hud-corners">
+        {(Object.keys(diagonals) as Corner[]).map((corner) => {
+          const [x1, y1, x2, y2] = diagonals[corner];
+          return (
+            <svg
+              key={corner}
+              className={`hud-corner hud-corner-${corner}`}
+              viewBox="0 0 1 1"
+              preserveAspectRatio="none"
+              focusable="false"
+            >
+              <line
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          );
+        })}
+      </span>
     </span>
   );
 }

@@ -131,6 +131,13 @@
   */
   --duration-exit: 200ms;
   --distance-rise: 16px;
+  /*
+    The light on a frame's edge as it is born (D33, boot.css): a soft
+    halo that only ever fades out. Not a resting glow: the page keeps its
+    one glow, on its focal element.
+  */
+  --shadow-boot-light: 0 0 0.375rem 0
+    color-mix(in srgb, var(--color-bone) 60%, transparent);
 
   /*
     Content replacing other content in place (the contact form's
