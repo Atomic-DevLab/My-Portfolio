@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  birthTotal,
+  BLOCKS_AFTER_FIRST,
   boot,
   bootPace,
   bootTotal,
@@ -12,12 +14,14 @@ import {
   introTotal,
   largeFlashes,
   peakFlashes,
+  place,
   revealTotal,
   scaffoldOut,
+  seedLife,
 } from "./choreography";
 
 /*
-  The rules of the cinematic sequences (D31). Interim set, kept to what the
+  The rules of the cinematic sequences (D31, D33). Interim set, kept to what the
   build needs while the owner reviews the scenes; the full pass (verify
   checks, more readability rules) follows approval.
 */
@@ -36,48 +40,82 @@ describe("the grammar: line, shell, scaffold, data, signal, lock", () => {
     }
   });
 
-  it("assembly: shells first, data next, the red signal last", () => {
-    expect(boot.plate.start).toBeLessThan(boot.slice.start);
-    expect(boot.slice.start).toBeLessThan(boot.scan.start);
-    for (const span of [boot.flick, boot.scan, boot.line, boot.sweep]) {
+  it("birth: line, then shell, then data, the red signal last", () => {
+    expect(boot.line.start).toBeLessThan(boot.shell.start);
+    expect(boot.shell.start).toBeLessThan(boot.close.start);
+    for (const span of [boot.slice, boot.flick, boot.scan, boot.sweep]) {
+      expect(span.start).toBeGreaterThan(boot.shell.start);
       expect(span.start).toBeLessThan(boot.signal.start);
     }
   });
 
-  it("assembly: every part lands within its total", () => {
-    const cascaded = [boot.flick, boot.scan, boot.signal];
-    for (const span of cascaded) {
-      expect(end(span) + boot.stagger * 3).toBeLessThanOrEqual(bootTotal);
+  it("birth: every part of the last block lands within the total", () => {
+    const last = boot.block * BLOCKS_AFTER_FIRST;
+    const cascade = place(Math.ceil(CASCADE_MAX)) * boot.stagger;
+    expect(last + end(boot.flick) + cascade).toBeLessThanOrEqual(bootTotal);
+    expect(
+      last + end(boot.signal) + place(2) * boot.stagger,
+    ).toBeLessThanOrEqual(bootTotal);
+    for (const span of [boot.scan, boot.sweep, boot.slice, boot.cool]) {
+      expect(last + end(span)).toBeLessThanOrEqual(bootTotal);
     }
-    expect(end(boot.flick) + boot.stagger * CASCADE_MAX).toBeLessThanOrEqual(
-      bootTotal,
-    );
-    expect(end(boot.planeSettle)).toBeLessThanOrEqual(bootTotal);
-    expect(end(boot.rest)).toBeLessThanOrEqual(bootTotal);
+    expect(last + seedLife).toBeLessThanOrEqual(bootTotal);
+    expect(end(boot.depth)).toBe(bootTotal);
+    expect(end(boot.rest)).toBe(bootTotal);
+  });
+
+  it("birth: the cascade is uneven but keeps its order", () => {
+    const places = Array.from({ length: 11 }, (_, i) => place(i));
+    for (let i = 1; i < places.length; i++) {
+      expect(places[i]).toBeGreaterThan(places[i - 1]);
+    }
+    const gaps = places.slice(1).map((value, i) => value - places[i]);
+    expect(new Set(gaps.map((gap) => gap.toFixed(2))).size).toBeGreaterThan(3);
+  });
+
+  it("birth: 1.8 s on a first visit, 0.9 s on a repeat (the owner's call)", () => {
+    expect(birthTotal(bootPace.full)).toBe(1800);
+    expect(birthTotal(bootPace.intro)).toBe(1800);
+    expect(birthTotal(bootPace.short)).toBe(900);
+    expect(birthTotal(bootPace.reveal)).toBeLessThanOrEqual(900);
+  });
+
+  it("birth: a block's parts stay in reading order", () => {
+    expect(boot.seed.start).toBeLessThanOrEqual(boot.line.start);
+    expect(end(boot.line)).toBeLessThanOrEqual(boot.cool.start);
+    expect(boot.plate.start).toBeGreaterThan(boot.line.start);
+    expect(end(boot.seed)).toBeLessThan(boot.seedOut.start);
+    expect(boot.rowGap).toBeLessThan(boot.rowLine);
   });
 });
 
 describe("the intro", () => {
-  it("forms the page in the planes before they settle", () => {
-    expect(intro.form + bootTotal).toBeLessThanOrEqual(
-      intro.settle.start + intro.settle.duration / 2,
-    );
-  });
+  const birth = birthTotal(bootPace.intro);
 
-  it("a phone's page forms before the clock ends", () => {
-    expect(
-      intro.veil.start + bootTotal * bootPace.introCompact,
-    ).toBeLessThanOrEqual(intro.total);
+  it("is born once the box has folded, before the clock ends", () => {
+    expect(intro.veil.start).toBeGreaterThanOrEqual(intro.fold.start);
+    expect(intro.veil.start + birth).toBeLessThanOrEqual(intro.total);
   });
 
   it("everything lands before the clock ends", () => {
-    for (const span of [intro.flight, intro.settle, intro.rest]) {
+    for (const span of [intro.flight, intro.scaffoldOut, intro.rest]) {
       expect(end(span)).toBeLessThanOrEqual(introTotal());
     }
   });
 
+  it("the footer, rails and guide lines finish with the page", () => {
+    expect(end(intro.rest)).toBe(intro.veil.start + birth);
+    expect(end(intro.scaffoldOut)).toBeLessThanOrEqual(
+      intro.veil.start + birth,
+    );
+  });
+
   it("shows the mark before it leaves", () => {
     expect(end(intro.markFill)).toBeLessThanOrEqual(intro.flight.start);
+  });
+
+  it("holds the booted box long enough to read", () => {
+    expect(intro.fold.start - end(intro.boxTitle)).toBeGreaterThanOrEqual(600);
   });
 });
 
@@ -116,7 +154,7 @@ describe("scene cuts", () => {
     expect(cutTotal("short")).toBeLessThan(cutTotal("full"));
   });
 
-  it("the guide lines leave once the planes lock", () => {
+  it("the guide lines leave as the page completes", () => {
     expect(end(scaffoldOut("full"))).toBeLessThanOrEqual(revealTotal("full"));
   });
 });
@@ -141,9 +179,6 @@ describe("flash safety (WCAG 2.3.1, CLAUDE.md Motion rule 8)", () => {
 
 /** A time as choreographyCss writes it: stretched by the scene console. */
 const css = (ms: number) => `calc(${ms}ms * var(--slowmo, 1))`;
-/** An assembly time: also multiplied by its pace. */
-const paced = (ms: number) =>
-  `calc(${ms}ms * var(--slowmo, 1) * var(--boot-pace, 1))`;
 
 describe("choreographyCss", () => {
   it("exposes every timing as a custom property", () => {
@@ -157,18 +192,26 @@ describe("choreographyCss", () => {
       `--intro-box-title-duration:${css(intro.boxTitle.duration)}`,
     );
     expect(choreographyCss).toContain(
-      `--boot-sweep-start:${paced(boot.sweep.start)}`,
+      `--boot-sweep-start:${css(boot.sweep.start)}`,
     );
-    expect(choreographyCss).toContain(`--boot-stagger:${paced(boot.stagger)}`);
+    expect(choreographyCss).toContain(`--boot-stagger:${css(boot.stagger)}`);
     expect(choreographyCss.startsWith(":root{")).toBe(true);
   });
 
-  it("sets the pace of each kind of assembly", () => {
+  it("sets the pace of each kind of birth", () => {
     expect(choreographyCss).toContain(
       `:root[data-boot="full"]{--boot-pace:${bootPace.full}}`,
     );
     expect(choreographyCss).toContain(
       `:root[data-boot="short"]{--boot-pace:${bootPace.short}}`,
     );
+    expect(choreographyCss).toContain(
+      `[data-reveal="born"]{--boot-pace:${bootPace.reveal}}`,
+    );
+  });
+
+  it("writes the curves as linear() easing that ends at 1", () => {
+    expect(choreographyCss).toMatch(/--ease-settle:linear\(0, [^)]*, 1\)/);
+    expect(choreographyCss).toMatch(/--ease-glide:linear\(0, [^)]*, 1\)/);
   });
 });

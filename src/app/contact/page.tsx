@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { PageShell } from "@/components/page/PageShell";
 import { SectionBar } from "@/components/page/SectionBar";
@@ -8,6 +7,7 @@ import { Panel } from "@/components/panels/Panel";
 import { LocalTime } from "@/components/hud/LocalTime";
 import { contact } from "@/content/contact";
 import { site } from "@/content/site";
+import { bootAt } from "@/lib/choreography";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -37,7 +37,7 @@ export default function ContactPage() {
             title={contact.form.name}
             tag="UPLINK: FORM"
           />
-          <div data-boot-flick style={{ "--bi": 2 } as CSSProperties}>
+          <div data-boot-flick style={bootAt(2)}>
             <ContactForm className="mt-block" />
           </div>
         </section>

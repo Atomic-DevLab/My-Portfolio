@@ -4,6 +4,7 @@ import { DataRows } from "@/components/panels/DataRows";
 import { categories } from "@/content/projects";
 import { cn } from "@/lib/cn";
 import type { Project } from "@/lib/types";
+import { bootAt } from "@/lib/choreography";
 
 /**
  * A file's spec sheet (D26), the T-012 ID card applied to a project: a
@@ -28,6 +29,7 @@ export function SpecSheet({
     >
       <div
         aria-hidden="true"
+        data-boot-flick
         className="flex items-center justify-center border-r border-line py-6"
       >
         <span className="hud-vertical type-micro whitespace-nowrap text-steel">
@@ -35,11 +37,17 @@ export function SpecSheet({
         </span>
       </div>
       <div className="p-panel">
-        <p aria-hidden="true" className="type-label text-steel">
+        <p
+          aria-hidden="true"
+          data-boot-flick
+          style={bootAt(1)}
+          className="type-label text-steel"
+        >
           [ Spec // {project.fileId} ]
         </p>
         <DataRows
           className="mt-5"
+          bootFrom={2}
           rows={[
             ["Role", project.role],
             ["Year", project.year],
@@ -49,6 +57,8 @@ export function SpecSheet({
         />
         <div
           aria-hidden="true"
+          data-boot-flick
+          style={bootAt(7)}
           className="mt-5 flex items-end justify-between gap-4"
         >
           <DotMatrix cols={8} rows={3} gap={7} className="text-line-strong" />

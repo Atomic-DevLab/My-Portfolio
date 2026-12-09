@@ -1,9 +1,9 @@
-import type { CSSProperties } from "react";
 import { DotMatrix } from "@/components/frames/Marks";
 import { Outline } from "@/components/frames/Outline";
 import { BrandMark } from "@/components/hud/BrandMark";
 import { SliceText } from "@/components/motion/SliceText";
 import { Label } from "@/components/ui/Label";
+import { bootAt } from "@/lib/choreography";
 
 export type TitlePlateProps = {
   /** Bracket label parts: real metadata, e.g. ["Archive", "03 files"]. */
@@ -22,9 +22,9 @@ export type TitlePlateProps = {
  * title box holding the label and the h1, and a bone plate with the page
  * number and the mark. On wide screens the box's end and the plate's edge
  * slant in parallel (src/app/hud.css). The plate is decoration.
- * In the page assembly (D31) it is a plane of its own: it hangs in depth
- * above the page as it forms, the box builds itself, the title locks in,
- * the plate slides in, then it swings flat (boot.css).
+ * In the page birth (D33) it is the first block: target brackets find it,
+ * the box draws and extrudes, the title pulls into focus, the bone plate
+ * grows out of the box's slanted end and the lead comes up (boot.css).
  */
 export function TitlePlate({
   label,
@@ -71,7 +71,7 @@ export function TitlePlate({
       {lead && (
         <p
           data-boot-scan
-          style={{ "--bi": 2 } as CSSProperties}
+          style={bootAt(2)}
           className="mt-block max-w-prose type-lead text-steel"
         >
           {lead}

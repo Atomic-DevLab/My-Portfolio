@@ -123,9 +123,10 @@
    The intro (D31). Hidden unless the boot script (src/lib/intro-script.ts)
    marks <html data-intro>:
      play   one timeline from the first paint: the horizon draws, the box
-            unfolds on it and boots, guide lines reach the side spaces,
-            the page is born there (boot.css), then the box folds, the
-            mark flies into the header, and the page swings flat and locks
+            unfolds on it and boots, guide lines mark the content's edges;
+            then the box folds, the mark flies into the header, the veil
+            lifts and the page is born in place between the guides
+            (boot.css, D33)
      still  reduced motion: the finished box over the veil, shown still
      fade   reduced motion: the overlay fades out
      skip   any input: the overlay fades out fast, the page is just there
@@ -147,24 +148,19 @@
   display: block;
   pointer-events: none;
   /* Failsafe: if the boot script ever stops, the overlay still leaves. */
-  animation: intro-failsafe 0s linear calc(6s * var(--slowmo, 1)) forwards;
+  animation: intro-failsafe 0s linear
+    calc(var(--intro-total) + 1000ms * var(--slowmo, 1)) forwards;
 }
 
-/* The veil hides the page until the box folds: on a phone, where the page
-   forms flat once the box is gone, and on a page without planes. Below
-   the header (z-30), so the header still drops in over it. */
+/* The veil hides the page until the box folds; then it lifts and the
+   page is born in place (D33). Below the header (z-30), so the header
+   still drops in over it. */
 :root[data-intro] .intro-veil {
   position: fixed;
   inset: 0;
   z-index: 25;
   display: block;
   background-color: var(--color-void);
-}
-
-@media (width >= 64rem) {
-  :root[data-intro="play"]:has([data-form-plane]) .intro-veil {
-    display: none;
-  }
 }
 
 /* The clock: a part whose animation lasts the whole intro. Its end tells

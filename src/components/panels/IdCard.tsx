@@ -1,5 +1,4 @@
 import Image from "next/image";
-import type { CSSProperties } from "react";
 import { chamferClipPath, insetChamfer } from "@/components/frames/geometry";
 import { Barcode, DotMatrix } from "@/components/frames/Marks";
 import { Outline } from "@/components/frames/Outline";
@@ -7,11 +6,9 @@ import { LocalTime } from "@/components/hud/LocalTime";
 import { portrait } from "@/content/operator";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
+import { bootAt as at } from "@/lib/choreography";
 import { cn } from "@/lib/cn";
 import { DataRows } from "./DataRows";
-
-/** A place in the page boot's cascade (boot.css). */
-const at = (index: number) => ({ "--bi": index }) as CSSProperties;
 
 const SERIAL = "MA-000";
 
@@ -28,9 +25,9 @@ const portraitClip = chamferClipPath({
  * with vertical text, a chamfered portrait slot holding the operator's
  * portrait (src/content/operator), real data rows (with the live local
  * time), a dot field, a barcode and a serial. `focal` marks it as the
- * first screen's card: its portrait loads early. In the page assembly
- * (D31) its frame unfolds and traces in and a band sweeps down the rows
- * (boot.css).
+ * first screen's card: its portrait loads early. In the page birth (D33)
+ * its frame draws and extrudes, its parts power on, its rows fill one by
+ * one and a band sweeps down them (boot.css).
  */
 export function IdCard({
   focal = false,

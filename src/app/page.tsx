@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { Reveal } from "@/components/motion/Reveal";
 import { SliceText } from "@/components/motion/SliceText";
 import { PageShell } from "@/components/page/PageShell";
@@ -12,10 +11,8 @@ import { Label } from "@/components/ui/Label";
 import { capabilities } from "@/content/capabilities";
 import { featured } from "@/content/projects";
 import { site } from "@/content/site";
+import { bootAt as at } from "@/lib/choreography";
 import { reveal } from "@/lib/motion";
-
-/** A place in the page boot's cascade (boot.css). */
-const at = (index: number) => ({ "--bi": index }) as CSSProperties;
 
 /** Home shows the first three capabilities; About shows them all. */
 const SHOWN_CAPABILITIES = 3;

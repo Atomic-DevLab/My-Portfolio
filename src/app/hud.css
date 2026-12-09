@@ -76,6 +76,11 @@
     border-left-width: 1px;
   }
 
+  .hud-corners {
+    position: absolute;
+    inset: 0;
+  }
+
   /* A diagonal joins the centres of the two edges it connects, which sit
      half a hairline inside the box. */
   .hud-corner {

@@ -1,9 +1,14 @@
 "use client";
 
 import { useInView } from "motion/react";
-import * as m from "motion/react-m";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { ease, reveal } from "@/lib/motion";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { reveal } from "@/lib/motion";
 
 type RevealProps = {
   children: ReactNode;
@@ -13,16 +18,20 @@ type RevealProps = {
 };
 
 /**
- * A block that rises and fades in as it scrolls into view.
+ * A block below the fold that is born as it scrolls into view (D33): the
+ * same birth as the first screen (boot.css), at its own pace. Its frames
+ * draw their lit edge and extrude, then their content fades up.
  *
  * Content first (CLAUDE.md rule 9): the server HTML shows the block
  * normally. When the page loads, a block that is already on screen is left
- * alone. Only a block below the fold is hidden, while still off screen,
- * and then revealed as the visitor reaches it. Nothing above the fold ever
- * waits for JavaScript, and without JavaScript everything stays visible.
+ * to the page's own birth. Only a block below the fold waits, unseen
+ * (data-reveal="wait"), while still off screen, and is born ("born") as the
+ * visitor reaches it. Nothing above the fold ever waits for JavaScript,
+ * and without JavaScript everything stays visible.
  *
- * Transform and opacity only. With reduced motion the rise is dropped by
- * MotionConfig and the fade remains.
+ * CSS does the motion: switching the attribute starts the block's
+ * animations, which only restyles the block. In reduced motion the block
+ * crossfades in instead.
  */
 export function Reveal({ children, delay = 0, className }: RevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -37,29 +46,22 @@ export function Reveal({ children, delay = 0, className }: RevealProps) {
     }
   }, []);
 
-  const hidden = waiting && !inView;
+  const state = waiting ? (inView ? "born" : "wait") : "";
 
   return (
-    <m.div
+    <div
       ref={attach}
-      data-reveal=""
+      data-reveal={state}
       className={className}
-      initial={false}
-      animate={
-        hidden
-          ? { opacity: 0, y: reveal.distance, transition: { duration: 0 } }
-          : {
-              opacity: 1,
-              y: 0,
-              transition: {
-                duration: reveal.duration,
-                ease: ease.outExpo,
-                delay,
-              },
-            }
+      style={
+        delay
+          ? ({
+              "--reveal-delay": `calc(${Math.round(delay * 1000)}ms * var(--slowmo, 1))`,
+            } as CSSProperties)
+          : undefined
       }
     >
       {children}
-    </m.div>
+    </div>
   );
 }

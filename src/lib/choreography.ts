@@ -1,20 +1,21 @@
 /*
   The cinematic sequences: the intro, the scene cuts between pages and the
-  page assembly. CSS runs them (src/app/boot.css, transitions.css); this
-  file is the one source of their timing (CLAUDE.md Motion rule 6, through
-  src/lib/motion.ts).
+  page birth. CSS runs them (src/app/boot.css, transitions.css); this file
+  is the one source of their timing and curves (CLAUDE.md Motion rule 6,
+  through src/lib/motion.ts).
 
-  D31 (2026-12-08), after the owner's review of D30 and the "Three FUIs /
-  Platonic Dialogs" reference: one grammar for every sequence, slower, so
-  each stage reads.
+  D31 (2026-12-08) set one grammar for every sequence:
 
     line -> shell -> scaffold -> data -> signal -> lock
 
-  A line draws across the dark. A screen unfolds from it and its target
-  brackets lock on. Guide lines reach out to the side spaces. The page is
-  born there: its halves arrive from deep space as tilted screens, their
-  frames unfold, the data resolves, the red signal switches on last. Then
-  the screens swing flat into the page and lock with one short jolt.
+  D33 (2026-12-09), after the owner's review: the cut screens stay as they
+  are, but the page that follows must come to life, not assemble. Nothing
+  travels. Every block is born where it lives: target brackets find it, its
+  top edge draws lit from the corner and cools, the shell extrudes down from
+  that line, the data resolves (headings pull into focus, paragraphs come
+  up under a soft scan, rows fill one by one), the red signal warms up last.
+  Behind it, the backdrop comes up out of the dark. Light ramps instead of
+  on/off flicker, and curves are springs instead of a snap.
 
   The root layout turns these numbers into CSS custom properties
   (`choreographyCss`), so CSS and the scripts that switch states read the
@@ -24,73 +25,139 @@
   Times are milliseconds from the start of the sequence.
 */
 
+import type { CSSProperties } from "react";
+
 export type Span = { readonly start: number; readonly duration: number };
 type Timeline = Readonly<Record<string, Span | number>>;
 
 export const end = (span: Span) => span.start + span.duration;
 
 /**
- * The page assembly (D31): how a page is born, in the order a HUD screen
- * boots. Times count from its --boot-delay and are multiplied by its pace
- * (`bootPace`): the intro plays it in full, a cut faster.
+ * The page birth (D33): how a page comes to life. This is its score, at
+ * pace 1. Times count from the block's own start: blocks start in reading
+ * order, `block` apart (the title plate, then the left block, then the
+ * right and the bottom ones). The backdrop and the rest of the page
+ * count from the birth's start. CSS multiplies every time by the
+ * pace (`bootPace`) where it uses it, so each kind of birth plays the same
+ * score at its own speed.
  *
- * - ghost, slab: each plane's target brackets lock on, and the plane shows
- *   as a dim glass screen (wide screens).
- * - plate, trace, corners: each frame's fill unfolds from its centre line,
- *   then its edges trace and its cut corners close.
- * - slice, flick, scan, line, node, sweep: the data resolves. Headings
- *   lock in from misregistered slices, small parts flick on in a cascade
- *   (--bi), paragraphs scan in, lines draw, the ID card is swept.
- * - signal: the red parts switch on last.
- * - planeIn, planeSettle: in a cut or a reload, the planes arrive in the
- *   side spaces and swing flat while the page forms (the intro holds them
- *   there longer, `intro.settle`).
- * - rest: everything below the first screen.
+ * - seed, seedOut: target brackets find the block, then leave once it is
+ *   complete (first screen only).
+ * - line, cool: the top edge draws from the corner, lit, then cools to its
+ *   resting colour.
+ * - shell, close: the fill extrudes down from that line with the side
+ *   edges; the bottom edge and the cut corners close it.
+ * - plate: the title plate's bone plate grows out of the title box.
+ * - slice: headings converge from soft slices and pull into focus.
+ * - flick: small parts power on, in an uneven cascade (--bi, `place`);
+ *   rows draw their line lit, then their text powers on (`rowGap` later).
+ * - scan: paragraphs come up under a soft-edged scan.
+ * - sweep: a band sweeps down the ID card's rows.
+ * - signal: the red parts warm up last.
+ * - depth: the backdrop fades up (in 70% of it, then holds, so this large
+ *   layer ends with the birth, on a still frame). A camera move on the
+ *   whole page and a scale on the backdrop were tried and cost frames
+ *   (both are huge layers), so nothing large moves.
+ * - rest: everything below the first screen fades up.
  */
 export const boot = {
-  ghost: { start: 0, duration: 560 },
-  plate: { start: 160, duration: 440 },
-  trace: { start: 260, duration: 560 },
-  corners: { start: 760, duration: 180 },
-  slice: { start: 380, duration: 640 },
-  flick: { start: 440, duration: 240 },
-  /** Between the parts of a cascade (--bi on each part). */
-  stagger: 95,
-  scan: { start: 760, duration: 560 },
-  line: { start: 600, duration: 620 },
-  node: { start: 1180, duration: 240 },
-  sweep: { start: 980, duration: 900 },
-  signal: { start: 1560, duration: 280 },
-  backdrop: { start: 0, duration: 700 },
-  planeIn: { start: 0, duration: 560 },
-  planeSettle: { start: 460, duration: 1460 },
-  rest: { start: 1720, duration: 320 },
+  block: 120,
+  seed: { start: 0, duration: 520 },
+  seedOut: { start: 1240, duration: 360 },
+  line: { start: 60, duration: 520 },
+  cool: { start: 580, duration: 560 },
+  shell: { start: 300, duration: 560 },
+  close: { start: 760, duration: 240 },
+  plate: { start: 420, duration: 520 },
+  slice: { start: 420, duration: 760 },
+  flick: { start: 520, duration: 320 },
+  /** Between two places of a cascade (--bi). */
+  stagger: 70,
+  /** A row's line draws this long; its text powers on `rowGap` later. */
+  rowLine: 300,
+  rowGap: 90,
+  scan: { start: 640, duration: 640 },
+  sweep: { start: 860, duration: 860 },
+  signal: { start: 1200, duration: 320 },
+  depth: { start: 0, duration: 2000 },
+  rest: { start: 1560, duration: 440 },
 } as const;
 
-/** The furthest place in any cascade (--bi): the ID card's last row. */
-export const CASCADE_MAX = 9;
+/** The blocks after the first: the left one, then the right and bottom. */
+export const BLOCKS_AFTER_FIRST = 2;
 
-/** The whole assembly at pace 1, until its last part has landed. */
-export const bootTotal = 2140;
+/** The whole birth at pace 1 (the score), until its last part has landed. */
+export const bootTotal = 2000;
 
 /**
- * How fast each kind of assembly plays (a multiplier on `boot`): the intro
- * on a wide screen in full, a phone's intro and the cuts faster.
+ * How fast each kind of birth plays (a multiplier on `boot`), the owner's
+ * call on 2026-12-09: the intro and a first visit to a section in 1.8 s, a
+ * repeat or a reload in 0.9 s, and a block born as it scrolls into view at
+ * the repeat's pace (it happens often, like a repeat).
  */
 export const bootPace = {
-  intro: 1,
-  introCompact: 0.55,
-  full: 0.72,
+  intro: 0.9,
+  full: 0.9,
   short: 0.45,
+  reveal: 0.45,
 } as const;
 
 export type BootKind = "full" | "short";
 
+/*
+  The cascade's places (--bi). An even beat (0, 1, 2, ...) reads as a
+  template; a fixed uneven one reads as data arriving. Fixed, not random,
+  so every storyboard repeats exactly.
+*/
+const STEPS = [1, 0.65, 1.35, 0.8, 1.2, 0.7, 1.3, 0.9, 1.1, 0.75, 1.25, 0.85];
+
+/** The place of the cascade's `index`th part: about `index`, unevenly. */
+export function place(index: number) {
+  let sum = 0;
+  for (let i = 0; i < index; i++) sum += STEPS[i % STEPS.length];
+  return Math.round(sum * 100) / 100;
+}
+
+/** A part's place in the birth's cascade, as its style (boot.css). */
+export const bootAt = (index: number) =>
+  ({ "--bi": place(index) }) as CSSProperties;
+
+/** The furthest place used by any cascade: the home hero's track. */
+export const CASCADE_MAX = place(10);
+
+/*
+  The curves, as CSS `linear()` easing: a list of points the browser joins
+  with straight segments, so any curve can be drawn, and it still runs on
+  the compositor. A cubic-bezier cannot draw a spring.
+*/
+
+const linear = (curve: (t: number) => number, points = 24) =>
+  `linear(${Array.from({ length: points + 1 }, (_, i) =>
+    i === points ? 1 : Math.round(curve(i / points) * 10000) / 10000,
+  ).join(", ")})`;
+
 /**
- * The intro (D31). Once per session, on the session's first page; any key,
- * click or tap skips it. All times count from the first paint, and the
- * whole sequence is one CSS timeline, so nothing restyles the page while
- * it moves.
+ * Settle: a critically damped spring let go from rest. It starts softly,
+ * moves decisively and settles for a long time, with no bounce. Its
+ * stiffness is chosen so it has settled to within 0.1% at the end:
+ * (1 + ω) e^-ω = 0.001.
+ */
+const OMEGA = 9.23;
+export const settleCurve = linear(
+  (t) => 1 - (1 + OMEGA * t) * Math.exp(-OMEGA * t),
+);
+
+/** Glide: an exponential approach, for lines drawing out. */
+const GLIDE = 5;
+export const glideCurve = linear(
+  (t) => (1 - Math.exp(-GLIDE * t)) / (1 - Math.exp(-GLIDE)),
+);
+
+/**
+ * The intro (D31, page birth since D33). Once per session, on the
+ * session's first page; any key, click or tap skips it. All times count
+ * from the first paint, and the whole sequence is one CSS timeline, so
+ * nothing restyles the page while it moves.
  */
 export const intro = {
   /**
@@ -116,23 +183,22 @@ export const intro = {
   /** The operator's name locks in. */
   boxTitle: { start: 1440, duration: 600 },
   bar: { start: 1720, duration: 320 },
-  /** The page's planes arrive from deep space into the side spaces. */
-  planes: { start: 1400, duration: 780 },
-  /** The page assembly in the planes starts here (its --boot-delay). */
-  form: 1580,
-  fold: { start: 3580, duration: 280 },
-  flight: { start: 3580, duration: 640 },
-  header: { start: 3680, duration: 440 },
+  /** The box holds, readable, then folds; the mark flies to the header. */
+  fold: { start: 2800, duration: 280 },
+  flight: { start: 2800, duration: 640 },
+  header: { start: 2900, duration: 440 },
   headerStagger: 60,
-  /** The planes swing flat into the page and lock. */
-  settle: { start: 3720, duration: 760 },
-  scaffoldOut: { start: 3660, duration: 460 },
-  /** A phone, or a page without planes: the veil lifts, the page forms. */
-  veil: { start: 3580, duration: 260 },
-  /** Below the first screen, the backdrop: in once the planes land. */
-  rest: { start: 4260, duration: 360 },
+  /**
+   * The veil lifts and the page is born between the guide lines, at the
+   * intro's pace: 1.8 s, until 4600.
+   */
+  veil: { start: 2800, duration: 260 },
+  /** The guide lines leave as the page completes. */
+  scaffoldOut: { start: 4100, duration: 460 },
+  /** The footer and the edge rails, as the page completes. */
+  rest: { start: 4200, duration: 400 },
   /** The whole intro, from the first paint. */
-  total: 4860,
+  total: 4800,
   /** Reduced motion: the finished box shows this long, then fades. */
   hold: 400,
   fade: 320,
@@ -147,8 +213,8 @@ export const intro = {
  * At `push`, with nothing on screen moving, the new page is requested;
  * the browser swaps pages while the screen is still, so the swap never
  * stutters. Once the page is in, the reveal: the box folds, the covers
- * open, and the new page is born in the side spaces (the assembly, from
- * `form`, at the cut's pace).
+ * open, and the new page is born (the birth, from `form`, at the cut's
+ * pace).
  *
  * Times up to `push` count from the click; the rest count from the moment
  * the new page is in (`pageReady`).
@@ -193,9 +259,12 @@ export const cut = {
 
 export type CutKind = "full" | "short";
 
+/** The birth's length at a pace, rounded to whole milliseconds. */
+export const birthTotal = (pace: number) => Math.round(bootTotal * pace);
+
 /** From the page's arrival: until the new page has formed. */
 export function revealTotal(kind: CutKind) {
-  return cut[kind].form + Math.round(bootTotal * bootPace[kind]);
+  return cut[kind].form + birthTotal(bootPace[kind]);
 }
 
 /** The whole cut, from the click, when the page is ready in time. */
@@ -203,10 +272,9 @@ export function cutTotal(kind: CutKind) {
   return cut[kind].push + revealTotal(kind);
 }
 
-/** From the page's arrival: when the guide lines fade (the planes lock). */
+/** From the page's arrival: the guide lines leave as the page completes. */
 export function scaffoldOut(kind: CutKind): Span {
-  const lock = end(boot.planeSettle) * bootPace[kind];
-  return { start: cut[kind].form + Math.round(lock) - 320, duration: 420 };
+  return { start: revealTotal(kind) - 600, duration: 420 };
 }
 
 /** The intro, from the first paint, until the clock ends it. */
@@ -222,21 +290,14 @@ export const ambient = {
 
 /**
  * Flashes over large areas, which WCAG 2.3.1 counts (small elements are
- * below its area threshold): at most three in any one second. The planes
- * flick on once as they arrive (both at the same moment), and the title
- * plate's bone plate flickers as it slides in. Cut times assume the page
- * was ready right at the push.
+ * below its area threshold): at most three in any one second. Since D33
+ * the page birth has none: large parts (the backdrop, the
+ * fills, the title plate, the sections below) only ramp one way, and the
+ * power-on dip is kept to small parts. The cut overlay's flash is small.
  */
 export function largeFlashes(sequence: CutKind | "intro"): number[] {
-  if (sequence === "intro") {
-    return [intro.planes.start + intro.planes.duration * 0.15];
-  }
-  const pace = bootPace[sequence];
-  const arrival = cut[sequence].push + cut[sequence].form;
-  return [
-    arrival + boot.planeIn.duration * 0.15 * pace,
-    arrival + (boot.plate.start + boot.plate.duration * 0.55) * pace,
-  ];
+  void sequence;
+  return [];
 }
 
 /** The most flashes inside any window of `windowMs`. */
@@ -257,157 +318,82 @@ const kebab = (key: string) =>
 /**
  * A time as CSS. `--slowmo` stretches every cinematic time at once: 1 is
  * normal, 4 plays four times slower. Only the scene console (non-production
- * builds) ever sets it. The assembly's times are also multiplied by
- * `--boot-pace`, set per kind of assembly (below).
+ * builds) ever sets it. The birth's times are multiplied by `--boot-pace`
+ * where boot.css uses them, not here: a custom property is computed where
+ * it is declared, so a pace multiplied in on :root could never change for
+ * a part of the page (a block born on scroll).
  */
-const time = (ms: number, paced = false) =>
-  paced
-    ? `calc(${ms}ms * var(--slowmo, 1) * var(--boot-pace, 1))`
-    : `calc(${ms}ms * var(--slowmo, 1))`;
+const time = (ms: number) => `calc(${ms}ms * var(--slowmo, 1))`;
 
-function variables(prefix: string, timeline: Timeline, paced = false) {
+function variables(prefix: string, timeline: Timeline) {
   return Object.entries(timeline).flatMap(([key, value]) => {
     const name = `--${prefix}-${kebab(key)}`;
     return typeof value === "number"
-      ? [`${name}:${time(value, paced)}`]
+      ? [`${name}:${time(value)}`]
       : [
-          `${name}-start:${time(value.start, paced)}`,
-          `${name}-duration:${time(value.duration, paced)}`,
+          `${name}-start:${time(value.start)}`,
+          `${name}-duration:${time(value.duration)}`,
         ];
   });
 }
-
-/*
-  Whole-life keyframes for the planes and their target brackets.
-
-  Chrome runs an animation on the compositor (smooth while the page is
-  busy loading or rendering) only if it is the only animation on that
-  property of that element (measured 2026-12-08: a second animation on
-  the same property sends both to the main thread). So a plane does not
-  get an arrival and a settle animation: it gets one animation that
-  arrives, holds and settles, its keyframe offsets computed here from the
-  timeline. The poses come from each plane's custom properties (boot.css).
-  Times are ms from the plane's arrival.
-*/
 
 /** A keyframe offset, as CSS. */
 const offset = (ms: number, total: number) =>
   `${Number(((ms / total) * 100).toFixed(3))}%`;
 
-export type PlaneLife = {
-  /** When the plane reaches its pose in the side space. */
-  inEnd: number;
-  /** When its target brackets start to lock on. */
-  lockStart: number;
-  settleStart: number;
-  settleDuration: number;
-  /**
-   * Flat, but still animating, until here: the end of the whole sequence.
-   * When an animation on a layer ends, the browser folds the layer back
-   * into the page and redraws that part of it (up to 280 ms, measured
-   * 2026-12-08). Held until nothing else moves, the redraw is unseen. The
-   * plane's glass and brackets are held just as long, for the same reason.
-   */
-  holdUntil: number;
-};
+/**
+ * The target brackets' life on a block: they appear a little wide and
+ * close in on it as a spring settles, hold while it forms, and fade once
+ * it is complete. One animation for their whole life (one per property
+ * per element keeps it on the compositor). Times from the block's start.
+ */
+export const seedLife = end(boot.seedOut) - boot.seed.start;
 
-/** The intro: arrive with the planes, hold while the page forms, settle. */
-export const introPlane: PlaneLife = {
-  inEnd: intro.planes.duration,
-  lockStart: intro.form + boot.ghost.start - intro.planes.start,
-  settleStart: intro.settle.start - intro.planes.start,
-  settleDuration: intro.settle.duration,
-  holdUntil: intro.total - intro.planes.start,
-};
-
-/** A cut or a reload: arrive, then swing flat while the page forms. */
-export const bootPlane: PlaneLife = {
-  inEnd: end(boot.planeIn) - boot.planeIn.start,
-  lockStart: boot.ghost.start - boot.planeIn.start,
-  settleStart: boot.planeSettle.start - boot.planeIn.start,
-  settleDuration: boot.planeSettle.duration,
-  holdUntil: bootTotal - boot.planeIn.start,
-};
-
-export const lifeSpan = (life: PlaneLife) =>
-  Math.max(life.holdUntil, life.settleStart + life.settleDuration);
-
-const step = "animation-timing-function:steps(1,end)";
-
-/** The plane: from deep space, to its pose, flat, the lock, held. */
-function planeKeyframes(name: string, life: PlaneLife, settleEase: string) {
-  const total = lifeSpan(life);
-  const reach = Math.min(life.inEnd, life.settleStart);
-  const settle = (fraction: number) =>
-    offset(life.settleStart + life.settleDuration * fraction, total);
+function ghostKeyframes() {
+  const at = (ms: number) => offset(ms - boot.seed.start, seedLife);
   return [
-    `@keyframes ${name}{`,
-    `0%{transform:var(--plane-deep);animation-timing-function:var(--ease-out-expo)}`,
-    reach < life.settleStart
-      ? `${offset(reach, total)}{transform:var(--plane-pose)}`
-      : "",
-    `${offset(life.settleStart, total)}{transform:var(--plane-pose);animation-timing-function:${settleEase}}`,
-    `${settle(0.88)}{transform:var(--plane-flat);${step}}`,
-    `${settle(0.92)}{transform:var(--plane-lock);${step}}`,
-    `${settle(0.96)}{transform:var(--plane-lock-back);${step}}`,
-    `${settle(1)},100%{transform:none}}`,
-  ].join("");
-}
-
-/** The glass: there while the page forms, gone in the swing's first 40%. */
-function slabKeyframes(name: string, life: PlaneLife) {
-  const total = lifeSpan(life);
-  const settle = (fraction: number) =>
-    offset(life.settleStart + life.settleDuration * fraction, total);
-  return `@keyframes ${name}{0%,${settle(0)}{opacity:1}${settle(0.4)},100%{opacity:0}}`;
-}
-
-/** The brackets: lock on as the page starts to form, go as it locks. */
-function ghostKeyframes(name: string, life: PlaneLife) {
-  const total = lifeSpan(life);
-  const lock = (fraction: number) =>
-    offset(life.lockStart + boot.ghost.duration * fraction, total);
-  const settle = (fraction: number) =>
-    offset(life.settleStart + life.settleDuration * fraction, total);
-  return [
-    `@keyframes ${name}{`,
-    `0%,${lock(0)}{opacity:0;scale:1.14;animation-timing-function:var(--ease-out-expo)}`,
-    `${lock(0.12)}{opacity:1}`,
-    `${lock(0.7)}{opacity:1;scale:1;${step}}`,
-    `${lock(0.78)}{opacity:0.3;${step}}`,
-    `${lock(0.86)}{opacity:1;scale:1}`,
-    `${settle(0.85)}{opacity:1}`,
-    `${settle(1)},100%{opacity:0;scale:1}}`,
+    `@keyframes ghost-birth{`,
+    `0%{opacity:0;scale:1.06;animation-timing-function:var(--ease-settle)}`,
+    `${at(end(boot.seed))}{opacity:1;scale:1}`,
+    `${at(boot.seedOut.start)}{opacity:1;scale:1;animation-timing-function:ease-in}`,
+    `100%{opacity:0;scale:1}}`,
   ].join("");
 }
 
 /**
- * Every timing above as CSS custom properties on :root, and the pace of
- * each kind of assembly: <html data-boot="full|short"> for a cut or a
- * reload, and a phone's intro (below 64rem, where the planes stay flat).
- * Then the planes' and brackets' whole-life keyframes.
+ * A top edge's light: on as the edge draws, held while it draws, then
+ * cooling to nothing, which leaves the edge's own resting colour.
+ */
+export const lightLife = end(boot.cool) - boot.line.start;
+
+function coolKeyframes() {
+  const cool = offset(boot.cool.start - boot.line.start, lightLife);
+  return `@keyframes boot-cool{0%,${cool}{opacity:1;animation-timing-function:ease-out}100%{opacity:0}}`;
+}
+
+/**
+ * Every timing above as CSS custom properties on :root, the two curves,
+ * and the pace of each kind of birth: <html data-boot="full|short"> for a
+ * cut or a reload, and a block born as it scrolls into view. Then the
+ * generated keyframes.
  */
 export const choreographyCss = [
-  `:root{--boot-pace:${bootPace.intro};${[
+  `:root{--boot-pace:${bootPace.intro};--ease-settle:${settleCurve};--ease-glide:${glideCurve};${[
     ...variables("cut-full", cut.full),
     ...variables("cut-short", cut.short),
     `--cut-full-scaffold-out-start:${time(scaffoldOut("full").start)}`,
     `--cut-full-scaffold-out-duration:${time(scaffoldOut("full").duration)}`,
     `--cut-wait-blink:${time(cut.wait.blink)}`,
     ...variables("intro", intro),
-    ...variables("boot", boot, true),
+    ...variables("boot", boot),
     ...variables("ambient", ambient),
-    `--boot-total:${time(bootTotal, true)}`,
-    `--intro-plane-span:${time(lifeSpan(introPlane))}`,
-    `--boot-plane-span:${time(lifeSpan(bootPlane), true)}`,
+    `--boot-total:${time(bootTotal)}`,
+    `--boot-seed-life:${time(seedLife)}`,
+    `--boot-light-life:${time(lightLife)}`,
   ].join(";")}}`,
-  planeKeyframes("plane-intro", introPlane, "var(--ease-in-out-heavy)"),
-  planeKeyframes("plane-boot", bootPlane, "var(--ease-out-strong)"),
-  slabKeyframes("slab-intro", introPlane),
-  slabKeyframes("slab-boot", bootPlane),
-  ghostKeyframes("ghost-intro", introPlane),
-  ghostKeyframes("ghost-boot", bootPlane),
+  ghostKeyframes(),
+  coolKeyframes(),
   `:root[data-boot="full"]{--boot-pace:${bootPace.full}}`,
   `:root[data-boot="short"]{--boot-pace:${bootPace.short}}`,
-  `@media (width < 64rem){:root[data-intro]{--boot-pace:${bootPace.introCompact}}}`,
+  `[data-reveal="born"]{--boot-pace:${bootPace.reveal}}`,
 ].join("");
