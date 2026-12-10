@@ -552,8 +552,9 @@
    The page birth (D33): how every page comes to life.
 
    Nothing travels: every block is born where it lives, in reading order
-   (--born), and the backdrop comes up behind it.
-     depth    [data-boot-backdrop] the backdrop fades up behind the page
+   (--born), in front of a backdrop that is there from the first frame
+   (it never moves or fades: a camera move, a scale and a fade on it were
+   each tried and cost frames or load speed, measured 2026-12-09/10).
      seed     [data-form-plane]    the first screen's blocks (left, right,
                                    top: the title plate, bottom: wide
                                    content). Target brackets find each one
@@ -572,7 +573,8 @@
      rows     [data-boot-rows]     a list's hairlines come up with its first
               [data-boot-row]      row; each row's line draws lit, then its
                                    text powers on
-     scan     [data-boot-scan]     paragraphs come up under a soft scan
+     scan     [data-boot-scan]     paragraphs come up under a soft scan, and
+                                   so do images in a frame
      sweep    [data-boot-sweep]    a band sweeps down the ID card's rows
      signal   [data-boot-signal]   the red parts warm up last
      bars     .section-bar         stripes draw, the title powers on
@@ -641,10 +643,10 @@
   opacity: 0;
 }
 
-/* The intro: the page is born once the box has folded and the veil
-   lifts, between the guide lines. */
+/* The intro: the page is born a beat after the box has folded and the
+   veil has begun to lift, between the guide lines. */
 :root[data-intro="play"] {
-  --boot-delay: var(--intro-veil-start);
+  --boot-delay: var(--intro-form);
 }
 
 /* The sweep's band, parked above the rows until the birth runs it down. */
@@ -687,28 +689,19 @@
   position: relative;
 }
 
-/* A scan's cover is the colour behind its text (--boot-cover), so it
-   reads as the text not being there yet. The paragraph holds the cover
-   and clips it. */
+/* A scan's cover is the page's black, so it reads as the text not being
+   there yet: invisible on the black before a panel stands, a barely
+   darker band sweeping off the text after. The text itself stays drawn
+   under it: browsers count a paragraph as painted when it is drawn, even
+   covered, but not while it is transparent, and the largest paragraph is
+   often what the page's load speed (LCP) is measured by. The paragraph
+   holds the cover and clips it. */
 [data-boot-scan] {
   position: relative;
 }
 
-[data-boot-frame] {
-  --boot-cover: var(--color-panel);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"]) {
-    /* The backdrop, the far layer, fades up. It ends with the birth, on
-       a still frame: a large layer redraws when its animation ends. (A
-       camera move on the whole page, and a scale on the backdrop, were
-       tried and cost frames: both are huge layers, measured 2026-12-09.) */
-    & [data-boot-backdrop] {
-      animation: boot-depth calc(var(--boot-depth-duration) * var(--boot-pace))
-        linear calc(var(--t0) + var(--boot-depth-start) * var(--boot-pace)) both;
-    }
-
     /* Target brackets find each block, hold, and leave once it is whole. */
     & [data-form-plane]::after {
       content: "";
@@ -810,15 +803,6 @@
     & [data-boot-scan]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
       overflow: clip;
       overflow-clip-margin: 0.3em;
-      /* Unseen, cover and all, until its scan starts: before its shell
-         stands, a cover would show on the black. */
-      animation: boot-fade-in var(--duration-control) linear
-        calc(
-          var(--t0) + var(--born, 0ms) +
-            (var(--boot-scan-start) + var(--bi, 0) * var(--boot-stagger)) *
-            var(--boot-pace)
-        )
-        both;
 
       &::after {
         content: "";
@@ -827,7 +811,7 @@
         background-image: linear-gradient(
           to bottom,
           transparent,
-          var(--boot-cover, var(--color-void)) 1.6em
+          var(--color-void) 1.6em
         );
         pointer-events: none;
         animation: scan-soft calc(var(--boot-scan-duration) * var(--boot-pace))
@@ -835,6 +819,37 @@
           calc(
             var(--t0) + var(--born, 0ms) +
               (var(--boot-scan-start) + var(--bi, 0) * var(--boot-stagger)) *
+              var(--boot-pace)
+          )
+          both;
+      }
+    }
+
+    /* An image in a frame, the same way: drawn from the start, under a
+       cover of the page's black that scans off it once the shell stands.
+       Fading it in from transparent would hide it from the browser's count
+       of the page's largest paint until the fade ended. */
+    &
+      [data-boot-frame]:not([data-reveal="wait"] *, [data-reveal="born"] *)
+      > :has(img) {
+      position: relative;
+      overflow: clip;
+
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        inset: -1.5rem -1px -1px;
+        background-image: linear-gradient(
+          to bottom,
+          transparent,
+          var(--color-void) 1.5rem
+        );
+        pointer-events: none;
+        animation: scan-soft calc(var(--boot-scan-duration) * var(--boot-pace))
+          ease-in-out
+          calc(
+            var(--t0) + var(--born, 0ms) + var(--boot-flick-start) *
               var(--boot-pace)
           )
           both;
@@ -878,7 +893,8 @@
           [data-boot-scan],
           [data-boot-slice],
           [data-boot-row],
-          [data-boot-frame]
+          [data-boot-frame],
+          img
         )
       ) {
       animation: boot-fade-in
@@ -1483,20 +1499,6 @@
 }
 
 /* The page birth (D33). */
-
-/* The backdrop: it fades up in 70% of the time, then holds, so it ends
-   with the birth. Opacity only: it is a large masked layer, and scaling it
-   cost frames (measured 2026-12-09). */
-@keyframes boot-depth {
-  0% {
-    opacity: 0;
-    animation-timing-function: var(--ease-settle);
-  }
-  70%,
-  100% {
-    opacity: 1;
-  }
-}
 
 /* A small part powering on: up, one soft dip as it warms, up. Never on a
    large part (flash safety). */

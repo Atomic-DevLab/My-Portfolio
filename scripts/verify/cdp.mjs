@@ -91,6 +91,13 @@ export async function launch({ intro = false, gpu = false } = {}) {
       "--no-first-run",
       "--no-default-browser-check",
       "--hide-scrollbars",
+      // A fresh Edge profile downloads components, its on-device AI model
+      // among them: about 840 MB per throwaway profile, which filled the
+      // disk on 2026-12-10. Measured with these flags: 19 MB.
+      "--disable-component-update",
+      "--disable-background-networking",
+      "--disable-sync",
+      "--disable-features=OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction,OptimizationHints,OnDeviceModelBackgroundDownload",
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${profile}`,
       "about:blank",

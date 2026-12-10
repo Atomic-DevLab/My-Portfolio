@@ -11,11 +11,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 export function AmbientRegion({
   className,
   children,
-  ...data
 }: {
   className?: string;
   children: ReactNode;
-} & { [key: `data-${string}`]: string | boolean | undefined }) {
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,7 +28,7 @@ export function AmbientRegion({
   }, []);
 
   return (
-    <div ref={ref} aria-hidden="true" className={className} {...data}>
+    <div ref={ref} aria-hidden="true" className={className}>
       {children}
     </div>
   );

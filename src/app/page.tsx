@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
 import { SliceText } from "@/components/motion/SliceText";
 import { PageShell } from "@/components/page/PageShell";
@@ -13,6 +14,13 @@ import { featured } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { reveal } from "@/lib/motion";
+import { plates } from "@/content/pages";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  description: site.description,
+  path: "/",
+});
 
 /** Home shows the first three capabilities; About shows them all. */
 const SHOWN_CAPABILITIES = 3;
@@ -42,7 +50,7 @@ export default function HomePage() {
       >
         <div data-form-plane="left" className="lg:col-span-7">
           <div data-boot-flick>
-            <Label parts={["Dossier", "MA-000", String(site.established)]} />
+            <Label parts={plates.home.label} />
           </div>
           <SliceText
             id="hero-title"

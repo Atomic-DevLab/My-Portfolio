@@ -4,24 +4,20 @@ import { PageShell } from "@/components/page/PageShell";
 import { Archive, ArchiveView } from "@/components/project/Archive";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
+import { plates } from "@/content/pages";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "Work",
+export const metadata: Metadata = pageMetadata({
+  title: plates.work.title,
   description: site.workIntro,
-};
-
-const count = String(projects.length).padStart(2, "0");
+  path: "/work",
+});
 
 export default function WorkPage() {
   return (
     <PageShell
       backdrop="Archive"
-      plate={{
-        label: ["Archive", `${count} files`],
-        title: "Work",
-        number: "001",
-        lead: site.workIntro,
-      }}
+      plate={plates.work}
       cta={{
         href: "/contact",
         label: "Start a conversation",

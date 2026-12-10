@@ -13,17 +13,14 @@ const packets = ["packet-a", "packet-b", "packet-c"];
  * owner found them extra. Lowest contrast on the page, so it never
  * competes with text. Decoration: hidden, ignores the pointer, not printed.
  *
- * Motion (D33): the backdrop is the far layer of the page's birth: it
- * fades up and settles a little less than the page (data-boot-backdrop),
- * and small data packets travel along the traces now and then, only while
- * the backdrop is on screen (AmbientRegion, boot.css).
+ * Motion (D33): the backdrop is there from the first frame, and the page
+ * is born in front of it. Small data packets travel along the traces now
+ * and then, only while the backdrop is on screen (AmbientRegion,
+ * boot.css).
  */
 export function Backdrop({ word }: { word: string }) {
   return (
-    <AmbientRegion
-      data-boot-backdrop
-      className="hud-print-hidden pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,54rem)] overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
-    >
+    <AmbientRegion className="hud-print-hidden pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,54rem)] overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]">
       <span className="absolute top-[6%] right-[-0.04em] font-display text-[length:var(--text-backdrop)] leading-(--text-backdrop--line-height) whitespace-nowrap text-transparent uppercase [-webkit-text-stroke:1px_var(--color-line)]">
         {word}
       </span>

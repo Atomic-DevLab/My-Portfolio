@@ -60,7 +60,6 @@ describe("the grammar: line, shell, scaffold, data, signal, lock", () => {
       expect(last + end(span)).toBeLessThanOrEqual(bootTotal);
     }
     expect(last + seedLife).toBeLessThanOrEqual(bootTotal);
-    expect(end(boot.depth)).toBe(bootTotal);
     expect(end(boot.rest)).toBe(bootTotal);
   });
 
@@ -92,9 +91,11 @@ describe("the grammar: line, shell, scaffold, data, signal, lock", () => {
 describe("the intro", () => {
   const birth = birthTotal(bootPace.intro);
 
-  it("is born once the box has folded, before the clock ends", () => {
+  it("is born a beat after the box folds, before the clock ends", () => {
     expect(intro.veil.start).toBeGreaterThanOrEqual(intro.fold.start);
-    expect(intro.veil.start + birth).toBeLessThanOrEqual(intro.total);
+    expect(intro.form - intro.fold.start).toBeGreaterThanOrEqual(120);
+    expect(intro.form).toBeLessThan(end(intro.veil));
+    expect(intro.form + birth).toBeLessThanOrEqual(intro.total);
   });
 
   it("everything lands before the clock ends", () => {
@@ -104,10 +105,8 @@ describe("the intro", () => {
   });
 
   it("the footer, rails and guide lines finish with the page", () => {
-    expect(end(intro.rest)).toBe(intro.veil.start + birth);
-    expect(end(intro.scaffoldOut)).toBeLessThanOrEqual(
-      intro.veil.start + birth,
-    );
+    expect(end(intro.rest)).toBe(intro.form + birth);
+    expect(end(intro.scaffoldOut)).toBeLessThanOrEqual(intro.form + birth);
   });
 
   it("shows the mark before it leaves", () => {

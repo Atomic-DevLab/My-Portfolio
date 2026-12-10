@@ -50,6 +50,7 @@ export function FileCover({
             alt=""
             sizes={sizes}
             placeholder="blur"
+            preload={preload}
             className="block size-full object-cover"
           />
         </ViewTransition>

@@ -10,13 +10,16 @@ import { Tag } from "@/components/ui/Tag";
 import { about } from "@/content/about";
 import { capabilities } from "@/content/capabilities";
 import { reveal } from "@/lib/motion";
+import { plates } from "@/content/pages";
+import { pageMetadata } from "@/lib/metadata";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-export const metadata: Metadata = {
-  title: "About",
+export const metadata: Metadata = pageMetadata({
+  title: plates.about.title,
   description: about.lead,
-};
+  path: "/about",
+});
 
 /*
   The operator profile (D26): the ID card beside the introduction, then
@@ -27,12 +30,7 @@ export default function AboutPage() {
   return (
     <PageShell
       backdrop="Profile"
-      plate={{
-        label: ["Operator", "Profile"],
-        title: "About",
-        number: "002",
-        lead: about.lead,
-      }}
+      plate={plates.about}
       cta={{
         href: "/contact",
         label: "Start a conversation",

@@ -6,25 +6,19 @@ import { DataRows } from "@/components/panels/DataRows";
 import { Panel } from "@/components/panels/Panel";
 import { LocalTime } from "@/components/hud/LocalTime";
 import { contact } from "@/content/contact";
-import { site } from "@/content/site";
 import { bootAt } from "@/lib/choreography";
+import { plates } from "@/content/pages";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "Contact",
+export const metadata: Metadata = pageMetadata({
+  title: plates.contact.title,
   description: contact.lead,
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
-    <PageShell
-      backdrop="Comms"
-      plate={{
-        label: ["Comms", site.base, site.timeZoneLabel],
-        title: "Contact",
-        number: "003",
-        lead: contact.lead,
-      }}
-    >
+    <PageShell backdrop="Comms" plate={plates.contact}>
       <div className="grid grid-cols-1 items-start gap-section lg:grid-cols-12 lg:gap-x-12">
         <section
           aria-labelledby="send-a-message"

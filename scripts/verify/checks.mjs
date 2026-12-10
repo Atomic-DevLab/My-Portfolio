@@ -54,10 +54,8 @@ try {
     { width: 1536, height: 864, mobile: false, scale: 1.25 },
   ];
   // Fast-forwards the page birth to its end, so the layout is measured as
-  // it rests. While a page is born its camera scale reaches a little past
-  // the screen's edges (the root clips that: it cannot scroll), and after the
-  // phone layouts a headless page stops advancing animations, so waiting
-  // for them is not enough.
+  // it rests. After the phone layouts a headless page stops advancing
+  // animations, so waiting for them is not enough.
   const formed = () =>
     page.eval(`(() => {
       for (const animation of document.getAnimations()) {
@@ -862,8 +860,8 @@ try {
     const blank = await form(comms);
     const trap = await comms.eval(`(() => {
       // The wrapper clips the field, so its box is what anyone can see.
-      // Its layout size, not its drawn one: while the page is born the
-      // camera scales the whole page a little (D33).
+      // Its layout size, not its drawn one, which transforms can change
+      // while the page is born.
       const el = document.querySelector("#contact-website");
       const wrapper = el.closest("[aria-hidden=true]");
       const clipped = wrapper && getComputedStyle(wrapper).overflow === "hidden";
