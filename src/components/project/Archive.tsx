@@ -107,7 +107,12 @@ export function ArchiveView({
           <li key={project.slug}>
             {/* A small stagger across each row of three. */}
             <Reveal delay={(index % 3) * reveal.stagger} className="h-full">
-              <ProjectCard project={project} sizes={SIZES} />
+              {/* The first file is on the Work page's first screen. */}
+              <ProjectCard
+                project={project}
+                sizes={SIZES}
+                preload={index === 0}
+              />
             </Reveal>
           </li>
         ))}

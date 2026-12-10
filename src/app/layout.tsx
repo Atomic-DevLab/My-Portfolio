@@ -16,6 +16,8 @@ import { buildCutTargets } from "@/lib/cut-targets";
 import { martianMono, michroma, saira } from "@/lib/fonts";
 import { introScript } from "@/lib/intro-script";
 import "./globals.css";
+import { defaultTitle } from "@/lib/metadata";
+import { siteUrl } from "@/lib/site-url";
 
 // Every route must be fully static (CLAUDE.md: every page is statically
 // generated). The build fails if anything would render per request. It also
@@ -23,12 +25,26 @@ import "./globals.css";
 // notFound() can still send a real 404 status instead of a streamed 200.
 export const ensureStatic = "navigation";
 
+// The base for every absolute address in the metadata (share images,
+// canonical links), and the defaults a page without its own share tags
+// keeps (the 404 page). Pages set theirs with pageMetadata.
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: {
-    default: `${site.name} | ${site.role}`,
+    default: defaultTitle,
     template: `%s | ${site.name}`,
   },
   description: site.description,
+  applicationName: site.name,
+  authors: [{ name: site.name, url: site.github.href }],
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: "en_US",
+    title: defaultTitle,
+    description: site.description,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 /*

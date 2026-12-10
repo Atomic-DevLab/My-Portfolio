@@ -14,8 +14,9 @@
   top edge draws lit from the corner and cools, the shell extrudes down from
   that line, the data resolves (headings pull into focus, paragraphs come
   up under a soft scan, rows fill one by one), the red signal warms up last.
-  Behind it, the backdrop comes up out of the dark. Light ramps instead of
-  on/off flicker, and curves are springs instead of a snap.
+  The backdrop is there from the first frame; the page is born in front of
+  it. Light ramps instead of on/off flicker, and curves are springs instead
+  of a snap.
 
   The root layout turns these numbers into CSS custom properties
   (`choreographyCss`), so CSS and the scripts that switch states read the
@@ -36,10 +37,9 @@ export const end = (span: Span) => span.start + span.duration;
  * The page birth (D33): how a page comes to life. This is its score, at
  * pace 1. Times count from the block's own start: blocks start in reading
  * order, `block` apart (the title plate, then the left block, then the
- * right and the bottom ones). The backdrop and the rest of the page
- * count from the birth's start. CSS multiplies every time by the
- * pace (`bootPace`) where it uses it, so each kind of birth plays the same
- * score at its own speed.
+ * right and the bottom ones). The rest of the page counts from the birth's
+ * start. CSS multiplies every time by the pace (`bootPace`) where it uses
+ * it, so each kind of birth plays the same score at its own speed.
  *
  * - seed, seedOut: target brackets find the block, then leave once it is
  *   complete (first screen only).
@@ -54,10 +54,6 @@ export const end = (span: Span) => span.start + span.duration;
  * - scan: paragraphs come up under a soft-edged scan.
  * - sweep: a band sweeps down the ID card's rows.
  * - signal: the red parts warm up last.
- * - depth: the backdrop fades up (in 70% of it, then holds, so this large
- *   layer ends with the birth, on a still frame). A camera move on the
- *   whole page and a scale on the backdrop were tried and cost frames
- *   (both are huge layers), so nothing large moves.
  * - rest: everything below the first screen fades up.
  */
 export const boot = {
@@ -79,7 +75,6 @@ export const boot = {
   scan: { start: 640, duration: 640 },
   sweep: { start: 860, duration: 860 },
   signal: { start: 1200, duration: 320 },
-  depth: { start: 0, duration: 2000 },
   rest: { start: 1560, duration: 440 },
 } as const;
 
@@ -188,17 +183,21 @@ export const intro = {
   flight: { start: 2800, duration: 640 },
   header: { start: 2900, duration: 440 },
   headerStagger: 60,
-  /**
-   * The veil lifts and the page is born between the guide lines, at the
-   * intro's pace: 1.8 s, until 4600.
-   */
+  /** The veil lifts as the box folds. */
   veil: { start: 2800, duration: 260 },
+  /**
+   * The page is born between the guide lines, at the intro's pace: 1.8 s,
+   * until 4760. It starts a beat after the fold, not with it: the fold,
+   * the mark's flight, the veil and the birth's first frames starting
+   * together cost frames (measured 2026-12-09).
+   */
+  form: 2960,
   /** The guide lines leave as the page completes. */
-  scaffoldOut: { start: 4100, duration: 460 },
+  scaffoldOut: { start: 4260, duration: 460 },
   /** The footer and the edge rails, as the page completes. */
-  rest: { start: 4200, duration: 400 },
+  rest: { start: 4360, duration: 400 },
   /** The whole intro, from the first paint. */
-  total: 4800,
+  total: 4960,
   /** Reduced motion: the finished box shows this long, then fades. */
   hold: 400,
   fade: 320,
@@ -291,9 +290,9 @@ export const ambient = {
 /**
  * Flashes over large areas, which WCAG 2.3.1 counts (small elements are
  * below its area threshold): at most three in any one second. Since D33
- * the page birth has none: large parts (the backdrop, the
- * fills, the title plate, the sections below) only ramp one way, and the
- * power-on dip is kept to small parts. The cut overlay's flash is small.
+ * the page birth has none: large parts (the fills, the title plate, the
+ * sections below) only ramp one way, and the power-on dip is kept to
+ * small parts. The cut overlay's flash is small.
  */
 export function largeFlashes(sequence: CutKind | "intro"): number[] {
   void sequence;

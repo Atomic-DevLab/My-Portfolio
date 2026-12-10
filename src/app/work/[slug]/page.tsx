@@ -7,6 +7,8 @@ import { FileCover } from "@/components/project/FileCover";
 import { FileSections } from "@/components/project/FileSections";
 import { NextFile } from "@/components/project/NextFile";
 import { SpecSheet } from "@/components/project/SpecSheet";
+import { projectPlate } from "@/content/pages";
+import { pageMetadata } from "@/lib/metadata";
 import {
   fileNumber,
   getProject,
@@ -27,7 +29,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = getProject(slug);
   return project
-    ? { title: project.title, description: project.summary }
+    ? pageMetadata({
+        title: project.title,
+        description: project.summary,
+        path: `/work/${project.slug}`,
+      })
     : { title: "Page not found" };
 }
 
@@ -47,13 +53,7 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
       <PageShell
         as="article"
         backdrop={fileNumber(project.fileId)}
-        plate={{
-          label: [project.fileId, ...project.tags, String(project.year)],
-          decode: true,
-          title: project.title,
-          number: fileNumber(project.fileId),
-          lead: project.summary,
-        }}
+        plate={{ ...projectPlate(project), decode: true }}
         cta={{
           href: "/contact",
           label: "Start a conversation",

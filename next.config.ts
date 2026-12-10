@@ -4,7 +4,9 @@ import { projectSlugs } from "./src/content/projects/slugs";
 
 // Matches /work/<anything that is not a known slug>. `(?!...)` is a
 // negative lookahead: the pattern fails for exactly the listed slugs.
-const knownSlugs = projectSlugs.join("|");
+// The Work page's own share image is served at /work/opengraph-image, so
+// that name is known too.
+const knownSlugs = [...projectSlugs, "opengraph-image"].join("|");
 
 // The commit this build comes from, for the footer's build readout (D26).
 // Vercel provides it; locally, git does. Read once, at build time.

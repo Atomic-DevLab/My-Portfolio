@@ -22,6 +22,8 @@ type ProjectCardProps = {
   as?: "h2" | "h3";
   /** How wide the cover renders in this grid. */
   sizes: string;
+  /** Load the cover early: the card is part of the first screen. */
+  preload?: boolean;
 };
 
 /**
@@ -34,6 +36,7 @@ export function ProjectCard({
   project,
   as: Heading = "h2",
   sizes,
+  preload = false,
 }: ProjectCardProps) {
   return (
     <Link
@@ -60,7 +63,12 @@ export function ProjectCard({
         </svg>
         <div style={{ padding: GAP }}>
           <div style={{ clipPath: coverClip }}>
-            <FileCover project={project} variant="card" sizes={sizes} />
+            <FileCover
+              project={project}
+              variant="card"
+              sizes={sizes}
+              preload={preload}
+            />
           </div>
         </div>
         <div className="flex items-center justify-between gap-4 border-t border-line px-4 py-3">
