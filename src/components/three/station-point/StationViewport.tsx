@@ -11,7 +11,7 @@ import {
 } from "react";
 import { CornerBrackets } from "@/components/frames/CornerBrackets";
 import { cn } from "@/lib/cn";
-import { station } from "@/lib/choreography";
+import { bootAt, station } from "@/lib/choreography";
 import { useElementSize } from "@/lib/hooks/useElementSize";
 import { useReducedMotionPreference } from "@/lib/motion-preference";
 import { markBox, TALOS_SHARDS, VERTEX_COUNT } from "./mark";
@@ -36,14 +36,13 @@ function hasWebgl() {
 const subscribeNothing = () => () => {};
 
 /**
- * The Station Point's viewport (D35): the canvas, its still, and the HTML
- * over them. It is in one of three states:
- *   pending  the server's HTML, before the client decides: the still is
- *            in the page, but hidden from the first paint whenever the
- *            intro script has run (JavaScript is on), so it never flashes
- *   live     the 3D: it loads once the intro and any scene cut have
- *            ended (and the page birth's tail), then constructs the mark
- *   still    the poster: reduced motion, or no WebGL2
+ * The Station Point's viewport (D35, D36): the canvas, its still, and the
+ * HTML over them. The still (the locked mark) shows from the first paint,
+ * so the card is never empty, however slow the network. Then:
+ *   live     the 3D loads once the intro and any scene cut have ended
+ *            (and the page birth's tail); its first frame matches the
+ *            still, which it replaces, and it opens into depth and locks
+ *   still    reduced motion, or no WebGL2: the still stays
  * Target brackets close on the mark when its shards line up; the
  * readouts are real (the shard count, the camera's angle off the station
  * point, the vertex count). Pointer movement lets the camera look a few
@@ -58,7 +57,7 @@ export function StationViewport({ poster }: { poster: ReactNode }) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const [mounted, setMounted] = useState(false);
   const [ready, setReady] = useState(false);
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(true);
   const angleRef = useRef<HTMLSpanElement>(null);
   const pointer = useRef<StationPointer>({
     x: 0,
@@ -116,8 +115,7 @@ export function StationViewport({ poster }: { poster: ReactNode }) {
 
   const box =
     size?.width && size.height ? markBox(size.width, size.height) : null;
-  const shown = mode === "still" || ready;
-  const isLocked = mode === "still" || locked;
+  const isLocked = mode !== "live" || locked;
 
   const move = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -140,11 +138,11 @@ export function StationViewport({ poster }: { poster: ReactNode }) {
       className="absolute inset-0 touch-pan-y"
     >
       <div
+        data-boot-flick
+        style={bootAt(1)}
         className={cn(
           "absolute inset-0",
-          mode === "pending" &&
-            "[:root[data-boot]_&]:invisible [:root[data-intro]_&]:invisible",
-          mode === "live" && "invisible",
+          mode === "live" && ready && "invisible",
         )}
       >
         {poster}
@@ -161,7 +159,6 @@ export function StationViewport({ poster }: { poster: ReactNode }) {
             isLocked
               ? "scale-100 text-bone opacity-100"
               : "scale-[1.08] text-steel opacity-40",
-            !shown && "opacity-0",
           )}
           style={{
             width: box.width + 24,

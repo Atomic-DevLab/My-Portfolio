@@ -16,8 +16,6 @@
     "scenes": "node scripts/verify/scenes.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "10.7.9",
-    "@react-three/fiber": "9.8.2",
     "motion": "14.14.0",
     "next": "16.4.6",
     "react": "19.3.0",

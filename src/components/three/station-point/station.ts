@@ -13,12 +13,14 @@ import { FRAME_SHARDS, markBox, SIGNAL_SHARD, TALOS_SHARDS } from "./mark";
 
 /*
   The Station Point's moving parts, outside React: the camera rig, the
-  construction (lines, then fills), the lock and the readouts. React
+  sequence (it starts locked, as its still shows it, opens into depth and
+  locks again), the lock and the readouts. React
   mounts it and calls `step` on every frame it draws; three.js objects
   are mutated here, which is the normal way to drive them.
 */
 
-/** The camera's reach, in radians, and the lock's tolerance in degrees. */
+/** Where the camera slips to as the mark opens, how far the pointer may
+ * look, in radians, and the lock's tolerance in degrees. */
 const RIG = {
   startYaw: -0.64,
   startPitch: 0.27,
@@ -107,8 +109,8 @@ export function createStation() {
       vertexShader: FRONT_VERTEX,
       fragmentShader: FRONT_FRAGMENT,
       uniforms: {
-        uFill: { value: 0 },
-        uSignal: { value: 0 },
+        uFill: { value: 1 },
+        uSignal: { value: 1 },
         uBone: { value: new Color("#ecebe7") },
         uSignalColor: { value: new Color("#e5322d") },
       },
@@ -119,13 +121,9 @@ export function createStation() {
       vertexColors: true,
       side: DoubleSide,
       transparent: true,
-      opacity: 0,
+      opacity: 1,
     }),
-    edges: new LineBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0,
-    }),
+    edges: new LineBasicMaterial({ vertexColors: true }),
     rays: new LineBasicMaterial({
       vertexColors: true,
       transparent: true,
@@ -134,13 +132,13 @@ export function createStation() {
   };
 
   const rig = {
-    yaw: RIG.startYaw as number,
-    pitch: RIG.startPitch as number,
+    yaw: 0,
+    pitch: 0,
     vYaw: 0,
     vPitch: 0,
     started: false,
     time: 0,
-    locked: false,
+    locked: true,
     lastAngle: -1,
     width: 0,
     height: 0,
@@ -182,22 +180,37 @@ export function createStation() {
     }
     const t = rig.time;
 
-    // The station point, or a few degrees off it under the pointer.
+    // It starts as the still shows it, locked. Then the camera slips off
+    // the station point (the mark opens into depth), comes back and locks
+    // again. After that, a few degrees off it under the pointer.
+    const openStart = seconds(timing.open.start);
+    const openEnd = openStart + seconds(timing.open.duration);
+    const opening = t >= openStart && t < openEnd;
     const arrived = t > seconds(timing.settle);
     const looking = arrived && pointer.active;
-    const targetYaw = looking ? pointer.x * RIG.lookYaw : 0;
-    const targetPitch = looking ? -pointer.y * RIG.lookPitch : 0;
-    const omega = arrived ? timing.lookOmega : timing.settleOmega;
-    if (t > seconds(timing.move)) {
-      [rig.yaw, rig.vYaw] = spring(rig.yaw, rig.vYaw, targetYaw, omega, dt);
-      [rig.pitch, rig.vPitch] = spring(
-        rig.pitch,
-        rig.vPitch,
-        targetPitch,
-        omega,
-        dt,
-      );
-    }
+    const targetYaw = opening
+      ? RIG.startYaw
+      : looking
+        ? pointer.x * RIG.lookYaw
+        : 0;
+    const targetPitch = opening
+      ? RIG.startPitch
+      : looking
+        ? -pointer.y * RIG.lookPitch
+        : 0;
+    const omega = opening
+      ? timing.openOmega
+      : arrived
+        ? timing.lookOmega
+        : timing.settleOmega;
+    [rig.yaw, rig.vYaw] = spring(rig.yaw, rig.vYaw, targetYaw, omega, dt);
+    [rig.pitch, rig.vPitch] = spring(
+      rig.pitch,
+      rig.vPitch,
+      targetPitch,
+      omega,
+      dt,
+    );
 
     const D = STATION_DISTANCE;
     camera.position.set(
@@ -207,14 +220,13 @@ export function createStation() {
     );
     camera.lookAt(0, 0, 0);
 
-    // The construction: hairlines first, then the faces fill in a sweep.
-    const line = smooth(
-      (t - seconds(timing.line.start)) / seconds(timing.line.duration),
-    );
-    const fill = smooth(
-      (t - seconds(timing.fill.start)) / seconds(timing.fill.duration),
-    );
-    materials.edges.opacity = line;
+    // As it opens, the faces power down to their hairlines (the sweep in
+    // reverse); on the way back they fill again in the sweep.
+    const fillStart = seconds(timing.fill.start);
+    const fill =
+      t < fillStart
+        ? 1 - smooth((t - openStart) / seconds(timing.unfill))
+        : smooth((t - fillStart) / seconds(timing.fill.duration));
     materials.sides.opacity = fill;
     materials.fronts.uniforms.uFill.value = fill;
 
@@ -222,7 +234,7 @@ export function createStation() {
       (Math.acos(Math.min(1, Math.cos(rig.yaw) * Math.cos(rig.pitch))) * 180) /
       Math.PI;
     // The projection lines show only while the mark is out of line.
-    materials.rays.opacity = Math.min(1, angle / 6) * line * 0.9;
+    materials.rays.opacity = Math.min(1, angle / 6) * 0.9;
 
     const still = Math.abs(rig.vYaw) + Math.abs(rig.vPitch) < 0.002;
     const locked = angle < RIG.lockAngle && (still || arrived);
@@ -239,7 +251,8 @@ export function createStation() {
     }
 
     const constructing =
-      t < seconds(timing.fill.start + timing.fill.duration) + 0.1;
+      t < seconds(timing.fill.start + timing.fill.duration) + 0.1 ||
+      t < openEnd;
     const moving =
       !still ||
       Math.abs(rig.yaw - targetYaw) > 1e-4 ||

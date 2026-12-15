@@ -38,7 +38,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 - Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, Motion (`motion/react`), Vitest, Zod (`zod/mini`), Vercel, Node.js LTS.
 - Email goes through Resend's REST API with `fetch`, with no SDK (D25).
-- 3D: three, @react-three/fiber and @react-three/drei (Phase 10, D35).
+- 3D: three (Phase 10, D35). React Three Fiber and drei were removed in D36, because they doubled the 3D download.
 - Any other dependency needs a clear reason. Record the reason in the decision log and tell the owner.
 - Not used: GSAP, smooth-scroll libraries, UI kits, global state libraries, CSS-in-JS.
 
@@ -70,8 +70,8 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 - Build and check new visual components on `/lab` before pages use them.
 - 3D (D35) lives in `src/components/three/`. Build new 3D concepts on `/lab/3d` inside `HeroLab` (the real home hero) and compare them with `/lab/3d/baseline`.
   - Load scenes with `next/dynamic` (`ssr: false`), only after the intro and any scene cut have ended, and hold them still while a cut runs.
-  - Every scene has a server-rendered still for no JavaScript, no WebGL2 and reduced motion, and it never flashes.
-  - Keep imperative three.js code in plain modules (like `station.ts`); React only mounts it.
+  - Every scene has a server-rendered still that shows from the first paint, so the slot is never empty on a slow network. The 3D's first frame matches the still and replaces it (D36). The still stays for no JavaScript, no WebGL2 and reduced motion.
+  - Use plain three.js with named imports, and keep imperative three.js code in plain modules (like `station.ts`); React only mounts it.
   - Draw lines as native WebGL lines (one device pixel). Use no post-processing, `flat` (no tone mapping) and the device's own pixel ratio, and draw frames only on demand.
 
 ## Design
