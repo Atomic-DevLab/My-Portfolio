@@ -186,14 +186,18 @@ export const intro = {
   /** The veil lifts as the box folds. */
   veil: { start: 2800, duration: 260 },
   /**
-   * The page is born between the guide lines, at the intro's pace: 1.8 s,
-   * until 4760. It starts a beat after the fold, not with it: the fold,
-   * the mark's flight, the veil and the birth's first frames starting
-   * together cost frames (measured 2026-12-09).
+   * The page is born at the intro's pace: 1.8 s, until 4760. It starts a
+   * beat after the fold, not with it: the fold, the mark's flight, the
+   * veil and the birth's first frames starting together cost frames
+   * (measured 2026-12-09).
    */
   form: 2960,
-  /** The guide lines leave as the page completes. */
-  scaffoldOut: { start: 4260, duration: 460 },
+  /**
+   * The guide lines fold back into the horizon with the box, so the page
+   * is born on a clean screen. Until 2026-12-15 they stayed until the
+   * page completed; the owner found they lingered over the content.
+   */
+  scaffoldOut: { start: 2800, duration: 280 },
   /** The footer and the edge rails, as the page completes. */
   rest: { start: 4360, duration: 400 },
   /** The whole intro, from the first paint. */
@@ -239,6 +243,8 @@ export const cut = {
      */
     still: 260,
     fold: { start: 260, duration: 260 },
+    /** The guide lines fold back into the seam with the box (as the intro). */
+    scaffoldOut: { start: 260, duration: 260 },
     open: { start: 320, duration: 460 },
     form: 380,
   },
@@ -271,11 +277,6 @@ export function cutTotal(kind: CutKind) {
   return cut[kind].push + revealTotal(kind);
 }
 
-/** From the page's arrival: the guide lines leave as the page completes. */
-export function scaffoldOut(kind: CutKind): Span {
-  return { start: revealTotal(kind) - 600, duration: 420 };
-}
-
 /** The intro, from the first paint, until the clock ends it. */
 export function introTotal() {
   return intro.total;
@@ -285,6 +286,27 @@ export function introTotal() {
 export const ambient = {
   /** One cycle; a packet travels for the first 30% of it, then rests. */
   packet: 8000,
+} as const;
+
+/**
+ * The Station Point (D35), the home page's 3D mark. It waits until the
+ * intro and any scene cut have ended, then `mount` more for the tail of
+ * the page birth, before it loads (a GPU start-up drops frames, so it
+ * never starts during a sequence). From its first frame: the hairlines
+ * draw (`line`), the faces fill in a sweep (`fill`), and the camera
+ * settles on the station point as a critically damped spring
+ * (`settleOmega`, radians per second), locking at about `settle`. Then
+ * the pointer may look around (`lookOmega`). Milliseconds, except the
+ * spring rates.
+ */
+export const station = {
+  mount: 1600,
+  move: 200,
+  line: { start: 0, duration: 600 },
+  fill: { start: 500, duration: 1400 },
+  settle: 3100,
+  settleOmega: 2.6,
+  lookOmega: 4.2,
 } as const;
 
 /**
@@ -380,8 +402,6 @@ export const choreographyCss = [
   `:root{--boot-pace:${bootPace.intro};--ease-settle:${settleCurve};--ease-glide:${glideCurve};${[
     ...variables("cut-full", cut.full),
     ...variables("cut-short", cut.short),
-    `--cut-full-scaffold-out-start:${time(scaffoldOut("full").start)}`,
-    `--cut-full-scaffold-out-duration:${time(scaffoldOut("full").duration)}`,
     `--cut-wait-blink:${time(cut.wait.blink)}`,
     ...variables("intro", intro),
     ...variables("boot", boot),

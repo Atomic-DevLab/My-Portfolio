@@ -4,7 +4,7 @@ import { SliceText } from "@/components/motion/SliceText";
 import { PageShell } from "@/components/page/PageShell";
 import { SectionBar } from "@/components/page/SectionBar";
 import { IconTile } from "@/components/panels/IconTile";
-import { IdCard } from "@/components/panels/IdCard";
+import { StationCard } from "@/components/panels/StationCard";
 import { ProjectCard } from "@/components/project/ProjectCard";
 import { Track } from "@/components/frames/Marks";
 import { ButtonLink } from "@/components/ui/Button";
@@ -31,8 +31,9 @@ const CARD_SIZES = "(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw";
 /*
   The dossier's cover (D26). Its hero follows the КИБЕРСИСТЕМ home page
   and the T-012 HUD composition: the name and pitch on the left, the
-  operator's ID card on the right as the page's one focal element (and
-  its one glow), over the backdrop's outlined monogram.
+  operator's card on the right as the page's one focal element (and its
+  one glow), over the backdrop's outlined monogram. Since D35 the card
+  holds the Station Point: the Talos mark as a 3D anamorphic sculpture.
 */
 export default function HomePage() {
   return (
@@ -98,7 +99,7 @@ export default function HomePage() {
           </div>
         </div>
         <div data-form-plane="right" className="lg:col-span-5">
-          <IdCard focal />
+          <StationCard />
         </div>
       </section>
 

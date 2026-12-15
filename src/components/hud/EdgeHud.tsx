@@ -10,9 +10,10 @@ import { RouteReadout } from "./RouteReadout";
  * at the sides. (A scattered-keyword version was tried and reverted at
  * the owner's review: the rails filled the space better.)
  *
- * - From 64rem: a vertical keyword strip in each gutter, between ticks,
- *   and on the right a scroll gauge that tracks the page's real scroll
- *   position (a CSS scroll-driven animation, on the compositor).
+ * - From 64rem: on the right, a vertical slogan strip and a scroll gauge
+ *   that tracks the page's real scroll position (a CSS scroll-driven
+ *   animation, on the compositor). The left strip (operator designation,
+ *   between ticks) was removed at the owner's request on 2026-12-15.
  * - From 105rem (the content's 90rem plus wide margins): readouts too,
  *   a step larger to fill the margin: the route, the owner's local time,
  *   the archive count, a class and a slogan, a dial.
@@ -32,11 +33,6 @@ export function EdgeHud() {
           <span className="text-line-strong">{designations[0]}</span>
           <RouteReadout className="text-steel" />
         </div>
-        <span className="edge-tick" />
-        <span className="edge-vertical hud-vertical text-line-strong">
-          {designations[1]} {"//"} {designations[2]}
-        </span>
-        <span className="edge-tick" />
         <div className="edge-wide">
           <span className="text-line-strong">{designations[4]}</span>
           <span className="text-line-strong">{designations[3]}</span>

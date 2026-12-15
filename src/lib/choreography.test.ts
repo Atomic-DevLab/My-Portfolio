@@ -15,8 +15,6 @@ import {
   largeFlashes,
   peakFlashes,
   place,
-  revealTotal,
-  scaffoldOut,
   seedLife,
 } from "./choreography";
 
@@ -104,9 +102,12 @@ describe("the intro", () => {
     }
   });
 
-  it("the footer, rails and guide lines finish with the page", () => {
+  it("the footer and rails finish with the page", () => {
     expect(end(intro.rest)).toBe(intro.form + birth);
-    expect(end(intro.scaffoldOut)).toBeLessThanOrEqual(intro.form + birth);
+  });
+
+  it("the guide lines fold away with the box", () => {
+    expect(intro.scaffoldOut).toEqual(intro.fold);
   });
 
   it("shows the mark before it leaves", () => {
@@ -153,8 +154,10 @@ describe("scene cuts", () => {
     expect(cutTotal("short")).toBeLessThan(cutTotal("full"));
   });
 
-  it("the guide lines leave as the page completes", () => {
-    expect(end(scaffoldOut("full"))).toBeLessThanOrEqual(revealTotal("full"));
+  it("the guide lines fold away with the box, as the covers open", () => {
+    expect(cut.full.scaffoldOut).toEqual(cut.full.fold);
+    expect(cut.full.scaffoldOut.start).toBeGreaterThanOrEqual(cut.full.still);
+    expect(end(cut.full.scaffoldOut)).toBeLessThan(end(cut.full.open));
   });
 });
 
