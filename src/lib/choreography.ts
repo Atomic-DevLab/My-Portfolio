@@ -289,22 +289,27 @@ export const ambient = {
 } as const;
 
 /**
- * The Station Point (D35), the home page's 3D mark. It waits until the
- * intro and any scene cut have ended, then `mount` more for the tail of
- * the page birth, before it loads (a GPU start-up drops frames, so it
- * never starts during a sequence). From its first frame: the hairlines
- * draw (`line`), the faces fill in a sweep (`fill`), and the camera
- * settles on the station point as a critically damped spring
- * (`settleOmega`, radians per second), locking at about `settle`. Then
- * the pointer may look around (`lookOmega`). Milliseconds, except the
- * spring rates.
+ * The Station Point (D35, D36), the home page's 3D mark. Its still (the
+ * locked mark) is in the page from the first paint, so the card is never
+ * empty however slow the network. The 3D waits until the intro and any
+ * scene cut have ended, then `mount` more for the tail of the page birth,
+ * before it loads (a GPU start-up drops frames, so it never starts during
+ * a sequence). Its first frame matches the still exactly, which it then
+ * replaces. From there: a beat, then the camera slips off the station
+ * point (`open`, a critically damped spring at `openOmega`) while the
+ * faces power down to their hairlines (`unfill`) and the projection lines
+ * appear; it comes back (`settleOmega`) as the faces fill again in a
+ * sweep (`fill`), and locks at about `settle`. Then the pointer may look
+ * around (`lookOmega`). Milliseconds, except the spring rates (radians
+ * per second).
  */
 export const station = {
   mount: 1600,
-  move: 200,
-  line: { start: 0, duration: 600 },
-  fill: { start: 500, duration: 1400 },
-  settle: 3100,
+  open: { start: 500, duration: 1300 },
+  unfill: 700,
+  fill: { start: 2000, duration: 1400 },
+  settle: 4700,
+  openOmega: 3,
   settleOmega: 2.6,
   lookOmega: 4.2,
 } as const;
