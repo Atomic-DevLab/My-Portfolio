@@ -1,4 +1,6 @@
+import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+import { createStation } from "./station";
 import {
   buildAnamorph,
   placeShards,
@@ -63,6 +65,32 @@ describe("the Station Point (D35)", () => {
     expect(model.rays.getAttribute("position").count).toBe(
       TALOS_SHARDS.length * 2,
     );
+  });
+
+  it("draws the mark exactly where its still is, unstretched", () => {
+    for (const [width, height] of [
+      [440, 300],
+      [280, 194],
+      [600, 260],
+    ]) {
+      const camera = new PerspectiveCamera();
+      const station = createStation();
+      station.step(
+        { camera, size: { width, height }, invalidate: () => {} },
+        0,
+        { x: 0, y: 0, active: false, paused: false },
+        { angle: () => {}, locked: () => {}, ready: () => {} },
+      );
+      camera.updateMatrixWorld();
+      // The mark's right and top edges, seen from the station point, in px.
+      const right = new Vector3(1, 0, 0).project(camera).x * (width / 2);
+      const top =
+        new Vector3(0, TALOS_HEIGHT / 2, 0).project(camera).y * (height / 2);
+      const box = markBox(width, height);
+      expect(right).toBeCloseTo(box.width / 2, 6);
+      expect(top).toBeCloseTo(box.height / 2, 6);
+      station.dispose();
+    }
   });
 
   it("frames the mark the same way at any size", () => {

@@ -147,6 +147,8 @@ export function createStation() {
   /** Fit the mark at the station point, as the poster does. */
   function frame(camera: PerspectiveCamera, width: number, height: number) {
     const { halfHeight } = markBox(width, Math.max(1, height));
+    // The canvas's own shape: without it the mark stretches to fit.
+    camera.aspect = width / Math.max(1, height);
     camera.fov = (2 * Math.atan(halfHeight / STATION_DISTANCE) * 180) / Math.PI;
     camera.near = 0.1;
     camera.far = 40;
