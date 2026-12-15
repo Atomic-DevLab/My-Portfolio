@@ -38,7 +38,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 - Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, Motion (`motion/react`), Vitest, Zod (`zod/mini`), Vercel, Node.js LTS.
 - Email goes through Resend's REST API with `fetch`, with no SDK (D25).
-- Approved for a later phase: three, @react-three/fiber and @react-three/drei (Phase 10).
+- 3D: three, @react-three/fiber and @react-three/drei (Phase 10, D35).
 - Any other dependency needs a clear reason. Record the reason in the decision log and tell the owner.
 - Not used: GSAP, smooth-scroll libraries, UI kits, global state libraries, CSS-in-JS.
 
@@ -68,6 +68,11 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
   - The measured SVG `Frame` is for notches, tabs and bars, and for frames that draw themselves in.
 - Design frames yourself in code. When the owner supplies SVG frame vectors, convert them into components with the process in `docs/PLAN.md` section 5.5.
 - Build and check new visual components on `/lab` before pages use them.
+- 3D (D35) lives in `src/components/three/`. Build new 3D concepts on `/lab/3d` inside `HeroLab` (the real home hero) and compare them with `/lab/3d/baseline`.
+  - Load scenes with `next/dynamic` (`ssr: false`), only after the intro and any scene cut have ended, and hold them still while a cut runs.
+  - Every scene has a server-rendered still for no JavaScript, no WebGL2 and reduced motion, and it never flashes.
+  - Keep imperative three.js code in plain modules (like `station.ts`); React only mounts it.
+  - Draw lines as native WebGL lines (one device pixel). Use no post-processing, `flat` (no tone mapping) and the device's own pixel ratio, and draw frames only on demand.
 
 ## Design
 
@@ -94,7 +99,7 @@ The direction is D26 in `docs/PLAN.md` (2026-12-04): a dossier built from HUD pa
   - Every readout shows real data: file IDs, counts, years, section numbers, the build and commit, the owner's base and local time.
   - No fake alarms or fake progress: no threat, trojan, breach, hack, virus, "downloading" or made-up percentages.
   - Fictional keywords (`src/content/keywords.ts`, D32, the owner's request) follow the grammar of the owner's AKIRA and Talos designs: `NAME.YEAR`, `NAME/MK-1`, `KEY: VALUE`, `NN//WORD`, short slogans. They are decoration: hidden from screen readers, never alarms, never made-up numbers (numbers in them are real counts and years).
-  - The screen's margins carry the edge rails (`EdgeHud`, D32): vertical keyword strips between ticks and a scroll gauge from 64rem, plus readouts (route, local time, archive count, class, slogan, dial) a step larger from 105rem. Beside the content, never over it.
+  - The screen's margins carry the edge rails (`EdgeHud`, D32): on the right, a vertical slogan strip and a scroll gauge from 64rem (the left strip was removed at the owner's request, 2026-12-15), plus readouts (route, local time, archive count, class, slogan, dial) a step larger from 105rem. Beside the content, never over it.
 - No textures: no grain, scanlines or noise. Dot fields and crosshairs are sparse vector marks, never 1px stripes.
 - Rendering:
   - Straight hairlines are CSS borders.

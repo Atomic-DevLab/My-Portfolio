@@ -309,11 +309,6 @@
     text-transform: uppercase;
   }
 
-  .edge-tick {
-    width: 1.25rem;
-    border-top: 1px solid var(--color-line-strong);
-  }
-
   /* Wide screens only: the readouts. */
   .edge-wide {
     display: none;
@@ -356,10 +351,6 @@
       letter-spacing: var(--tracking-label);
       text-transform: uppercase;
       text-align: center;
-    }
-
-    .edge-tick {
-      width: min(5rem, 40%);
     }
 
     .edge-gauge {

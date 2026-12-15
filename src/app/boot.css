@@ -451,8 +451,8 @@
   }
 }
 
-/* Full, reveal: the box folds to a line and goes, the covers open, the
-   guide lines go once the page has locked. */
+/* Full, reveal: the box folds to a line and goes, the guide lines fold
+   back into the seam with it, and the covers open on a clean screen. */
 .cut[data-cut="full"][data-cut-state="reveal"] {
   & .cut-cover-top {
     animation:
@@ -489,6 +489,14 @@
         var(--cut-full-bar-start) both,
       undraw-right var(--cut-full-fold-duration) var(--ease-in-out-heavy)
         var(--cut-full-fold-start) forwards;
+  }
+
+  & .scaffold-guide {
+    animation:
+      guide-grow var(--cut-full-scaffold-duration) var(--ease-out-expo)
+        var(--cut-full-scaffold-start) both,
+      guide-retract var(--cut-full-scaffold-out-duration)
+        var(--ease-in-out-heavy) var(--cut-full-scaffold-out-start) forwards;
   }
 
   & .scaffold {
@@ -1294,6 +1302,14 @@
   to {
     opacity: 1;
     scale: 1 1;
+  }
+}
+
+/* A guide line folding back into the horizon as the box folds: on
+   `transform`, so it can follow the grow (`scale`) on the compositor. */
+@keyframes guide-retract {
+  to {
+    transform: scaleY(0);
   }
 }
 

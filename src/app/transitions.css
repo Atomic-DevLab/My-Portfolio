@@ -319,6 +319,15 @@
       var(--intro-scaffold-start) both;
   }
 
+  /* The guides fold back into the horizon with the box (boot.css). */
+  & .scaffold-guide {
+    animation:
+      guide-grow var(--intro-scaffold-duration) var(--ease-out-expo)
+        var(--intro-scaffold-start) both,
+      guide-retract var(--intro-scaffold-out-duration) var(--ease-in-out-heavy)
+        var(--intro-scaffold-out-start) forwards;
+  }
+
   & .scaffold-node {
     animation: boot-flicker-in var(--intro-box-data-duration) steps(1, end)
       calc(var(--intro-scaffold-start) + var(--intro-scaffold-duration) / 2)
