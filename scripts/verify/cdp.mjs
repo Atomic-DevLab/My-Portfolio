@@ -3,7 +3,7 @@
 // queries and screenshots. No packages: Node's built-in fetch and WebSocket.
 // Set BROWSER_PATH to use a browser this script does not find by itself.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -80,7 +80,6 @@ export async function launch({ intro = false, gpu = false } = {}) {
   if (!browser) throw new Error("No Chromium browser found. Set BROWSER_PATH.");
 
   const profile = mkdtempSync(join(tmpdir(), "verify-"));
-  const port = 9300 + Math.floor(Math.random() * 400);
   const proc = spawn(
     browser,
     [
@@ -98,16 +97,21 @@ export async function launch({ intro = false, gpu = false } = {}) {
       "--disable-background-networking",
       "--disable-sync",
       "--disable-features=OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction,OptimizationHints,OnDeviceModelBackgroundDownload",
-      `--remote-debugging-port=${port}`,
+      // Any free one: several browsers run at once.
+      "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       "about:blank",
     ],
     { stdio: "ignore" },
   );
 
+  let port;
   let target;
   for (let i = 0; i < 60 && !target; i++) {
     try {
+      // The browser writes down which port it took.
+      const file = readFileSync(join(profile, "DevToolsActivePort"), "utf8");
+      port = Number(file.split("\n")[0]);
       const list = await (
         await fetch(`http://127.0.0.1:${port}/json/list`)
       ).json();
@@ -139,11 +143,17 @@ export async function launch({ intro = false, gpu = false } = {}) {
       for (const listener of listeners) listener(message);
     }
   };
-  const send = (method, params = {}) =>
+  ws.onclose = () => {
+    for (const call of pending.values())
+      call.reject(new Error("The browser has gone."));
+    pending.clear();
+  };
+  /** `sessionId` speaks to one of the page's workers instead of the page. */
+  const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       const id = ++nextId;
       pending.set(id, { resolve, reject });
-      ws.send(JSON.stringify({ id, method, params }));
+      ws.send(JSON.stringify({ id, method, params, sessionId }));
     });
   const once = (method) =>
     new Promise((resolve) => {
@@ -208,10 +218,28 @@ export async function launch({ intro = false, gpu = false } = {}) {
     wait(ms) {
       return delay(ms);
     },
-    async press(name) {
+    /** Runs `source` in every worker the page starts, before its own code. */
+    async inWorkers(source) {
+      on("Target.attachedToTarget", async ({ sessionId, targetInfo }) => {
+        try {
+          if (targetInfo.type === "worker")
+            await send("Runtime.evaluate", { expression: source }, sessionId);
+          await send("Runtime.runIfWaitingForDebugger", {}, sessionId);
+        } catch {
+          // The page left, and its worker with it.
+        }
+      });
+      await send("Target.setAutoAttach", {
+        autoAttach: true,
+        waitForDebuggerOnStart: true,
+        flatten: true,
+      });
+    },
+    async press(name, { shift = false } = {}) {
       const key = KEYS[name];
       const base = {
         key: name,
+        modifiers: shift ? 8 : 0,
         code: key.code,
         windowsVirtualKeyCode: key.keyCode,
       };

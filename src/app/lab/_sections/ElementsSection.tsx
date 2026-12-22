@@ -8,13 +8,15 @@ import {
 } from "@/components/frames/Marks";
 import { Outline } from "@/components/frames/Outline";
 import { CtaDivider } from "@/components/page/CtaDivider";
+import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
 import { DataRows } from "@/components/panels/DataRows";
-import { IconTile } from "@/components/panels/IconTile";
 import { IdCard } from "@/components/panels/IdCard";
 import { Icon, type IconName } from "@/components/panels/icons";
 import { Panel } from "@/components/panels/Panel";
+import { FileSheet } from "@/components/project/FileSheet";
 import { capabilities } from "@/content/capabilities";
+import { featured } from "@/content/projects";
 import { LabSection } from "../_components/LabSection";
 import { WidthSpecimens } from "../_components/WidthSpecimens";
 
@@ -27,14 +29,14 @@ const icons: IconName[] = [
   "network",
 ];
 
-/** Every piece of the D26 HUD library, as the pages use them. */
+/** Every piece of the HUD library (D26, D38), as the pages use them. */
 export function ElementsSection() {
   return (
     <LabSection
       id="elements"
       title="HUD elements"
       phase="Phase 8.5"
-      description="The library every page is built from (D26), drawn from the T-012 sheets and the КИБЕРСИСТЕМ site. Outlines are CSS borders plus one-device-pixel diagonals, so check them at 125%."
+      description="The library every page is built from, drawn from the T-012 sheets and the owner's posters. Outlines are CSS borders plus one-device-pixel diagonals, so check them at 125%."
     >
       <div className="space-y-16">
         <div>
@@ -54,16 +56,30 @@ export function ElementsSection() {
           </div>
         </div>
 
+        {/* These answer to the window, not to a box: resize it to see
+            them on a phone. */}
+        <SectionBar index="01" title="Section bar" tag="03//FILES" as="h3" />
+        <SectionBar index="02" title="A narrow column's bar" as="h3" compact />
+        <div className="index-list">
+          <IndexRow
+            href={`/work/${capabilities[0].file}`}
+            number={capabilities[0].id}
+            title={capabilities[0].title}
+            as="h3"
+            more="See the file"
+          >
+            {capabilities[0].body}
+          </IndexRow>
+        </div>
+        <FileSheet project={featured[0]} as="h3" />
+
+        {/* This one fits its box. */}
         <WidthSpecimens>
-          <div className="space-y-10">
-            <SectionBar index="01" title="Section bar" as="h3" />
-            <CtaDivider href="/contact" label="Start a conversation" />
-          </div>
+          <CtaDivider href="/contact" label="Start a conversation" />
         </WidthSpecimens>
 
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="max-w-xl">
           <IdCard />
-          <IconTile capability={capabilities[0]} />
         </div>
 
         <div>

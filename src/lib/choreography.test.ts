@@ -80,7 +80,6 @@ describe("the grammar: line, shell, scaffold, data, signal, lock", () => {
   it("birth: a block's parts stay in reading order", () => {
     expect(boot.seed.start).toBeLessThanOrEqual(boot.line.start);
     expect(end(boot.line)).toBeLessThanOrEqual(boot.cool.start);
-    expect(boot.plate.start).toBeGreaterThan(boot.line.start);
     expect(end(boot.seed)).toBeLessThan(boot.seedOut.start);
     expect(boot.rowGap).toBeLessThan(boot.rowLine);
   });
@@ -154,7 +153,7 @@ describe("scene cuts", () => {
     expect(cutTotal("short")).toBeLessThan(cutTotal("full"));
   });
 
-  it("the guide lines fold away with the box, as the covers open", () => {
+  it("the guide lines fold away with the box, as the seam leaves", () => {
     expect(cut.full.scaffoldOut).toEqual(cut.full.fold);
     expect(cut.full.scaffoldOut.start).toBeGreaterThanOrEqual(cut.full.still);
     expect(end(cut.full.scaffoldOut)).toBeLessThan(end(cut.full.open));

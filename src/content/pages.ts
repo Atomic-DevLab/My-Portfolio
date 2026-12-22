@@ -5,16 +5,17 @@ import { site } from "./site";
 import type { Project } from "@/lib/types";
 
 /*
-  Each page's title plate (D26): the label, the title, the page number and
-  the lead. One source for the page itself and for its share image
-  (opengraph-image.tsx), so the two never drift apart.
+  How each page opens (PageHead.tsx): the label, the title, the page number
+  and the lead. One source for the page itself, for its screens in the
+  space and for its share image (opengraph-image.tsx), so they never drift
+  apart.
 */
 
 export type Plate = {
   /** Bracket label parts: real metadata, e.g. ["Archive", "03 files"]. */
   label: readonly string[];
   title: string;
-  /** The page or file number on the bone plate, e.g. "002". */
+  /** The page or file number over the title, e.g. "002". */
   number: string;
   lead: string;
 };
@@ -22,7 +23,7 @@ export type Plate = {
 const count = String(projects.length).padStart(2, "0");
 
 export const plates = {
-  /** Home has a hero, not a plate; its share image uses these. */
+  /** Home opens in its own way; its share image uses these. */
   home: {
     label: ["Dossier", "MA-000", String(site.established)],
     title: site.name,
@@ -49,7 +50,7 @@ export const plates = {
   },
 } as const satisfies Record<string, Plate>;
 
-/** A project file's plate. */
+/** How a project file opens. */
 export function projectPlate(project: Project): Plate {
   return {
     label: [project.fileId, ...project.tags, String(project.year)],

@@ -23,7 +23,7 @@ export default function LabPage() {
 
   return (
     <PageShell
-      backdrop="Lab"
+      path="/lab"
       plate={{
         label: ["Lab", "Elements"],
         title: "Lab",

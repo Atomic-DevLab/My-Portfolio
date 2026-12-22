@@ -66,6 +66,9 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // The space's artwork is already sized and compressed: load it as a
+      // plain file (its import is the file's address).
+      "*.avif": { type: "asset" },
     },
   },
 };

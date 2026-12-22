@@ -93,8 +93,8 @@ export function CodeWindow({
 }
 
 /**
- * A code window as a card cover: the same parts, small and decorative
- * (the card's title names the file). Long lines are cut, not scrolled.
+ * A code window as a cover: the same parts, bigger and decorative (the
+ * title in front of it names the file). Long lines are cut, not scrolled.
  */
 export function CodeCover({
   sample,
@@ -121,10 +121,10 @@ export function CodeCover({
         className="absolute inset-x-[7%] top-[12%] bottom-[12%] flex flex-col"
       >
         <FolderTab />
-        <span className="block border-b border-line px-3 py-1.5 type-micro text-steel">
+        <span className="block border-b border-line px-5 py-3 type-label text-steel">
           {sample.file}
         </span>
-        <pre className="hud-fade-right flex-1 overflow-hidden px-3 py-2 type-code-sm">
+        <pre className="hud-fade-right flex-1 overflow-hidden px-5 py-4 type-code-lg">
           <CodeLines sample={sample} />
         </pre>
       </Outline>

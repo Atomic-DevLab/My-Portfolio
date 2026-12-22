@@ -1,5 +1,6 @@
 import { cut, revealTotal, type BootKind, type CutKind } from "./choreography";
 import { ease } from "./motion";
+import { flyTo } from "./space-store";
 
 /*
   The scene cut's state (D31), shared by the components that drive it.
@@ -7,17 +8,16 @@ import { ease } from "./motion";
     idle -> cover -> (push) -> reveal -> idle
 
   - cover: from the click (SceneDirector arms it, and holds the link's
-    navigation back). The old page loses its signal and recedes, two
-    covers close over it to a seam, and the destination's box boots on
-    the seam. Everything moving is on the compositor.
-  - push: once the box has booted and nothing on screen moves, the new
-    page is requested (router.push, prefetched at the click). The browser
-    freezes the screen while it captures the pages for the view
-    transition; on a still frame the freeze cannot be seen. The page
-    assembly is restarted here too, for the same reason: restarting it
-    restyles the whole document.
+    navigation back). The old page loses its signal and goes dark, and the
+    camera behind it takes off for the next page's station (D37). A seam
+    sweeps the screen and the destination's box boots on it. The flight is
+    drawn in a worker and everything else here is on the compositor.
+  - push: once the box has booted, the new page is requested (router.push,
+    prefetched at the click). The page assembly is restarted here too:
+    both restyle the whole document, and only the flight, on its own
+    thread, is moving then.
   - reveal: once the new page is in (SceneDirector reports it), the box
-    folds, the covers open, and the page is born behind them.
+    folds and the page is born as the camera settles.
 
   The state is marked on the overlay element itself (data-cut, full or
   short; data-cut-state, cover or reveal; data-cut-wait), which boot.css
@@ -36,8 +36,8 @@ let path = "/";
 let pushed = false;
 let ready = false;
 let navigate: (() => void) | null = null;
-/** The old page's exit (a Web Animation on its wrapper). */
-let leaving: { page: HTMLElement; animation: Animation } | undefined;
+/** The old page's exit (Web Animations on its wrapper and the footer). */
+let leaving: Animation[] = [];
 let timers: number[] = [];
 /** Counts armed cuts, so a finished transition never clears a newer one's scene. */
 let generation = 0;
@@ -69,73 +69,70 @@ function clearTimers() {
 }
 
 /** The page on screen: Next.js keeps visited pages mounted, but hidden. */
-function currentPage() {
+export function currentPage() {
   return [...document.querySelectorAll<HTMLElement>("[data-scene-page]")].find(
     (page) => page.checkVisibility?.() ?? page.offsetParent !== null,
   );
 }
 
 /**
- * The old page loses its signal: two hard sideways jumps, then it dims
- * as the covers close. One Web Animation on one element, transform and
+ * The old page loses its signal: two hard sideways jumps, then it goes
+ * dark over the space. One Web Animation on each part, transform and
  * opacity only, so nothing else restyles. No scale: when a scale
  * animation ends, the browser redraws the whole scaled page at its new
  * size, a 20 to 30 ms stall (measured 2026-12-08).
  */
 function leavePage(cutKind: CutKind) {
-  const page = currentPage();
-  if (!page) return undefined;
+  // The footer stands outside the page, and a link near it is followed with
+  // both on screen.
+  const parts = [
+    currentPage(),
+    document.querySelector<HTMLElement>("[data-site-footer]"),
+  ].filter((part) => part != null);
   // It runs until the push, holding at the end: when an animation on a
   // layer this large ends, the browser redraws the whole page (20 to
   // 30 ms), and only the still push can hide that.
   const { push, exit } = cut[cutKind];
   const at = (ms: number) => ms / push;
-  const animation = page.animate(
-    [
-      { offset: 0, transform: "none", opacity: 1, easing: "steps(1, end)" },
-      {
-        offset: at(exit.duration * 0.07),
-        transform: "translateX(-12px)",
-        opacity: 1,
-        easing: "steps(1, end)",
-      },
-      {
-        offset: at(exit.duration * 0.14),
-        transform: "translateX(8px)",
-        opacity: 0.55,
-        easing: "steps(1, end)",
-      },
-      {
-        offset: at(exit.duration * 0.21),
-        transform: "none",
-        opacity: 1,
-        easing: heavy,
-      },
-      { offset: at(exit.duration), transform: "none", opacity: 0.12 },
-      { offset: 1, transform: "none", opacity: 0.12 },
-    ],
-    { duration: push * slowmo, fill: "forwards" },
+  // Followed from the open menu: the page is out of sight (space.css), and
+  // must not come back as the menu closes.
+  const behindMenu = document.querySelector("dialog[open]") !== null;
+  const gone: Keyframe[] = [{ opacity: 0 }, { opacity: 0 }];
+  const frames: Keyframe[] = [
+    { offset: 0, transform: "none", opacity: 1, easing: "steps(1, end)" },
+    {
+      offset: at(exit.duration * 0.07),
+      transform: "translateX(-12px)",
+      opacity: 1,
+      easing: "steps(1, end)",
+    },
+    {
+      offset: at(exit.duration * 0.14),
+      transform: "translateX(8px)",
+      opacity: 0.55,
+      easing: "steps(1, end)",
+    },
+    {
+      offset: at(exit.duration * 0.21),
+      transform: "none",
+      opacity: 1,
+      easing: heavy,
+    },
+    { offset: at(exit.duration), transform: "none", opacity: 0 },
+    { offset: 1, transform: "none", opacity: 0 },
+  ];
+  return parts.map((part) =>
+    part.animate(behindMenu ? gone : frames, {
+      duration: push * slowmo,
+      fill: "forwards",
+    }),
   );
-  return { page, animation };
-}
-
-/**
- * Stops the backdrop's packets on the old page. They are SVG shapes, which
- * only the main thread can move; while the next page loads, a frame
- * waiting on one would be dropped whole, covers included (boot.css). A
- * page shown again later starts them afresh.
- */
-function stopPackets() {
-  for (const packet of document.querySelectorAll(".hud-packet")) {
-    for (const animation of packet.getAnimations()) animation.cancel();
-  }
 }
 
 /** The old page is gone (or hidden): its exit must not stay on it. */
 function releasePage() {
-  if (!leaving) return;
-  leaving.animation.cancel();
-  leaving = undefined;
+  leaving.forEach((animation) => animation.cancel());
+  leaving = [];
 }
 
 /**
@@ -148,6 +145,8 @@ function releasePage() {
  */
 export function restartBoot(delay = 0, bootKind: BootKind = "full") {
   const element = root();
+  // The new page waits unseen until its birth (space.css).
+  element.dataset.bootBy = "cut";
   if (element.dataset.boot) {
     delete element.dataset.boot;
     void element.offsetWidth;
@@ -163,7 +162,9 @@ export function restartBoot(delay = 0, bootKind: BootKind = "full") {
  */
 export function armCut(destination: string, cutKind: CutKind, go?: () => void) {
   clearTimers();
-  releasePage();
+  // A change of mind while the old page is already gone: it stays gone.
+  const gone = state === "cover" && !ready && leaving.length > 0;
+  if (!gone) releasePage();
   if (state !== "idle") {
     // A new destination mid-cut: the overlay starts over. Only the
     // overlay restyles.
@@ -177,11 +178,17 @@ export function armCut(destination: string, cutKind: CutKind, go?: () => void) {
   pushed = false;
   ready = false;
   navigate = go ?? null;
-  leaving = leavePage(cutKind);
-  stopPackets();
+  if (!gone) leaving = leavePage(cutKind);
+  const { flight, gather } = cut[cutKind];
+  if (go)
+    flyTo({
+      path: destination,
+      duration: flight.duration * slowmo,
+      gather: gather * slowmo,
+    });
   mark({ cut: cutKind, cutState: "cover", cutWait: undefined });
-  // The box shows the destination only later: render it once the covers
-  // are moving on the compositor, so React's work never delays their
+  // The box shows the destination only later: render it once the seam
+  // is moving on the compositor, so React's work never delays their
   // first frame.
   const armed = generation;
   requestAnimationFrame(() =>
@@ -234,19 +241,6 @@ function finish() {
   state = "idle";
   navigate = null;
   mark({ cut: undefined, cutState: undefined, cutWait: undefined });
-}
-
-/**
- * For Scene's onEnter (a crossfade, without a cut): a cleanup that React
- * runs once the view transition is over. It clears <html data-scene>, so
- * a later navigation gets the default again. Clearing it any earlier would
- * swap the snapshots' animations mid-transition and restart them.
- */
-export function sceneCleanup() {
-  const armed = generation;
-  return () => {
-    if (generation === armed) delete root().dataset.scene;
-  };
 }
 
 /**

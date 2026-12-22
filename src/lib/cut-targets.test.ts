@@ -31,7 +31,7 @@ const targets = buildCutTargets({
 });
 
 describe("buildCutTargets", () => {
-  it("numbers the sections as their title plates do", () => {
+  it("numbers the sections as their pages do", () => {
     expect(targets["/work"]).toMatchObject({
       code: "001",
       kicker: "Archive",

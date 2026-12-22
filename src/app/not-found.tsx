@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/Button";
 export default function NotFound() {
   return (
     <PageShell
-      backdrop="404"
+      path="/404"
       plate={{
         label: ["Error", "404"],
         title: "Page not found",

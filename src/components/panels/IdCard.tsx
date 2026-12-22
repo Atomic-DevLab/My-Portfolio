@@ -8,6 +8,7 @@ import { projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { cn } from "@/lib/cn";
+import { preview } from "@/lib/image-preview";
 import { DataRows } from "./DataRows";
 
 const SERIAL = "MA-000";
@@ -44,7 +45,9 @@ export function IdCard({
       aria-label="Operator card"
       data-boot-frame
       cuts={{ tr: 22, bl: 22 }}
+      tone="steel"
       fill="panel"
+      heavy="top"
       className={cn("grid grid-cols-[2rem_minmax(0,1fr)]", className)}
     >
       <div
@@ -71,7 +74,7 @@ export function IdCard({
                 src={portrait.image}
                 alt={portrait.alt}
                 sizes="128px"
-                placeholder="blur"
+                placeholder={preview(portrait.image)}
                 preload={focal}
                 className="absolute object-cover"
                 style={{
@@ -95,7 +98,9 @@ export function IdCard({
             style={at(2)}
             className="grid min-w-0 gap-3"
           >
-            <p className="type-label text-steel">[ ID // {SERIAL} ]</p>
+            <p className="type-label whitespace-nowrap text-steel">
+              [ ID // {SERIAL} ]
+            </p>
             <DotMatrix cols={6} rows={3} gap={7} className="text-line-strong" />
             <Barcode value={site.name} height={18} className="text-bone" />
           </div>
@@ -134,7 +139,7 @@ export function IdCard({
         aria-hidden="true"
         data-boot-flick
         style={at(3)}
-        className="absolute top-10 -right-[7px] h-14 w-[3px] bg-bone"
+        className="absolute top-10 -right-[9px] h-20 w-[5px] bg-bone"
       />
       <span
         aria-hidden="true"

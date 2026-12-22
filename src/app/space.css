@@ -1,0 +1,203 @@
+/*
+  The space behind the pages (D37, src/components/space).
+
+  <html data-space="on"> is set once the space is drawing. Until then, and
+  wherever it cannot run, still pictures stand in: each page's own view of
+  the space, small and soft (its poster), and the home page's sharp head.
+  They trade places with one crossfade; nothing in the layout depends on
+  which of the two is showing.
+*/
+
+.space {
+  opacity: 0;
+  transition: opacity var(--duration-panel) linear;
+}
+
+:root[data-space="on"] .space {
+  opacity: 1;
+}
+
+/* A page's poster (Backdrop.tsx). It is scaled by the window's height, from
+   its middle, as the live camera scales its picture, so the two line up. */
+.space-poster {
+  position: absolute;
+  z-index: -10;
+  /* The window's own top left corner: main starts under the header. */
+  top: calc(-1 * var(--spacing-plate));
+  left: calc(50% - 50vw);
+  width: 100vw;
+  max-width: none;
+  height: 100svh;
+  object-fit: cover;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+
+/* The live space comes up behind the poster, then the poster dissolves:
+   the room pulls into focus, and is never half gone. */
+[data-space-flat] {
+  transition: opacity var(--duration-scene) linear var(--duration-panel);
+}
+
+:root[data-space="on"] :is([data-space-flat], [data-space-still]) {
+  opacity: 0;
+}
+
+/* The still stands in front of the live head until the poster between them
+   has gone, so it is never half there. */
+:root[data-space="on"] [data-space-still] {
+  transition: opacity var(--duration-panel) linear
+    calc(var(--duration-panel) + var(--duration-scene));
+}
+
+/* Behind the intro nobody sees them trade places, and a skip lands on the
+   live head still forming: the stills are simply gone. */
+:root[data-space="on"][data-intro] :is([data-space-flat], [data-space-still]) {
+  transition: none;
+}
+
+/* The head's still is a square, 2.3 slot units high (a slot is 2 high),
+   around the middle of the slot: build-posters.mjs cuts it out that way. */
+.head-still > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 115cqh;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------------------------------------------------------------------
+   Below the first screen
+
+   The page's blocks hang in the same room as the screens behind them.
+   While one comes up from the lower edge it is tilted back, a little
+   further away, and turned towards the middle (--yaw, Reveal.tsx), as if
+   all of them hung on the inside of a wide curve. A wide block is seen
+   from further off (--lens): up close, its ends would lean like italics.
+   It stands flat, and sharp, by the time it can be read. The scroll drives
+   it, on the compositor; where scroll timelines are missing, blocks simply
+   are where they belong.
+   --------------------------------------------------------------------- */
+
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduced"]) [data-reveal] {
+      animation: hang linear both;
+      animation-timeline: view();
+      animation-range: entry 0 entry min(30rem, 62svh);
+    }
+  }
+}
+
+@keyframes hang {
+  from {
+    transform: perspective(var(--lens, 64rem)) translate3d(0, 5rem, -20rem)
+      rotateX(38deg) rotateY(var(--yaw, 0deg));
+    animation-timing-function: cubic-bezier(0.25, 0.45, 0.45, 1);
+  }
+  to {
+    transform: perspective(var(--lens, 64rem)) translate3d(0, 0, 0)
+      rotateX(0deg) rotateY(0deg);
+  }
+}
+
+/* Cards turn to face the pointer (Tilt.tsx). */
+[data-tilt],
+[data-tilt-deep] {
+  transition: transform var(--duration-panel) var(--ease-out-strong);
+}
+
+/* ---------------------------------------------------------------------
+   The phone menu (MobileMenu.tsx)
+
+   Plain black, or glass where the live space is behind it: the page gives
+   way, the camera steps back, and the page's set stands above the links.
+   The page comes back at once under the menu as that fades out.
+   --------------------------------------------------------------------- */
+
+.site-menu,
+.site-menu::backdrop {
+  background: var(--color-void);
+}
+
+:root[data-space="on"] .site-menu {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-void) 12%, transparent) 20%,
+    color-mix(in srgb, var(--color-void) 84%, transparent) 64%
+  );
+}
+
+:root[data-space="on"] .site-menu::backdrop {
+  background: none;
+}
+
+/* Important: a page's birth holds its opacity with an animation, and only
+   important rules are above those. */
+:root[data-space="on"]:has(.site-menu[open])
+  :is([data-scene-page], [data-site-footer], .site-header) {
+  opacity: 0 !important;
+  transition: opacity var(--duration-panel) linear;
+}
+
+/* Its rows come up one after the other. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .site-menu[open] .menu-row {
+    animation: menu-row var(--duration-panel) var(--ease-out-strong)
+      calc(var(--row) * 50ms) backwards;
+  }
+}
+
+@keyframes menu-row {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   The intro over the space (choreography.ts, `introSpace`)
+
+   Once the space is ready it shows behind the intro's box: over the veil
+   that hides the page (25), under the header (30). While the box holds
+   still, SpaceStage marks <html data-intro-space>, once: the space goes
+   back behind the page, the veil goes, and the page waits unseen until
+   the camera has nearly reached it.
+   --------------------------------------------------------------------- */
+
+:root[data-intro="play"] .space {
+  transition-duration: var(--duration-scene);
+}
+
+:root[data-space="on"][data-intro="play"]:not([data-intro-space]) .space {
+  z-index: 26;
+}
+
+:root[data-intro-space] .intro-veil,
+:root[data-space="on"][data-intro="skip"] .intro-veil {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------
+   A page that follows a cut, or an intro over the space, waits unseen
+   until its birth starts: the camera is still on its way (boot.css births
+   its parts from there). The footer has a time of its own in the intro.
+   --------------------------------------------------------------------- */
+
+/* The page's birth is timed from the first paint, but an animation that is
+   new when the version is chosen counts from that moment. */
+:root[data-intro="play"][data-intro-space] {
+  --since: var(--intro-chosen, 0ms);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-boot][data-boot-by="cut"]:not([data-motion="reduced"])
+    :is([data-scene-page], [data-site-footer]),
+  :root[data-intro="play"][data-intro-space]:not([data-motion="reduced"])
+    [data-scene-page] {
+    animation: boot-fade-in 160ms linear
+      calc(var(--boot-delay, 0ms) - var(--since, 0ms)) both;
+  }
+}

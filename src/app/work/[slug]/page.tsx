@@ -9,12 +9,7 @@ import { NextFile } from "@/components/project/NextFile";
 import { SpecSheet } from "@/components/project/SpecSheet";
 import { projectPlate } from "@/content/pages";
 import { pageMetadata } from "@/lib/metadata";
-import {
-  fileNumber,
-  getProject,
-  nextProject,
-  projects,
-} from "@/content/projects";
+import { getProject, nextProject, projects } from "@/content/projects";
 
 // Prerender every file at build time. With Cache Components on, this must
 // return at least one entry, and `dynamicParams` is not allowed: unknown
@@ -52,7 +47,7 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
     <div style={accent}>
       <PageShell
         as="article"
-        backdrop={fileNumber(project.fileId)}
+        path={`/work/${project.slug}`}
         plate={{ ...projectPlate(project), decode: true }}
         cta={{
           href: "/contact",
@@ -60,7 +55,7 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
           prompt: "Want to talk about this file?",
         }}
       >
-        <div className="grid grid-cols-1 items-start gap-block lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-stack lg:grid-cols-12">
           <div data-form-plane="left" className="lg:col-span-4">
             <SpecSheet project={project} />
           </div>

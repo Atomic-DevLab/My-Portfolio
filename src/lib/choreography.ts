@@ -12,8 +12,8 @@
   are, but the page that follows must come to life, not assemble. Nothing
   travels. Every block is born where it lives: target brackets find it, its
   top edge draws lit from the corner and cools, the shell extrudes down from
-  that line, the data resolves (headings pull into focus, paragraphs come
-  up under a soft scan, rows fill one by one), the red signal warms up last.
+  that line, the data resolves (headings pull into focus, paragraphs
+  fade up, rows fill one by one), the red signal warms up last.
   The backdrop is there from the first frame; the page is born in front of
   it. Light ramps instead of on/off flicker, and curves are springs instead
   of a snap.
@@ -36,7 +36,7 @@ export const end = (span: Span) => span.start + span.duration;
 /**
  * The page birth (D33): how a page comes to life. This is its score, at
  * pace 1. Times count from the block's own start: blocks start in reading
- * order, `block` apart (the title plate, then the left block, then the
+ * order, `block` apart (the title, then the left block, then the
  * right and the bottom ones). The rest of the page counts from the birth's
  * start. CSS multiplies every time by the pace (`bootPace`) where it uses
  * it, so each kind of birth plays the same score at its own speed.
@@ -47,11 +47,11 @@ export const end = (span: Span) => span.start + span.duration;
  *   resting colour.
  * - shell, close: the fill extrudes down from that line with the side
  *   edges; the bottom edge and the cut corners close it.
- * - plate: the title plate's bone plate grows out of the title box.
  * - slice: headings converge from soft slices and pull into focus.
  * - flick: small parts power on, in an uneven cascade (--bi, `place`);
  *   rows draw their line lit, then their text powers on (`rowGap` later).
- * - scan: paragraphs come up under a soft-edged scan.
+ * - scan: paragraphs fade up; images in a frame come up under a
+ *   soft-edged scan.
  * - sweep: a band sweeps down the ID card's rows.
  * - signal: the red parts warm up last.
  * - rest: everything below the first screen fades up.
@@ -64,7 +64,6 @@ export const boot = {
   cool: { start: 580, duration: 560 },
   shell: { start: 300, duration: 560 },
   close: { start: 760, duration: 240 },
-  plate: { start: 420, duration: 520 },
   slice: { start: 420, duration: 760 },
   flick: { start: 520, duration: 320 },
   /** Between two places of a cascade (--bi). */
@@ -210,14 +209,38 @@ export const intro = {
 } as const;
 
 /**
- * Scene cuts (D31). A cut starts at the click: the old page jitters and
- * recedes while two covers close over it to a seam, the destination's box
+ * The intro over the living space (D37). If the space behind the pages is
+ * ready in time, it lights up behind the box with its camera creeping in
+ * from far away, and the box folds into a flight instead of onto a page:
+ * the page is born as the camera slows down in front of it. These times
+ * then replace the intro's own; without the space, the intro above plays.
+ *
+ * The page switches to this version once, between `choose` and `latest`,
+ * while the box holds still: the switch restyles the whole page, and
+ * nothing may move at that moment.
+ */
+export const introSpace = {
+  /** Not before the box powers up: its flash is what lights the space. */
+  light: 1300,
+  choose: 2300,
+  latest: 2600,
+  fly: { start: 2800, duration: 2500 },
+  /** From the flight's start: when the page's own screens start to form. */
+  gather: 350,
+  form: 4000,
+  rest: { start: 5400, duration: 400 },
+  total: 6000,
+} as const;
+
+/**
+ * Scene cuts (D31, D37). A cut starts at the click: the old page jitters
+ * and goes dark as a hairline, the seam, sweeps down over it to the centre
+ * (`close`) and the camera takes off behind it. The destination's box
  * unfolds from the seam and boots (full), or a tag flicks on it (short).
- * At `push`, with nothing on screen moving, the new page is requested;
- * the browser swaps pages while the screen is still, so the swap never
- * stutters. Once the page is in, the reveal: the box folds, the covers
- * open, and the new page is born (the birth, from `form`, at the cut's
- * pace).
+ * At `push` the new page is requested: only the flight moves then, and that
+ * is drawn on a thread of its own, so the swap never stutters. Once the page
+ * is in, the reveal: the box folds, the seam leaves (`open`), and the new
+ * page is born (the birth, from `form`, at the cut's pace).
  *
  * Times up to `push` count from the click; the rest count from the moment
  * the new page is in (`pageReady`).
@@ -236,6 +259,10 @@ export const cut = {
     bar: { start: 960, duration: 300 },
     /** Everything above has landed at least 60 ms before. */
     push: 1440,
+    /** The camera's flight to the page's station (D37), from the click. */
+    flight: { start: 0, duration: 3000 },
+    /** The station's own screens start to form, seen from afar. */
+    gather: 1050,
     /**
      * From the page's arrival: hold still while the browser swaps pages
      * and draws the new one for the first time (up to 250 ms on a laptop
@@ -253,6 +280,8 @@ export const cut = {
     close: { start: 0, duration: 320 },
     tag: { start: 300, duration: 320 },
     push: 760,
+    flight: { start: 0, duration: 2000 },
+    gather: 600,
     still: 220,
     tagOut: { start: 220, duration: 160 },
     open: { start: 260, duration: 380 },
@@ -281,12 +310,6 @@ export function cutTotal(kind: CutKind) {
 export function introTotal() {
   return intro.total;
 }
-
-/** Loops while the page rests: data packets travelling along the traces. */
-export const ambient = {
-  /** One cycle; a packet travels for the first 30% of it, then rests. */
-  packet: 8000,
-} as const;
 
 /**
  * The Station Point (D35, D36), the home page's 3D mark. Its still (the
@@ -317,7 +340,7 @@ export const station = {
 /**
  * Flashes over large areas, which WCAG 2.3.1 counts (small elements are
  * below its area threshold): at most three in any one second. Since D33
- * the page birth has none: large parts (the fills, the title plate, the
+ * the page birth has none: large parts (the fills, the panels, the
  * sections below) only ramp one way, and the power-on dip is kept to
  * small parts. The cut overlay's flash is small.
  */
@@ -399,9 +422,9 @@ function coolKeyframes() {
 
 /**
  * Every timing above as CSS custom properties on :root, the two curves,
+ * the generated keyframes, the intro's later times over the living space,
  * and the pace of each kind of birth: <html data-boot="full|short"> for a
- * cut or a reload, and a block born as it scrolls into view. Then the
- * generated keyframes.
+ * cut or a reload, and a block born as it scrolls into view.
  */
 export const choreographyCss = [
   `:root{--boot-pace:${bootPace.intro};--ease-settle:${settleCurve};--ease-glide:${glideCurve};${[
@@ -410,13 +433,17 @@ export const choreographyCss = [
     `--cut-wait-blink:${time(cut.wait.blink)}`,
     ...variables("intro", intro),
     ...variables("boot", boot),
-    ...variables("ambient", ambient),
     `--boot-total:${time(bootTotal)}`,
     `--boot-seed-life:${time(seedLife)}`,
     `--boot-light-life:${time(lightLife)}`,
   ].join(";")}}`,
   ghostKeyframes(),
   coolKeyframes(),
+  `:root[data-intro-space]{${variables("intro", {
+    form: introSpace.form,
+    rest: introSpace.rest,
+    total: introSpace.total,
+  }).join(";")}}`,
   `:root[data-boot="full"]{--boot-pace:${bootPace.full}}`,
   `:root[data-boot="short"]{--boot-pace:${bootPace.short}}`,
   `[data-reveal="born"]{--boot-pace:${bootPace.reveal}}`,

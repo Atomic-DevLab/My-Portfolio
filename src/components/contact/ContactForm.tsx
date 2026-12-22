@@ -202,7 +202,7 @@ export function ContactForm({ className }: { className?: string }) {
           >
             {copy.received.heading}
           </h3>
-          <p className="mt-4 max-w-prose type-body [overflow-wrap:anywhere] text-steel">
+          <p className="mt-4 max-w-prose type-body [overflow-wrap:anywhere] text-ash">
             {copy.received.body(state.name, state.email)}
           </p>
           <ButtonLink

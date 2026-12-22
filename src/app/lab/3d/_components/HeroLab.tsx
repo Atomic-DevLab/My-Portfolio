@@ -20,7 +20,6 @@ export function HeroLab({
   right,
   overlay,
   below,
-  backdrop = "MA",
 }: {
   /** The right-hand column: the concept, in place of or around the ID card. */
   right: ReactNode;
@@ -28,15 +27,14 @@ export function HeroLab({
   overlay?: ReactNode;
   /** Optional: notes or controls under the hero. */
   below?: ReactNode;
-  backdrop?: string;
 }) {
   if (process.env.VERCEL_ENV === "production") notFound();
 
   return (
-    <PageShell backdrop={backdrop}>
+    <PageShell path="/lab">
       <section
         aria-labelledby="hero-title"
-        className="relative grid grid-cols-1 items-center gap-block lg:grid-cols-12 lg:gap-x-12 lg:py-block"
+        className="relative grid grid-cols-1 items-center gap-stack lg:grid-cols-12 lg:gap-x-12 lg:py-stack"
       >
         {overlay}
         <div data-form-plane="left" className="lg:col-span-7">
@@ -46,7 +44,7 @@ export function HeroLab({
           <SliceText
             id="hero-title"
             text={site.name}
-            className="mt-5 type-display"
+            className="mt-5 type-title"
           />
           <div
             data-boot-flick

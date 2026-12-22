@@ -5,6 +5,10 @@
 @import "./hud.css";
 /* The scene cut's overlay, the intro's screen and the page boot (D29). */
 @import "./boot.css";
+/* The space behind the pages (D37). */
+@import "./space.css";
+/* How the pages are composed: titles, openings, sections, endings (D38). */
+@import "./poster.css";
 
 /*
   `motion-safe:` also respects the site's motion toggle: it applies only
@@ -35,11 +39,11 @@
   --font-*: initial;
 
   /*
-    Fonts (D26): next/font defines --font-michroma, --font-saira and
-    --font-martian on <html>.
+    Fonts (D38, src/lib/fonts.ts): next/font defines --font-dossier,
+    --font-chakra and --font-martian on <html>.
   */
-  --font-display: var(--font-michroma), ui-sans-serif, sans-serif;
-  --font-sans: var(--font-saira), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dossier), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-chakra), ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
@@ -47,7 +51,11 @@
   --color-void: #050505;
   --color-panel: #0c0c0d;
   --color-panel-raised: #141416;
+  /* Dark glass: the space shows through, a label on it stays readable. */
+  --color-glass: rgb(5 5 5 / 0.66);
   --color-bone: #ecebe7;
+  /* Body text over the space: bright enough on anything it dims to. */
+  --color-ash: #bdbdbf;
   --color-steel: #8b8b8e;
   --color-ghost: #4a4a4d;
   --color-line: #2e2e31;
@@ -63,53 +71,60 @@
   --color-code-cyan: #7cc4d8;
 
   /*
-    Type scale (D26): moderate sizes, like the references, fluid between
-    360 px and 1440 px viewports. Michroma is very wide (about 1.03 em per
-    letter), so "MUHAMMAD" stays inside a 360 px phone at the display
-    minimum, and long words wrap instead of overflowing.
+    Type scale (D38), fluid between 360 px and 1440 px viewports.
+
+    A title is set like a poster: as big as its widest line allows
+    (`--fit`, src/lib/type-fit.ts), up to --text-giant. Everything else is
+    far smaller, so the page has one loud voice and many quiet ones.
   */
-  --text-display: clamp(1.75rem, 0.9rem + 3.6vw, 4rem);
-  --text-display--line-height: 1.12;
-  --text-title: clamp(1.5rem, 1rem + 2.1vw, 2.75rem);
-  --text-title--line-height: 1.15;
-  --text-heading: clamp(1rem, 0.85rem + 0.6vw, 1.25rem);
-  --text-heading--line-height: 1.35;
-  --text-subheading: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
-  --text-subheading--line-height: 1.45;
-  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
-  --text-lead--line-height: 1.55;
+  --text-giant: 8.75rem;
+  --text-giant--line-height: 0.84;
+  --text-title: clamp(1.625rem, 1.1rem + 2.2vw, 2.75rem);
+  --text-title--line-height: 1.05;
+  /* A section's title: big enough to divide a page on its own. */
+  --text-section: clamp(1.625rem, 1rem + 2.6vw, 3.25rem);
+  --text-section--line-height: 0.96;
+  --text-heading: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem);
+  --text-heading--line-height: 1.15;
+  --text-subheading: clamp(0.9375rem, 0.875rem + 0.25vw, 1.0625rem);
+  --text-subheading--line-height: 1.35;
+  /* Numbers that are looked at: the local time, a section's number. */
+  --text-readout: clamp(2rem, 1.35rem + 2.4vw, 3.5rem);
+  --text-readout--line-height: 0.86;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-lead--line-height: 1.45;
   --text-body: 1rem;
-  --text-body--line-height: 1.65;
-  --text-control: 0.75rem;
+  --text-body--line-height: 1.6;
+  --text-control: 0.8125rem;
   --text-control--line-height: 1;
   --text-label: 0.75rem;
-  --text-label--line-height: 1.4;
+  --text-label--line-height: 1.45;
   --text-micro: 0.6875rem;
-  --text-micro--line-height: 1.45;
+  --text-micro--line-height: 1.5;
   --text-code: 0.8125rem;
   --text-code--line-height: 1.75;
-  --text-code-sm: 0.6875rem;
-  --text-code-sm--line-height: 1.7;
-  /* The giant outlined word behind each page's first screen. */
-  --text-backdrop: clamp(5rem, 2rem + 17vw, 20rem);
-  --text-backdrop--line-height: 0.9;
+  /* Code as a cover: read from further away. */
+  --text-code-lg: clamp(0.75rem, 0.5rem + 0.75vw, 1.125rem);
+  --text-code-lg--line-height: 1.85;
 
-  --tracking-display: 0.02em;
-  --tracking-heading: 0.06em;
-  --tracking-control: 0.1em;
-  --tracking-label: 0.1em;
-  --tracking-micro: 0.14em;
+  /* Dossier's letters carry their own space (scripts/type): the heavy cut
+     needs none added, the small sizes a little. */
+  --tracking-control: 0.03em;
+  --tracking-label: 0.05em;
+  --tracking-micro: 0.07em;
 
   /*
     Layout (D26): one container, one rhythm. Every vertical gap on a page
     is one of these three, so the pages read as one system.
   */
   --spacing-gutter: clamp(1rem, 0.25rem + 3.5vw, 3rem);
+  /* The second upright line everything hangs on (poster.css, D38). */
+  --spacing-step: clamp(2.5rem, 15vw, 14.5rem);
   /* The header plate is 56 px; its centre tab hangs 16 px lower. */
   --spacing-header: 4.5rem;
   --spacing-plate: 3.5rem;
   --spacing-section: clamp(4rem, 2.75rem + 4vw, 7rem);
-  --spacing-block: clamp(1.75rem, 1.25rem + 1.5vw, 2.75rem);
+  --spacing-stack: clamp(1.75rem, 1.25rem + 1.5vw, 2.75rem);
   --spacing-panel: clamp(1.25rem, 1rem + 1vw, 2rem);
   --container-content: 90rem;
   --container-prose: 68ch;
@@ -127,7 +142,7 @@
   /*
     The crossfade between pages when no cut plays. The cuts, the intro
     and the page boot are timed in src/lib/choreography.ts, which the root
-    layout writes out as --cut-*, --intro-*, --boot-* and --ambient-*.
+    layout writes out as --cut-*, --intro-* and --boot-*.
   */
   --duration-exit: 200ms;
   --distance-rise: 16px;
@@ -214,26 +229,36 @@
 
 /*
   Type roles, named by purpose. Use these instead of combining size,
-  weight and tracking by hand. Michroma has one weight, so its roles never
-  set a heavier one (font-synthesis is off on <html> as a backstop).
+  weight and tracking by hand. Dossier comes in three weights: 900 for
+  titles, 500 for controls and small headings, 300 for labels and numbers.
 */
-@utility type-display {
+@utility type-giant {
   font-family: var(--font-display);
-  font-size: var(--text-display);
-  line-height: var(--text-display--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-display);
+  font-size: min(var(--text-giant), var(--room, 100cqi) / var(--fit, 8));
+  line-height: var(--text-giant--line-height);
+  font-weight: 900;
   text-transform: uppercase;
-  text-wrap: balance;
-  overflow-wrap: break-word;
+  /* The first letter stands on the margin, and the block is as high as its
+     capitals: its own space above, below and beside them is taken off. */
+  margin-block: -0.07em;
+  margin-inline: -0.026em;
 }
 
 @utility type-title {
   font-family: var(--font-display);
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+@utility type-section {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  line-height: var(--text-section--line-height);
+  font-weight: 900;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -243,8 +268,7 @@
   font-family: var(--font-display);
   font-size: var(--text-heading);
   line-height: var(--text-heading--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-heading);
+  font-weight: 900;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -254,11 +278,18 @@
   font-family: var(--font-display);
   font-size: var(--text-subheading);
   line-height: var(--text-subheading--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-heading);
+  font-weight: 500;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
+}
+
+@utility type-readout {
+  font-family: var(--font-display);
+  font-size: var(--text-readout);
+  line-height: var(--text-readout--line-height);
+  font-weight: 300;
+  text-transform: uppercase;
 }
 
 @utility type-lead {
@@ -274,7 +305,6 @@
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
   font-weight: 400;
-  letter-spacing: 0.01em;
   text-wrap: pretty;
 }
 
@@ -282,29 +312,27 @@
   font-family: var(--font-display);
   font-size: var(--text-control);
   line-height: var(--text-control--line-height);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: var(--tracking-control);
   text-transform: uppercase;
 }
 
 @utility type-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
-  font-weight: 500;
+  font-weight: 300;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
 }
 
 @utility type-micro {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
-  font-weight: 400;
+  font-weight: 300;
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
 }
 
 @utility type-code {
@@ -316,10 +344,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-@utility type-code-sm {
+@utility type-code-lg {
   font-family: var(--font-mono);
-  font-size: var(--text-code-sm);
-  line-height: var(--text-code-sm--line-height);
+  font-size: var(--text-code-lg);
+  line-height: var(--text-code-lg--line-height);
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -366,6 +394,16 @@
 
   a:hover {
     text-decoration-color: currentColor;
+  }
+
+  /* The handle that makes a text box taller: a small steel node in its
+     corner. The browser's own handle is two tiny diagonal lines, and
+     drawing those for the first time stalled the graphics card for
+     100 ms, in the middle of the camera's flight to the contact page
+     (measured 2026-12-22). */
+  textarea::-webkit-resizer {
+    border: 5px solid transparent;
+    background: var(--color-steel) padding-box;
   }
 
   /* The page behind an open modal (the menu) does not scroll. */

@@ -1,13 +1,13 @@
 /*
   The cinematic HUD (D31): the overlay parts the intro and the scene cuts
-  share (the box, its target brackets, the guide lines, the covers, the
+  share (the box, its target brackets, the guide lines, the seam, the
   tag), the cut's overlay, and the page assembly: how every page is born.
 
   One grammar everywhere (src/lib/choreography.ts):
     line -> shell -> scaffold -> data -> signal -> lock
 
   Timing comes from src/lib/choreography.ts, written out by the root
-  layout as custom properties (--cut-*, --intro-*, --boot-*, --ambient-*).
+  layout as custom properties (--cut-*, --intro-*, --boot-*).
   Everything that moves animates transform or opacity, on the compositor.
   Masks and clip-paths here are static: set once, never animated.
   Flicker stays within flash safety (choreography.test.ts), and nothing
@@ -124,10 +124,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  position: relative;
+  isolation: isolate;
   padding: 0.375rem 0.75rem;
-  background-color: var(--color-accent-deep);
+  background-color: rgb(0 0 0 / 0.004);
   color: var(--color-bone);
   transform-origin: left;
+}
+
+/* Its shape, inside the part that moves (see .hud-fill in hud.css). */
+.boot-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--color-accent-deep);
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 
@@ -276,11 +287,11 @@
 /* ---------------------------------------------------------------------
    The scene cut's overlay (SceneHud). Its own data-cut (full or short)
    and data-cut-state (cover, reveal) run it (src/lib/cut-store.ts):
-     cover   from the click: the covers close to a seam over the old page,
-             and the destination's box boots on it (full) or its tag
-             flicks on (short). It holds, still, while the new page loads.
-     reveal  once the page is in: the box folds, the covers open, and the
-             page is born behind them (the assembly, below).
+     cover   from the click: the seam sweeps down over the old page, and
+             the destination's box boots on it (full) or its tag flicks
+             on (short). It holds, still, while the new page loads.
+     reveal  once the page is in: the box folds, the seam leaves, and the
+             page is born (the assembly, below).
    Each part's cover animation is one custom property, reused unchanged
    in the reveal's list, so it keeps running instead of restarting (a CSS
    animation that stays in the list keeps its place in time).
@@ -295,7 +306,6 @@
   z-index: 25;
   overflow: clip;
   pointer-events: none;
-  view-transition-name: scene-hud;
 }
 
 .cut[data-cut] {
@@ -312,30 +322,15 @@
   visibility: visible;
 }
 
-/* The covers: two halves of the dark that close over the page. The top
-   one's lower edge is a bone hairline: the seam they close on. */
-.cut-cover {
-  position: absolute;
-  inset-inline: 0;
-  height: 50%;
-  background-color: var(--color-void);
-}
-
-.cut-cover-top {
-  top: 0;
-  translate: 0 -100%;
-}
-
-.cut-cover-bottom {
-  bottom: 0;
-  translate: 0 100%;
-}
-
+/* The seam: a bone hairline that sweeps down to the centre, where the box
+   unfolds. (Until D37 it was the edge of two black covers; now the camera
+   flies behind it.) At rest it waits just above the screen. */
 .cut-seam {
   position: absolute;
   inset-inline: 0;
-  bottom: 0;
+  top: calc(50% - 1px);
   border-top: 1px solid var(--color-bone);
+  translate: 0 -50vh;
 }
 
 /* The short cut's tag: the destination on the seam, at the centre. */
@@ -360,27 +355,20 @@
 /* The parts' animations. One animation per property per element: Chrome
    runs an animation on the compositor only if no other animation on the
    element touches the same property (measured 2026-12-08). So each part
-   arrives on one property and leaves on another (the covers close with
-   `translate` and open with `transform`; the frame unfolds with `scale`
+   arrives on one property and leaves on another (the seam comes with
+   `translate` and goes with `transform`; the frame unfolds with `scale`
    and folds with `transform`), or a part arrives and its container
    leaves (the box's content, the guide lines). A part whose animation
    stays in the list from cover to reveal keeps running. */
 
-/* Full, cover: the covers close, the box unfolds on the seam and boots. */
+/* Full, cover: the seam comes, the box unfolds on it and boots. */
 .cut[data-cut="full"] {
-  & .cut-cover-top {
-    animation: cut-close-top var(--cut-full-close-duration)
-      var(--ease-in-out-heavy) var(--cut-full-close-start) both;
-  }
-
-  & .cut-cover-bottom {
-    animation: cut-close-bottom var(--cut-full-close-duration)
-      var(--ease-in-out-heavy) var(--cut-full-close-start) both;
-  }
-
   & .cut-seam {
-    animation: seam-dim var(--cut-full-box-duration) linear
-      var(--cut-full-box-start) both;
+    animation:
+      seam-in var(--cut-full-close-duration) var(--ease-in-out-heavy)
+        var(--cut-full-close-start) both,
+      seam-dim var(--cut-full-box-duration) linear var(--cut-full-box-start)
+        both;
   }
 
   & .boot-frame {
@@ -452,21 +440,15 @@
 }
 
 /* Full, reveal: the box folds to a line and goes, the guide lines fold
-   back into the seam with it, and the covers open on a clean screen. */
+   back into the seam with it, and the seam leaves a clean screen. */
 .cut[data-cut="full"][data-cut-state="reveal"] {
-  & .cut-cover-top {
+  & .cut-seam {
     animation:
-      cut-close-top var(--cut-full-close-duration) var(--ease-in-out-heavy)
+      seam-in var(--cut-full-close-duration) var(--ease-in-out-heavy)
         var(--cut-full-close-start) both,
-      cut-open-up var(--cut-full-open-duration) var(--ease-in-out-heavy)
-        var(--cut-full-open-start) forwards;
-  }
-
-  & .cut-cover-bottom {
-    animation:
-      cut-close-bottom var(--cut-full-close-duration) var(--ease-in-out-heavy)
-        var(--cut-full-close-start) both,
-      cut-open-down var(--cut-full-open-duration) var(--ease-in-out-heavy)
+      seam-dim var(--cut-full-box-duration) linear var(--cut-full-box-start)
+        both,
+      seam-out var(--cut-full-open-duration) var(--ease-in-out-heavy)
         var(--cut-full-open-start) forwards;
   }
 
@@ -505,16 +487,11 @@
   }
 }
 
-/* Short, cover: the covers close and the tag flicks on the seam. */
+/* Short, cover: the seam comes and the tag flicks on it. */
 .cut[data-cut="short"] {
-  & .cut-cover-top {
-    animation: cut-close-top var(--cut-short-close-duration)
-      var(--ease-in-out-heavy) var(--cut-short-close-start) both;
-  }
-
-  & .cut-cover-bottom {
-    animation: cut-close-bottom var(--cut-short-close-duration)
-      var(--ease-in-out-heavy) var(--cut-short-close-start) both;
+  & .cut-seam {
+    animation: seam-in var(--cut-short-close-duration) var(--ease-in-out-heavy)
+      var(--cut-short-close-start) both;
   }
 
   & .cut-tag > * {
@@ -529,19 +506,11 @@
 
 /* Short, reveal. */
 .cut[data-cut="short"][data-cut-state="reveal"] {
-  & .cut-cover-top {
+  & .cut-seam {
     animation:
-      cut-close-top var(--cut-short-close-duration) var(--ease-in-out-heavy)
+      seam-in var(--cut-short-close-duration) var(--ease-in-out-heavy)
         var(--cut-short-close-start) both,
-      cut-open-up var(--cut-short-open-duration) var(--ease-in-out-heavy)
-        var(--cut-short-open-start) forwards;
-  }
-
-  & .cut-cover-bottom {
-    animation:
-      cut-close-bottom var(--cut-short-close-duration) var(--ease-in-out-heavy)
-        var(--cut-short-close-start) both,
-      cut-open-down var(--cut-short-open-duration) var(--ease-in-out-heavy)
+      seam-out var(--cut-short-open-duration) var(--ease-in-out-heavy)
         var(--cut-short-open-start) forwards;
   }
 
@@ -564,7 +533,7 @@
    (it never moves or fades: a camera move, a scale and a fade on it were
    each tried and cost frames or load speed, measured 2026-12-09/10).
      seed     [data-form-plane]    the first screen's blocks (left, right,
-                                   top: the title plate, bottom: wide
+                                   top: the title, bottom: wide
                                    content). Target brackets find each one
                                    and leave once it is complete.
      frames   [data-boot-frame]    the top edge draws from the corner, lit,
@@ -572,7 +541,6 @@
                                    with the sides; the bottom edge and the
                                    cut corners close it. Content without
                                    parts of its own fades up after.
-     plate    .title-plate-plate   the bone plate grows out of the title box
      slice    [data-boot-slice]    headings shimmer in as soft slices and
                                    pull into focus (an out-of-focus copy
                                    fading out as the sharp text fades in)
@@ -581,8 +549,8 @@
      rows     [data-boot-rows]     a list's hairlines come up with its first
               [data-boot-row]      row; each row's line draws lit, then its
                                    text powers on
-     scan     [data-boot-scan]     paragraphs come up under a soft scan, and
-                                   so do images in a frame
+     scan     [data-boot-scan]     paragraphs fade up; images in a frame
+                                   come up under a soft scan
      sweep    [data-boot-sweep]    a band sweeps down the ID card's rows
      signal   [data-boot-signal]   the red parts warm up last
      bars     .section-bar         stripes draw, the title powers on
@@ -630,7 +598,7 @@
   --born: calc(var(--boot-block) * 2 * var(--boot-pace));
 }
 
-/* The title plate clips sideways (hud.css), so its brackets sit inside. */
+/* A page's opening reaches the page's margins, so its brackets sit inside. */
 [data-form-plane="top"]::after {
   inset-inline: 0;
 }
@@ -694,17 +662,6 @@
 
 /* A row's lit line sits on its top hairline. */
 [data-boot-row] {
-  position: relative;
-}
-
-/* A scan's cover is the page's black, so it reads as the text not being
-   there yet: invisible on the black before a panel stands, a barely
-   darker band sweeping off the text after. The text itself stays drawn
-   under it: browsers count a paragraph as painted when it is drawn, even
-   covered, but not while it is transparent, and the largest paragraph is
-   often what the page's load speed (LCP) is measured by. The paragraph
-   holds the cover and clips it. */
-[data-boot-scan] {
   position: relative;
 }
 
@@ -805,38 +762,24 @@
       }
     }
 
-    /* The cover's top is a soft band: as it moves down, the text comes up
-       through it. The paragraph clips the cover a little outside itself,
-       so it never shades what is around it. */
+    /* Paragraphs fade up. They stand over the space, where a cover in the
+       page's black would show as a box. Not from nothing: the browser only
+       counts a paragraph as painted once it is not fully transparent, and
+       the page's load speed (LCP) is often measured by one. */
     & [data-boot-scan]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
-      overflow: clip;
-      overflow-clip-margin: 0.3em;
-
-      &::after {
-        content: "";
-        position: absolute;
-        inset: -1.6em -0.2em -0.2em;
-        background-image: linear-gradient(
-          to bottom,
-          transparent,
-          var(--color-void) 1.6em
-        );
-        pointer-events: none;
-        animation: scan-soft calc(var(--boot-scan-duration) * var(--boot-pace))
-          ease-in-out
-          calc(
-            var(--t0) + var(--born, 0ms) +
-              (var(--boot-scan-start) + var(--bi, 0) * var(--boot-stagger)) *
-              var(--boot-pace)
-          )
-          both;
-      }
+      animation: boot-text-in calc(var(--boot-scan-duration) * var(--boot-pace))
+        ease-out
+        calc(
+          var(--t0) + var(--born, 0ms) +
+            (var(--boot-scan-start) + var(--bi, 0) * var(--boot-stagger)) *
+            var(--boot-pace)
+        )
+        both;
     }
 
-    /* An image in a frame, the same way: drawn from the start, under a
-       cover of the page's black that scans off it once the shell stands.
-       Fading it in from transparent would hide it from the browser's count
-       of the page's largest paint until the fade ended. */
+    /* An image in a frame: drawn from the start, under a cover of the
+       page's black that scans off it once the shell stands. The cover's top
+       is a soft band. */
     &
       [data-boot-frame]:not([data-reveal="wait"] *, [data-reveal="born"] *)
       > :has(img) {
@@ -858,25 +801,6 @@
           ease-in-out
           calc(
             var(--t0) + var(--born, 0ms) + var(--boot-flick-start) *
-              var(--boot-pace)
-          )
-          both;
-      }
-    }
-
-    /* The bone plate grows out of the title box's slanted end; its marks
-       power on once it stands. */
-    & .title-plate-plate {
-      transform-origin: left;
-      animation: boot-draw-x calc(var(--boot-plate-duration) * var(--boot-pace))
-        var(--ease-settle)
-        calc(var(--t0) + var(--boot-plate-start) * var(--boot-pace)) both;
-
-      & > * {
-        animation: power-on calc(var(--boot-flick-duration) * var(--boot-pace))
-          linear
-          calc(
-            var(--t0) + (var(--boot-plate-start) + var(--boot-plate-duration)) *
               var(--boot-pace)
           )
           both;
@@ -1064,6 +988,35 @@
     }
   }
 
+  /* Type without a frame (poster.css), once seen. An index row: its line
+     runs out lit and cools, and the title lands heavy, then thins to its
+     light cut. Open columns: the heavy start of their line draws out. */
+  :root:not([data-motion="reduced"]) [data-reveal="born"] {
+    & .index-row::before {
+      animation: index-line calc(var(--boot-light-life) * var(--boot-pace))
+        var(--ease-glide)
+        calc(var(--t0) + var(--boot-line-start) * var(--boot-pace)) backwards;
+    }
+
+    & .index-row .morph-light,
+    & .index-row .morph-line::after {
+      animation: morph-thin calc(var(--boot-slice-duration) * var(--boot-pace))
+        var(--ease-glide)
+        calc(var(--t0) + var(--boot-slice-start) * var(--boot-pace)) backwards;
+    }
+
+    & .index-row .morph-line::after {
+      animation-name: morph-heavy;
+    }
+
+    & .open-panel::before {
+      transform-origin: left;
+      animation: boot-draw-x calc(var(--boot-line-duration) * var(--boot-pace))
+        var(--ease-glide)
+        calc(var(--t0) + var(--boot-line-start) * var(--boot-pace)) backwards;
+    }
+  }
+
   /* A block below the fold, once seen: each frame's content once its
      shell stands; anything else in the block at once, so the frames in it
      can build. */
@@ -1123,36 +1076,8 @@
 }
 
 /* ---------------------------------------------------------------------
-   Ambient loops: data packets travelling along the backdrop's traces.
-   AmbientRegion marks them off while the backdrop is off screen.
-   Positions are in the traces' SVG units (Backdrop.tsx); a packet travels
-   for the first 30% of each cycle, then rests.
+   The scroll gauge
    --------------------------------------------------------------------- */
-
-.hud-packet {
-  opacity: 0;
-}
-
-/* The packets are SVG shapes, and the browser can only move SVG shapes on
-   the main thread. While a sequence plays the main thread is busy (the
-   page starting up, the next page loading), and a frame waiting on a late
-   packet is dropped whole, cuts included (measured 2026-12-08).
-   So they never run during the intro, a cut stops them on the old page
-   (cut-store.ts), and on a new page they start once it has formed: after
-   the birth's whole score, which no pace exceeds, so their start never
-   moves when the birth is released (D33). */
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"], [data-intro])
-    [data-ambient="on"]
-    .hud-packet {
-    animation: var(--packet) var(--ambient-packet) linear
-      calc(
-        var(--boot-delay, 0ms) + var(--boot-total) + var(--ambient-packet) *
-          var(--i) / 3
-      )
-      infinite;
-  }
-}
 
 /* The edge rail's scroll gauge: its node rides the page's real scroll
    position. A scroll-driven animation (transform, on the compositor);
@@ -1208,6 +1133,13 @@
   }
 }
 
+/* From one hundredth, which nobody sees (see the paragraphs, above). */
+@keyframes boot-text-in {
+  from {
+    opacity: 0.01;
+  }
+}
+
 @keyframes boot-fade-out {
   to {
     opacity: 0;
@@ -1217,6 +1149,44 @@
 @keyframes boot-draw-x {
   from {
     scale: 0 1;
+  }
+}
+
+/* Out and lit, then cool (index-row::before is folded away at rest). */
+@keyframes index-line {
+  0% {
+    transform: scaleX(0);
+  }
+  46% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* The two cuts of a title, from the moment when only the heavy one shows
+   (poster.css, `.morph`) to where they rest. The light one is there before
+   the heavy one goes, so the letters never dim on the way. */
+@keyframes morph-thin {
+  0% {
+    opacity: 0;
+    transform: scaleX(1.25);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes morph-heavy {
+  0% {
+    transform: none;
+  }
+  0%,
+  35% {
+    opacity: 1;
   }
 }
 
@@ -1375,40 +1345,22 @@
   }
 }
 
-@keyframes cut-close-top {
+@keyframes seam-in {
   from {
-    translate: 0 -100%;
+    translate: 0 -50vh;
   }
   to {
     translate: 0 0;
   }
 }
 
-@keyframes cut-close-bottom {
-  from {
-    translate: 0 100%;
-  }
-  to {
-    translate: 0 0;
-  }
-}
-
-/* The covers opening: `transform`, after closing with `translate`. */
-@keyframes cut-open-up {
+/* The seam leaving: `transform`, after arriving with `translate`. */
+@keyframes seam-out {
   from {
     transform: translateY(0);
   }
   to {
-    transform: translateY(-100%);
-  }
-}
-
-@keyframes cut-open-down {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(100%);
+    transform: translateY(-50vh);
   }
 }
 
@@ -1614,84 +1566,5 @@
   }
   100% {
     opacity: 1;
-  }
-}
-
-/* The three traces' packets (Backdrop.tsx paths A, B and C). */
-@keyframes packet-a {
-  0% {
-    translate: 0 132px;
-    opacity: 0;
-  }
-  2% {
-    opacity: 1;
-  }
-  12% {
-    translate: 176px 132px;
-  }
-  16.6% {
-    translate: 224px 180px;
-  }
-  28% {
-    opacity: 1;
-  }
-  30%,
-  100% {
-    translate: 420px 180px;
-    opacity: 0;
-  }
-}
-
-@keyframes packet-b {
-  0% {
-    translate: 1440px 640px;
-    opacity: 0;
-  }
-  2% {
-    opacity: 1;
-  }
-  10.1% {
-    translate: 1236px 640px;
-  }
-  13.5% {
-    translate: 1188px 592px;
-  }
-  22.8% {
-    translate: 1000px 592px;
-  }
-  25.6% {
-    translate: 960px 632px;
-  }
-  28% {
-    opacity: 1;
-  }
-  30%,
-  100% {
-    translate: 872px 632px;
-    opacity: 0;
-  }
-}
-
-@keyframes packet-c {
-  0% {
-    translate: 640px 0;
-    opacity: 0;
-  }
-  2% {
-    opacity: 1;
-  }
-  4.6% {
-    translate: 640px 36px;
-  }
-  11.9% {
-    translate: 680px 76px;
-  }
-  28% {
-    opacity: 1;
-  }
-  30%,
-  100% {
-    translate: 820px 76px;
-    opacity: 0;
   }
 }

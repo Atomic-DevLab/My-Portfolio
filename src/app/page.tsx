@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { Reveal } from "@/components/motion/Reveal";
-import { SliceText } from "@/components/motion/SliceText";
 import { PageShell } from "@/components/page/PageShell";
+import { PosterTitle } from "@/components/page/PosterTitle";
+import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
-import { IconTile } from "@/components/panels/IconTile";
-import { StationCard } from "@/components/panels/StationCard";
-import { ProjectCard } from "@/components/project/ProjectCard";
-import { Track } from "@/components/frames/Marks";
+import { LocalTime } from "@/components/hud/LocalTime";
+import { HeadStill } from "@/components/space/HeadStill";
+import { FileStack } from "@/components/project/FileSheet";
 import { ButtonLink } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { capabilities } from "@/content/capabilities";
-import { featured } from "@/content/projects";
+import { featured, getProject, projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { reveal } from "@/lib/motion";
+import { lineWidth, titleFit, titleLines } from "@/lib/type-fit";
 import { plates } from "@/content/pages";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -26,61 +28,78 @@ export const metadata: Metadata = pageMetadata({
 const SHOWN_CAPABILITIES = 3;
 const pad = (value: number) => String(value).padStart(2, "0");
 
-const CARD_SIZES = "(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw";
+/** The operator's real data, beside the figure. The time leads. */
+const facts = [
+  ["Base", site.base],
+  ["Files", pad(projects.length)],
+  ["Serial", `MA-000-${site.established}`],
+] as const;
+
+/** The name's lines, for the room beside each of them (poster.css). */
+const nameLines = titleLines(site.name);
+const nameWidths = {
+  "--fit": titleFit(nameLines).toFixed(3),
+  "--second": lineWidth(nameLines.at(-1) ?? "").toFixed(3),
+} as CSSProperties;
 
 /*
-  The dossier's cover (D26). Its hero follows the КИБЕРСИСТЕМ home page
-  and the T-012 HUD composition: the name and pitch on the left, the
-  operator's card on the right as the page's one focal element (and its
-  one glow), over the backdrop's outlined monogram. Since D35 the card
-  holds the Station Point: the Talos mark as a 3D anamorphic sculpture.
+  The dossier's cover (D26, D38), composed like a poster (poster.css): one
+  figure in the middle of the room, and the name across it from edge to
+  edge. Everything else is small and stands in the corners. The figure is
+  part of the live space (src/components/space); this page only keeps its
+  place free (data-space-slot) and holds the still that shows until the
+  space runs.
+
+  The HTML is in reading order: who this is, what they do, what they want
+  to say, where to go. The grid places it.
 */
 export default function HomePage() {
   return (
     <PageShell
-      backdrop="MA"
+      path="/"
       cta={{
         href: "/contact",
         label: "Start a conversation",
         prompt: "Have a role or a project in mind?",
       }}
     >
-      <section
-        aria-labelledby="hero-title"
-        className="grid grid-cols-1 items-center gap-block lg:grid-cols-12 lg:gap-x-12 lg:py-block"
-      >
-        <div data-form-plane="left" className="lg:col-span-7">
-          <div data-boot-flick>
-            <Label parts={plates.home.label} />
+      <section aria-labelledby="hero-title" className="hero">
+        <div className="hero-grid" style={nameWidths}>
+          <div aria-hidden="true" data-space-slot className="hero-slot">
+            <HeadStill />
           </div>
-          <SliceText
+          <PosterTitle
             id="hero-title"
             text={site.name}
-            className="mt-5 type-display"
+            align="end"
+            className="hero-name"
           />
-          <div
-            data-boot-flick
-            style={at(2)}
-            className="mt-5 flex items-center gap-4"
-          >
+          <p className="hero-role grid gap-3 type-heading text-bone">
             <span
               aria-hidden="true"
               data-boot-signal
-              className="h-px w-10 bg-accent"
+              className="h-0.5 w-10 bg-accent"
             />
-            <p className="type-heading text-steel">{site.role}</p>
-          </div>
-          <p data-boot-scan className="mt-8 max-w-xl type-lead text-bone">
-            {site.tagline}
+            <span data-boot-flick style={at(2)}>
+              {site.role}
+            </span>
           </p>
-          <p
-            data-boot-scan
-            style={at(1)}
-            className="mt-4 max-w-xl type-body text-steel"
+          <div
+            data-form-plane="left"
+            data-space-text="words"
+            className="hero-words grid gap-4"
           >
-            {site.intro}
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
+            <div data-boot-flick>
+              <Label parts={plates.home.label} />
+            </div>
+            <p data-boot-scan className="type-lead text-bone">
+              {site.tagline}
+            </p>
+            <p data-boot-scan style={at(1)} className="type-body text-ash">
+              {site.intro}
+            </p>
+          </div>
+          <div className="hero-actions">
             <ButtonLink href="/work" index="01" data-boot-signal style={at(2)}>
               Explore my work
             </ButtonLink>
@@ -93,53 +112,71 @@ export default function HomePage() {
             >
               About me
             </ButtonLink>
-            <span data-boot-flick style={at(10)} className="hidden xl:inline">
-              <Track />
-            </span>
           </div>
-        </div>
-        <div data-form-plane="right" className="lg:col-span-5">
-          <StationCard />
-        </div>
-      </section>
-
-      <section aria-labelledby="what-i-do">
-        <SectionBar
-          index="01"
-          id="what-i-do"
-          title="What I do"
-          tag={`${pad(SHOWN_CAPABILITIES)}//CAPABILITIES`}
-        />
-        <ul className="mt-block grid grid-cols-1 gap-5 md:grid-cols-3">
-          {capabilities
-            .slice(0, SHOWN_CAPABILITIES)
-            .map((capability, index) => (
-              <li key={capability.id}>
-                <Reveal delay={index * reveal.stagger} className="h-full">
-                  <IconTile capability={capability} />
-                </Reveal>
-              </li>
+          <dl
+            data-form-plane="right"
+            data-space-text="data"
+            className="hero-facts"
+          >
+            <div data-boot-flick style={at(10)} className="col-span-full">
+              <dt className="type-micro text-steel">
+                Local time {site.timeZoneLabel}
+              </dt>
+              <dd className="mt-3 type-readout whitespace-nowrap text-bone">
+                <LocalTime zone={false} />
+              </dd>
+            </div>
+            {facts.map(([label, value], index) => (
+              <div key={label} data-boot-flick style={at(11 + index)}>
+                <dt className="type-micro text-steel">{label}</dt>
+                <dd className="mt-1 type-label text-bone">{value}</dd>
+              </div>
             ))}
-        </ul>
+          </dl>
+        </div>
       </section>
 
-      <section aria-labelledby="selected-files">
-        <SectionBar
-          index="02"
-          id="selected-files"
-          title="Selected files"
-          tag={`${pad(featured.length)}//FILES`}
-        />
-        <ul className="mt-block grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-          {featured.map((project, index) => (
-            <li key={project.slug}>
-              <Reveal delay={(index % 3) * reveal.stagger} className="h-full">
-                <ProjectCard project={project} as="h3" sizes={CARD_SIZES} />
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div data-space-text="sections" className="space-y-section">
+        <section aria-labelledby="what-i-do">
+          <SectionBar
+            index="01"
+            id="what-i-do"
+            title="What I do"
+            tag={`${pad(SHOWN_CAPABILITIES)}//CAPABILITIES`}
+          />
+          <ul className="index-list mt-stack">
+            {capabilities
+              .slice(0, SHOWN_CAPABILITIES)
+              .map((capability, index) => (
+                <li key={capability.id}>
+                  <Reveal delay={index * reveal.stagger}>
+                    <IndexRow
+                      href={`/work/${capability.file}`}
+                      number={capability.id}
+                      title={capability.title}
+                      as="h3"
+                      more={`See ${getProject(capability.file)?.title}`}
+                    >
+                      {capability.body}
+                    </IndexRow>
+                  </Reveal>
+                </li>
+              ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="selected-files">
+          <SectionBar
+            index="02"
+            id="selected-files"
+            title="Selected files"
+            tag={`${pad(featured.length)}//FILES`}
+          />
+          <div className="mt-stack">
+            <FileStack projects={featured} as="h3" />
+          </div>
+        </section>
+      </div>
     </PageShell>
   );
 }

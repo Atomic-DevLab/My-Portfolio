@@ -2,13 +2,30 @@ import { ImageFrame } from "@/components/frames/ImageFrame";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionBar } from "@/components/page/SectionBar";
 import { CodeWindow } from "@/components/panels/CodeWindow";
-import { Panel } from "@/components/panels/Panel";
-import type { Section } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import type { ImageAsset, Section } from "@/lib/types";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
 const WIDE = "(min-width: 1440px) 1344px, calc(100vw - 2rem)";
 const HALF = "(min-width: 768px) 50vw, 100vw";
+
+/** Very wide pieces, such as a banner. */
+const isWide = ({ src }: ImageAsset) => src.width / src.height > 2;
+
+/**
+ * Which images of a gallery take a whole row: the very wide ones, and one
+ * that has no partner to stand beside, so no row is left half empty.
+ */
+function wholeRows(images: readonly ImageAsset[]) {
+  const rows: boolean[] = [];
+  while (rows.length < images.length) {
+    const [first, second] = images.slice(rows.length);
+    const pair = second && !isWide(first) && !isWide(second);
+    rows.push(...(pair ? [false, false] : [true]));
+  }
+  return rows;
+}
 
 /**
  * Called with a value of type `never`: if a new section kind is added to
@@ -22,35 +39,35 @@ function FileSection({ section, index }: { section: Section; index: string }) {
   switch (section.kind) {
     case "text":
       return (
-        <section>
-          <SectionBar
-            index={index}
-            title={section.heading}
-            tag={`${pad(section.body.length)}//BLOCKS`}
-          />
-          <div className="mt-block lg:grid lg:grid-cols-12">
-            <Panel corner="triangle" className="lg:col-span-8 lg:col-start-3">
-              <div className="max-w-prose space-y-4">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph} className="type-body text-bone">
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            </Panel>
-          </div>
+        <section className="file-words">
+          <SectionBar index={index} title={section.heading} />
+          <Reveal className="section-body mt-stack xl:mt-0">
+            <div className="max-w-prose space-y-5">
+              {section.body.map((paragraph, at) => (
+                <p
+                  key={paragraph}
+                  className={cn("type-lead", at ? "text-ash" : "text-bone")}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </Reveal>
         </section>
       );
     case "image":
       return (
-        <ImageFrame
-          image={section.image.src}
-          alt={section.image.alt}
-          caption={section.caption}
-          sizes={WIDE}
-        />
+        <Reveal>
+          <ImageFrame
+            image={section.image.src}
+            alt={section.image.alt}
+            caption={section.caption}
+            sizes={WIDE}
+          />
+        </Reveal>
       );
-    case "gallery":
+    case "gallery": {
+      const whole = wholeRows(section.images);
       return (
         <section>
           <SectionBar
@@ -58,23 +75,22 @@ function FileSection({ section, index }: { section: Section; index: string }) {
             title={section.heading}
             tag={`${pad(section.images.length)}//FRAMES`}
           />
-          <ul className="mt-block grid grid-cols-1 gap-8 md:grid-cols-2">
-            {section.images.map((image) => {
-              // Very wide pieces, such as a banner, span both columns.
-              const wide = image.src.width / image.src.height > 2;
-              return (
-                <li key={image.alt} className={wide ? "md:col-span-2" : ""}>
+          <ul className="mt-stack grid grid-cols-1 gap-8 md:grid-cols-2">
+            {section.images.map((image, at) => (
+              <li key={image.alt} className={cn(whole[at] && "md:col-span-2")}>
+                <Reveal>
                   <ImageFrame
                     image={image.src}
                     alt={image.alt}
-                    sizes={wide ? WIDE : HALF}
+                    sizes={whole[at] ? WIDE : HALF}
                   />
-                </li>
-              );
-            })}
+                </Reveal>
+              </li>
+            ))}
           </ul>
         </section>
       );
+    }
     case "code":
       return (
         <section>
@@ -83,12 +99,9 @@ function FileSection({ section, index }: { section: Section; index: string }) {
             title={section.heading}
             tag={`SRC: ${section.sample.file.toUpperCase()}`}
           />
-          <div className="mt-block lg:grid lg:grid-cols-12">
-            <CodeWindow
-              sample={section.sample}
-              className="lg:col-span-10 lg:col-start-3"
-            />
-          </div>
+          <Reveal className="section-body mt-stack">
+            <CodeWindow sample={section.sample} />
+          </Reveal>
         </section>
       );
     default:
@@ -111,9 +124,7 @@ export function FileSections({ sections }: { sections: readonly Section[] }) {
   return (
     <div className="space-y-section">
       {sections.map((section, index) => (
-        <Reveal key={index}>
-          <FileSection section={section} index={number(index)} />
-        </Reveal>
+        <FileSection key={index} section={section} index={number(index)} />
       ))}
     </div>
   );

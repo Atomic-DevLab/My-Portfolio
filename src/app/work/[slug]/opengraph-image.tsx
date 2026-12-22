@@ -19,5 +19,7 @@ export default async function Image({
 }) {
   const { slug } = await params;
   const project = getProject(slug);
-  return project ? shareCard(projectPlate(project)) : shareCard(plates.work);
+  return project
+    ? shareCard(projectPlate(project), slug)
+    : shareCard(plates.work, "work");
 }

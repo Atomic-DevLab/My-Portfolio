@@ -1,6 +1,7 @@
 import type { Project } from "@/lib/types";
 import akira from "./akira.jpg";
 import banner from "./banner.jpg";
+import picture from "./cover.jpg";
 import subject25 from "./subject-25.jpg";
 
 // The images are the owner's own Talos work (D1). The copy was written from
@@ -16,6 +17,7 @@ export const talos: Project = {
   tools: ["Identity design", "Typography", "Layout systems", "Poster design"],
   summary:
     "A cyberpunk identity for a fictional covert program: a shattered mark, a classified dossier on its test subject, and a poster in the same visual language.",
+  picture,
   cover: {
     kind: "image",
     image: {

@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
 export default function WorkPage() {
   return (
     <PageShell
-      backdrop="Archive"
+      path="/work"
       plate={plates.work}
       cta={{
         href: "/contact",
