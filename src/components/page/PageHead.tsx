@@ -1,6 +1,7 @@
+import { DecodeText } from "@/components/motion/DecodeText";
 import { Label } from "@/components/ui/Label";
 import { bootAt } from "@/lib/choreography";
-import { PosterTitle } from "./PosterTitle";
+import { PosterTitle, TitleRule } from "./PosterTitle";
 
 export type PageHeadProps = {
   /** Bracket label parts: real metadata, e.g. ["Archive", "03 files"]. */
@@ -15,17 +16,17 @@ export type PageHeadProps = {
 };
 
 /**
- * Every inner page's opening (D38), composed like a poster (poster.css):
- * the page's number and label at the top, its title as big as the page is
- * wide, and the lead one step in under it. Behind them, out to the
- * screen's edge, hangs the page's own set of screens in the space
- * (data-space-slot, src/components/space). The title is big enough to
- * stand in front of it; behind the small text the space goes dark
+ * Every inner page's opening (D39), composed like a film's title
+ * (poster.css). The upper part of the screen belongs to the page's own set
+ * of screens in the space (data-space-slot, src/components/space). Across
+ * it, from margin to margin, runs the title in one line, on a hairline, and
+ * the credits hang in columns under that: what the page is, what it says,
+ * and its number. Behind the small text the space goes dark
  * (data-space-text).
  *
  * The title comes first in the HTML: it is what the page is. In the page
- * birth (D33, boot.css) the block's brackets find it, the lines lock in
- * one after the other, and the lead comes up.
+ * birth (D33, boot.css) the block's brackets find it, its line draws, the
+ * letters lock in on it, and the credits come up.
  */
 export function PageHead({
   label,
@@ -34,37 +35,35 @@ export function PageHead({
   number,
   lead,
 }: PageHeadProps) {
+  const [first = "", ...rest] = label;
+
   return (
     <div className="page-head">
       <div aria-hidden="true" data-space-slot className="page-head-slot" />
       <div data-form-plane="top" className="page-head-words">
-        <PosterTitle text={title} className="row-start-2" />
-        <div data-space-text="data" className="page-head-top row-start-1">
+        <PosterTitle text={title} />
+        <TitleRule />
+        <div data-space-text="words" className="page-head-credits">
+          <div data-boot-flick style={bootAt(1)}>
+            <Label
+              parts={
+                decode ? [<DecodeText key="id" text={first} />, ...rest] : label
+              }
+            />
+          </div>
+          {lead && (
+            <p data-boot-scan style={bootAt(2)} className="type-lead text-bone">
+              {lead}
+            </p>
+          )}
           <span
             aria-hidden="true"
             data-boot-flick
-            className="type-readout text-steel"
+            className="page-head-number type-readout text-steel"
           >
             {number}
           </span>
-          <div data-boot-flick style={bootAt(1)}>
-            <Label
-              parts={label}
-              decode={decode}
-              className="justify-end lg:justify-start"
-            />
-          </div>
         </div>
-        {lead && (
-          <p
-            data-boot-scan
-            data-space-text="words"
-            style={bootAt(2)}
-            className="page-head-lead type-lead text-bone"
-          >
-            {lead}
-          </p>
-        )}
       </div>
     </div>
   );

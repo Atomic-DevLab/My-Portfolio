@@ -73,5 +73,12 @@ export async function links({ check, open }) {
         size < 600_000,
       `${image?.status}, ${Math.round(size / 1024)} KB`,
     );
+    // Drawn at build time: only then does a cache have it on the first ask.
+    check(
+      `${path} has its share image built ahead`,
+      ["x-nextjs-cache", "x-vercel-cache"].some((name) =>
+        /HIT|PRERENDER/.test(image?.headers.get(name) ?? ""),
+      ),
+    );
   }
 }

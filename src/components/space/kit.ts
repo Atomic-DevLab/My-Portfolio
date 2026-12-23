@@ -12,16 +12,42 @@
 */
 
 export type Point = readonly [number, number];
-/** `label` is for words in capitals, `body` for sentences. */
-export type Face = "display" | "label" | "body" | "code";
+/** The site's voices (globals.css): `display` for titles, `strong` for small
+ *  heavy words (names, dates, file IDs), `light` for figures, `label` for
+ *  words in capitals, `body` for sentences, `code` for code. */
+export type Face = "display" | "strong" | "light" | "label" | "body" | "code";
 export type Fonts = Record<Face, { family: string; weight: number }>;
 type Layer = "ink" | "data" | "signal" | "black";
+
+/** Gets the site's typefaces ready for a canvas (src/lib/fonts.ts). */
+export async function loadFonts(): Promise<Fonts> {
+  const css = getComputedStyle(document.documentElement);
+  const family = (name: string) =>
+    css.getPropertyValue(`--font-${name}`) || "sans-serif";
+  const orbitron = family("orbitron");
+  const martian = family("martian");
+  await Promise.all(
+    [orbitron, martian].map((name) =>
+      document.fonts.load(`20px ${name}`).catch(() => []),
+    ),
+  );
+  return {
+    display: { family: orbitron, weight: 900 },
+    strong: { family: orbitron, weight: 800 },
+    light: { family: orbitron, weight: 400 },
+    label: { family: orbitron, weight: 500 },
+    body: { family: orbitron, weight: 500 },
+    code: { family: martian, weight: 400 },
+  };
+}
 
 /** Letter spacing by face, as a share of the size. */
 const TRACK: Record<Face, number> = {
   display: 0,
-  label: 0.05,
-  body: 0.02,
+  strong: 0.03,
+  light: 0.02,
+  label: 0.08,
+  body: 0.04,
   code: 0.02,
 };
 
@@ -171,6 +197,16 @@ export class Kit {
     return shown;
   }
 
+  /** The one size, `size` at most, at which each of these texts fits. */
+  sizeFor(texts: readonly string[], width: number, style: TextStyle = {}) {
+    const { font = "label", size = 24, track } = style;
+    this.face(font, size, track);
+    const widest = Math.max(
+      ...texts.map((text) => this.c.measureText(text).width),
+    );
+    return Math.min(size, (size * width) / widest);
+  }
+
   /** Text broken into lines no wider than `width`; returns the last y. */
   wrap(
     content: string,
@@ -315,20 +351,9 @@ export class Kit {
     ];
     this.glass(shape, 0.95);
     this.line(shape, { width: 3, close: true });
-    // The title: black on a plate that ends in a slant, then two stripes.
-    const size = 30;
-    this.face("display", size);
-    const plate = this.c.measureText(title).width + 76;
-    this.fill([
-      [x, y],
-      [x + plate, y],
-      [x + plate - 54, y + 54],
-      [x, y + 54],
-    ]);
-    this.text(title, x + 22, y + 38, { font: "display", size, layer: "black" });
-    this.slashes(x + plate - 40, y, 54, 2, 13, 13);
-    this.text(tag, x + w - 58, y + 40, {
-      size: 22,
+    this.title(x, y, title);
+    this.text(tag, x + w - 58, y + 36, {
+      size: 19,
       align: "right",
       strength: 0.72,
     });
@@ -339,6 +364,21 @@ export class Kit {
       [x + w, y + h],
       [x + w - 201, y + h],
     ]);
+  }
+
+  /** A title: black on a plate that ends in a slant, then two stripes. */
+  title(x: number, y: number, title: string) {
+    const size = 21;
+    this.face("strong", size);
+    const plate = this.c.measureText(title).width + 84;
+    this.fill([
+      [x, y],
+      [x + plate, y],
+      [x + plate - 54, y + 54],
+      [x, y + 54],
+    ]);
+    this.text(title, x + 24, y + 35, { font: "strong", size, layer: "black" });
+    this.slashes(x + plate - 40, y, 54, 2, 13, 13);
   }
 
   /** A strip of bars from a text's character codes: real data, as bars. */

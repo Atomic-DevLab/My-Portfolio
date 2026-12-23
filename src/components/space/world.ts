@@ -553,64 +553,52 @@ export function restPose(station: Station): { p: V3; q: Quat } {
 /** A rectangle on the page, in CSS pixels from its top left corner. */
 export type Slot = { x: number; y: number; w: number; h: number };
 
-/** The widest line of the name, in multiples of its size (type-fit.ts). */
-const NAME = 7.98;
-
 /**
  * Where a page's slot will be, until the page itself is there to measure:
- * the same sums as in poster.css, so a set that forms during a flight does
- * not move when its page lands.
+ * the same sums as in poster.css (`.hero-slot`, `.page-head-slot`), so a
+ * set that forms during a flight does not move when its page lands.
  */
 export function expectedSlot(
   id: StationId,
   width: number,
   height: number,
 ): Slot {
-  const rem = 16;
-  const header = 3.5 * rem;
-  if (width < 64 * rem)
+  // A large window's rem is larger (globals.css).
+  const rem = Math.round(Math.max(16, Math.min(width / 110, height / 53)));
+  // The header's plate: a page starts right under it.
+  const top = 3.5 * rem;
+  if (width < 1024)
     return id === "home"
       ? {
           x: 0,
-          y: header + 8,
+          y: top + 0.5 * rem,
           w: width,
-          h: Math.min(height * 0.52, width * 1.04) - 8,
+          h: Math.min(height * 0.54, width * 1.12) - 0.5 * rem,
         }
       : {
           x: 0,
-          y: header + 40,
+          y: top + rem,
           w: width,
-          h: clamp(height * 0.32, 12.5 * rem, 22 * rem) - 16,
+          h: clamp(height * 0.36, 13 * rem, 24 * rem),
         };
   // The page's margin, and the room between its margins.
-  const gutter = clamp(4 + width * 0.035, 16, 48);
-  const margin = Math.max(gutter, width / 2 - 45 * rem + gutter);
+  const gutter = clamp(0.25 * rem + width * 0.035, rem, 3 * rem);
+  const margin = Math.max(0, width / 2 - 45 * rem) + gutter;
   const room = width - margin * 2;
-  if (id !== "home") {
-    const x = margin + room * 0.44;
+  if (id === "home")
     return {
-      x,
-      y: header + clamp(20 + width * 0.015, 28, 44) - 8,
-      w: width * 0.98 - x,
-      h: Math.min(34 * rem, height * 0.7) - 48,
+      x: margin + room * 0.26,
+      y: top + 0.625 * rem,
+      w: room * 0.6,
+      h: clamp(height - top, 34 * rem, 60 * rem) - 7.625 * rem,
     };
-  }
-  const beside = width >= 80 * rem;
-  const name = Math.min(
-    140,
-    (room - (beside ? 13.5 * rem : 0)) / NAME,
-    beside || height >= 48 * rem ? 140 : height * 0.15,
-  );
-  const top = header + rem;
-  const h = clamp(height - header, 34 * rem, 60 * rem) - rem - name * 0.62;
-  if (beside) {
-    const x = margin + 24 * rem;
-    return { x, y: top, w: margin + NAME * name + 4 * rem - x, h };
-  }
-  // Between the words and the data, and never wider than that gap.
-  const gap = room - 37.5 * rem;
-  const fits = Math.min(h, gap / 0.76);
-  return { x: margin + 23 * rem, y: top + h - fits, w: gap, h: fits };
+  const x = margin + room * 0.3;
+  return {
+    x,
+    y: top + 0.5 * rem,
+    w: width * 0.98 - x,
+    h: Math.min(37 * rem, height * 0.76) - 11.5 * rem,
+  };
 }
 
 /**
@@ -618,6 +606,8 @@ export function expectedSlot(
  * on the inside of a curved wall. The wall's axis stands `back` units
  * behind the slot plane. It has no lower end: the two rows below repeat
  * down it, `step` apart, so however far a page scrolls, the wall is there.
+ * Subject 25 is not on it (the owner's wish, 2026-12-22): that artwork
+ * belongs to its own file and to the Archive.
  */
 export const GALLERY = {
   radius: 15,
@@ -636,7 +626,7 @@ export const GALLERY = {
         { show: "akira", w: 5.4, level: 0.28 },
         { show: "http", w: 4.4, level: 0.62 },
         { show: "map", w: 4.4, level: 0.62 },
-        { show: "dossier", w: 5, level: 0.62 },
+        { show: "log", w: 4.4, level: 0.62 },
         { show: "source", w: 4.6, level: 0.62 },
       ],
     },
@@ -644,7 +634,7 @@ export const GALLERY = {
       speed: -0.023,
       screens: [
         { show: "pool", w: 4.8, level: 0.62 },
-        { show: "dossier", w: 5.2, level: 0.62 },
+        { show: "clock", w: 3.6, level: 0.62 },
         { show: "intel", w: 4.4, level: 0.62 },
         { show: "mark", w: 3.8, level: 0.5 },
         { show: "links", w: 4.6, level: 0.62 },
@@ -694,7 +684,7 @@ const FIELD_SHEETS: readonly { show: TextureId; part?: Part; w: number }[] = [
   { show: "dial", w: 3.4 },
   { show: "serial", w: 0.8 },
   { show: "clock", w: 3.2 },
-  { show: "dossier", w: 4.4 },
+  { show: "channels", w: 4 },
   { show: "mark", w: 2.8 },
   { show: "pool", w: 3.6 },
   { show: "map", w: 3.6 },

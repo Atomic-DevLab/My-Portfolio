@@ -23,13 +23,13 @@ export function SiteHeader() {
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-plate border-b border-accent bg-panel-raised"
       />
-      <div className="relative mx-auto grid h-plate max-w-content grid-cols-[minmax(0,1fr)_auto] grid-rows-[var(--spacing-plate)] items-center gap-4 px-gutter md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="relative mx-auto grid h-plate max-w-content grid-cols-[minmax(0,1fr)_auto] grid-rows-[var(--spacing-plate)] items-center gap-4 px-gutter lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Wordmark />
         <nav
           aria-label="Main"
           data-form-part
           style={{ "--bi": 1 } as CSSProperties}
-          className="header-tab hidden px-10 md:block"
+          className="header-tab hidden px-10 lg:block"
         >
           <span aria-hidden="true" className="header-tab-fill" />
           <span
@@ -50,7 +50,7 @@ export function SiteHeader() {
           style={{ "--bi": 2 } as CSSProperties}
           className="flex items-center justify-end gap-3"
         >
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <CommsLink />
           </div>
           <MobileMenu />

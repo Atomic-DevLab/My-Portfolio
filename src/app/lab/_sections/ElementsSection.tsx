@@ -50,7 +50,7 @@ export function ElementsSection() {
                 Panel with a corner triangle and a side tick
               </p>
             </Panel>
-            <Panel corner="dots" tab="■ MA-007 ■ 03 sections" cuts={{ tr: 14 }}>
+            <Panel corner="dots" tab="MA-007 // 03 sections" cuts={{ tr: 14 }}>
               <p className="type-body">Panel with dots and a data tab</p>
             </Panel>
           </div>

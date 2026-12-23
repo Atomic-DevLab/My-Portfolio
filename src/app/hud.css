@@ -273,8 +273,8 @@
 
   /* The edge rails (D32, EdgeHud.tsx): fixed columns exactly as wide as
      the margin plus the gutter, beside the content, never over it. Above
-     a cut's overlay (z-25), below the header (z-30). From 105rem, where
-     the margins are wide, everything is a step larger to fill them. */
+     a cut's overlay (z-25), below the header (z-30). From 110rem the
+     margins have room for the readouts. */
   .edge-hud {
     display: none;
   }
@@ -337,7 +337,7 @@
     background-color: var(--color-bone);
   }
 
-  @media (width >= 105rem) {
+  @media (width >= 110rem) {
     .edge-rail {
       padding-inline: 1.75rem;
       align-items: start;
@@ -347,35 +347,31 @@
       align-items: end;
     }
 
-    /* Each stands in its corner, on a soft dark patch of its own: the
-       space hangs bright screens out here. */
+    /* Each stands in its corner, on a soft dark of its own that ends where
+       the page's content begins. */
     .edge-wide {
       position: relative;
-      isolation: isolate;
       display: grid;
       justify-items: inherit;
       gap: 0.375rem;
-    }
-
-    .edge-wide::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: -5rem -7rem;
-      background: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--color-void) 86%, transparent) 30%,
-        transparent
-      );
+      @apply type-micro;
     }
 
     .edge-rail-r .edge-wide {
       justify-items: end;
+      text-align: end;
     }
 
     .edge-gauge {
       height: 32vh;
     }
+  }
+
+  /* The MA mark (BrandMark.tsx): as wide as its plate in the share images. */
+  .brand-mark {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    letter-spacing: 0;
   }
 
   /* Vertical side text, read bottom to top (the ID card's strip). */

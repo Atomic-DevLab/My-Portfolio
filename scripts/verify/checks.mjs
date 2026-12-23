@@ -12,6 +12,7 @@ import { contrast } from "./parts/contrast.mjs";
 import { cuts } from "./parts/cuts.mjs";
 import { form } from "./parts/form.mjs";
 import { intro } from "./parts/intro.mjs";
+import { hover } from "./parts/hover.mjs";
 import { focus, keyboard } from "./parts/keyboard.mjs";
 import { links } from "./parts/links.mjs";
 import { motion } from "./parts/motion.mjs";
@@ -33,6 +34,7 @@ const TOGETHER = [
   ["keyboard", keyboard],
   ["motion", motion],
   ["form", form],
+  ["hover", hover],
   ["links", links],
   ["space", space],
   ["stills", stills],

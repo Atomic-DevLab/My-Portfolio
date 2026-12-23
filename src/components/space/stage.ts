@@ -1,5 +1,6 @@
 import { figure, pictures } from "./pictures";
 import type { FromSpace, ToSpace } from "./protocol";
+import { loadFonts } from "./kit";
 import { drawSheet, type SpaceContent } from "./screens";
 import {
   SHEETS,
@@ -170,20 +171,7 @@ export function openSpace(
   ];
 
   const drawSheets = async () => {
-    const css = getComputedStyle(document.documentElement);
-    const family = (name: string) =>
-      css.getPropertyValue(`--font-${name}`) || "sans-serif";
-    const fonts = {
-      display: { family: family("dossier"), weight: 900 },
-      label: { family: family("dossier"), weight: 500 },
-      body: { family: family("chakra"), weight: 400 },
-      code: { family: family("martian"), weight: 400 },
-    };
-    await Promise.all(
-      Object.values(fonts).map(({ family, weight }) =>
-        document.fonts.load(`${weight} 20px ${family}`).catch(() => []),
-      ),
-    );
+    const fonts = await loadFonts();
     for (const id of first<SheetId>(SHEETS)) {
       await idle();
       if (closed) return;
@@ -192,7 +180,7 @@ export function openSpace(
   };
 
   const loadPictures = async () => {
-    for (const id of first<PictureId>(["dossier", "akira", "views"])) {
+    for (const id of first<PictureId>(["akira", "dossier", "views"])) {
       if (closed) return;
       try {
         const blob = await (await fetch(pictures[id])).blob();

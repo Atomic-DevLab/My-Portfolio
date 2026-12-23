@@ -35,7 +35,7 @@ export type Heavy = "top" | "right" | "foot" | "top right" | "top foot";
 
 export type OutlineProps = {
   as?: "div" | "section" | "article" | "aside" | "figure" | "span" | "li";
-  /** Corner cuts in px. A breakpoint class can override them, e.g. `md:[--cut-tr:96px]`. */
+  /** Corner cuts, in px of a 16 px rem. A breakpoint class can override them, e.g. `md:[--cut-tr:6rem]`. */
   cuts?: Partial<Record<Corner, number>>;
   tone?: keyof typeof tones;
   fill?: keyof typeof fills;
@@ -59,13 +59,15 @@ export type OutlineProps = {
  * keeps its own colour; with tone="inherit" the lines take the frame's
  * text-* class instead, for states such as hover and error.
  */
-/** The cut sizes as the CSS variables the frame parts read (hud.css). */
+/** The cut sizes as the CSS variables the frame parts read (hud.css). They
+ *  are in rem, so they grow with the page on a large screen (globals.css). */
 export function outlineVars(cuts: Partial<Record<Corner, number>>) {
+  const rem = (px: number) => `${px / 16}rem`;
   return {
-    ...(cuts.tl ? { "--cut-tl": `${cuts.tl}px` } : {}),
-    ...(cuts.tr ? { "--cut-tr": `${cuts.tr}px` } : {}),
-    ...(cuts.br ? { "--cut-br": `${cuts.br}px` } : {}),
-    ...(cuts.bl ? { "--cut-bl": `${cuts.bl}px` } : {}),
+    ...(cuts.tl ? { "--cut-tl": rem(cuts.tl) } : {}),
+    ...(cuts.tr ? { "--cut-tr": rem(cuts.tr) } : {}),
+    ...(cuts.br ? { "--cut-br": rem(cuts.br) } : {}),
+    ...(cuts.bl ? { "--cut-bl": rem(cuts.bl) } : {}),
   } as CSSProperties;
 }
 

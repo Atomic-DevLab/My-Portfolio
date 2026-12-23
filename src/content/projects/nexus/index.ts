@@ -1,5 +1,6 @@
 import type { Project } from "@/lib/types";
-import picture from "./cover.jpg";
+import cover from "./cover.jpg";
+import still from "./still.jpg";
 
 // Copy migrated from the vanilla site (tag vanilla-v0, js/projects.js).
 // The cover is a code window (D26): the owner removed the old screenshot.
@@ -20,7 +21,7 @@ export const nexus: Project = {
   ],
   summary:
     "A multithreaded HTTP server in C++, built to explore computer networking through practical implementation rather than theory alone.",
-  picture,
+  picture: { cover, still },
   cover: {
     kind: "code",
     sample: {

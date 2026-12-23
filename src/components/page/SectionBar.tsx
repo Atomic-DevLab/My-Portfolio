@@ -1,5 +1,10 @@
 import { Hatch } from "@/components/frames/Marks";
 import { Reveal } from "@/components/motion/Reveal";
+import { cn } from "@/lib/cn";
+
+/** Its bar comes out of the depth in its own place (space.css, `hang`):
+ *  rising, it would slide over the first line of what stands below it. */
+const inPlace = "[--rise:0rem]";
 
 /**
  * A section's heading (D26, D38), on the page's two upright lines
@@ -35,8 +40,9 @@ export function SectionBar({
 }) {
   if (compact)
     return (
-      <Reveal className={className}>
-        <div className="section-bar-compact flex items-center gap-4">
+      <Reveal className={cn(inPlace, className)}>
+        {/* The title takes the room it needs, the stripe what is left. */}
+        <div className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-4">
           <span aria-hidden="true" className="type-label text-steel">
             {index}
           </span>
@@ -48,7 +54,7 @@ export function SectionBar({
       </Reveal>
     );
   return (
-    <Reveal className={className}>
+    <Reveal className={cn(inPlace, className)}>
       <div className="section-bar">
         <span
           aria-hidden="true"

@@ -7,7 +7,8 @@ import type { ImageAsset, Section } from "@/lib/types";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-const WIDE = "(min-width: 1440px) 1344px, calc(100vw - 2rem)";
+const WIDE =
+  "(min-width: 1760px) 77vw, (min-width: 1440px) 1344px, calc(100vw - 2rem)";
 const HALF = "(min-width: 768px) 50vw, 100vw";
 
 /** Very wide pieces, such as a banner. */

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Frame } from "@/components/frames/Frame";
 import { chamfer } from "@/components/frames/tokens";
+import { DecodeText } from "@/components/motion/DecodeText";
 import { MotionToggle } from "@/components/motion/MotionToggle";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
@@ -52,7 +53,7 @@ export function MotionDemo() {
           shape={{ cuts: { tl: chamfer.md, br: chamfer.md } }}
           className="p-6"
         >
-          <Label decode parts={["File MA-007", "2026"]} />
+          <Label parts={[<DecodeText key="id" text="File MA-007" />, "2026"]} />
           <p className="mt-3 type-body text-steel">
             The outline traces itself in, and the file ID decodes from random
             glyphs.

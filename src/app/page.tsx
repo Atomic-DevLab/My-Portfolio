@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageShell } from "@/components/page/PageShell";
-import { PosterTitle } from "@/components/page/PosterTitle";
+import { PosterTitle, TitleRule } from "@/components/page/PosterTitle";
 import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
 import { LocalTime } from "@/components/hud/LocalTime";
@@ -15,7 +14,6 @@ import { featured, getProject, projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { reveal } from "@/lib/motion";
-import { lineWidth, titleFit, titleLines } from "@/lib/type-fit";
 import { plates } from "@/content/pages";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -28,27 +26,14 @@ export const metadata: Metadata = pageMetadata({
 const SHOWN_CAPABILITIES = 3;
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** The operator's real data, beside the figure. The time leads. */
-const facts = [
-  ["Base", site.base],
-  ["Files", pad(projects.length)],
-  ["Serial", `MA-000-${site.established}`],
-] as const;
-
-/** The name's lines, for the room beside each of them (poster.css). */
-const nameLines = titleLines(site.name);
-const nameWidths = {
-  "--fit": titleFit(nameLines).toFixed(3),
-  "--second": lineWidth(nameLines.at(-1) ?? "").toFixed(3),
-} as CSSProperties;
-
 /*
-  The dossier's cover (D26, D38), composed like a poster (poster.css): one
-  figure in the middle of the room, and the name across it from edge to
-  edge. Everything else is small and stands in the corners. The figure is
-  part of the live space (src/components/space); this page only keeps its
-  place free (data-space-slot) and holds the still that shows until the
-  space runs.
+  The dossier's cover (D26, D39), composed like a film's title (poster.css).
+  One figure in the middle of the room; across it, from margin to margin,
+  the name in one line, on a hairline; and under that the credits in
+  columns. The rest is small and stands in the corners, and two lines point
+  at the figure with the operator's real data. The figure is part of the
+  live space (src/components/space); this page only keeps its place free
+  (data-space-slot) and holds the still that shows until the space runs.
 
   The HTML is in reading order: who this is, what they do, what they want
   to say, where to go. The grid places it.
@@ -64,25 +49,30 @@ export default function HomePage() {
       }}
     >
       <section aria-labelledby="hero-title" className="hero">
-        <div className="hero-grid" style={nameWidths}>
+        <div className="hero-grid">
           <div aria-hidden="true" data-space-slot className="hero-slot">
             <HeadStill />
           </div>
-          <PosterTitle
-            id="hero-title"
-            text={site.name}
-            align="end"
-            className="hero-name"
+          <div
+            aria-hidden="true"
+            data-space-text="data"
+            className="hero-band"
           />
-          <p className="hero-role grid gap-3 type-heading text-bone">
-            <span
-              aria-hidden="true"
-              data-boot-signal
-              className="h-0.5 w-10 bg-accent"
-            />
-            <span data-boot-flick style={at(2)}>
-              {site.role}
-            </span>
+          <PosterTitle id="hero-title" text={site.name} className="hero-name" />
+          <TitleRule className="hero-rule" />
+          <p
+            data-boot-flick
+            style={at(2)}
+            className="hero-role type-light text-bone"
+          >
+            {site.role}
+          </p>
+          <p
+            data-boot-scan
+            style={at(1)}
+            className="hero-lead type-lead text-bone"
+          >
+            {site.tagline}
           </p>
           <div
             data-form-plane="left"
@@ -92,9 +82,6 @@ export default function HomePage() {
             <div data-boot-flick>
               <Label parts={plates.home.label} />
             </div>
-            <p data-boot-scan className="type-lead text-bone">
-              {site.tagline}
-            </p>
             <p data-boot-scan style={at(1)} className="type-body text-ash">
               {site.intro}
             </p>
@@ -113,25 +100,38 @@ export default function HomePage() {
               About me
             </ButtonLink>
           </div>
-          <dl
-            data-form-plane="right"
-            data-space-text="data"
-            className="hero-facts"
-          >
-            <div data-boot-flick style={at(10)} className="col-span-full">
-              <dt className="type-micro text-steel">
+          <dl className="hero-facts max-lg:soft-dark max-lg:[--fade-x:var(--spacing-gutter)]">
+            <div
+              data-form-plane="right"
+              className="hero-time lg:soft-dark lg:[--fade-x:var(--spacing-gutter)] lg:[--fade-y:2.5rem]"
+            >
+              <dt data-boot-flick style={at(11)} className="type-micro">
                 Local time {site.timeZoneLabel}
               </dt>
-              <dd className="mt-3 type-readout whitespace-nowrap text-bone">
+              <dd
+                data-boot-flick
+                style={at(10)}
+                className="type-readout whitespace-nowrap text-bone"
+              >
                 <LocalTime zone={false} />
               </dd>
             </div>
-            {facts.map(([label, value], index) => (
-              <div key={label} data-boot-flick style={at(11 + index)}>
-                <dt className="type-micro text-steel">{label}</dt>
-                <dd className="mt-1 type-label text-bone">{value}</dd>
-              </div>
-            ))}
+            <div
+              data-boot-flick
+              style={at(12)}
+              className="hero-call lg:soft-dark"
+            >
+              <dt>Base</dt>
+              <dd className="text-bone">{site.base}</dd>
+            </div>
+            <div
+              data-boot-flick
+              style={at(13)}
+              className="hero-call lg:soft-dark"
+            >
+              <dt>Files</dt>
+              <dd className="text-bone">{pad(projects.length)}</dd>
+            </div>
           </dl>
         </div>
       </section>

@@ -1,6 +1,6 @@
 import { about } from "./about";
 import { contact } from "./contact";
-import { fileNumber, projects } from "./projects";
+import { categories, fileNumber, projects } from "./projects";
 import { site } from "./site";
 import type { Project } from "@/lib/types";
 
@@ -43,17 +43,18 @@ export const plates = {
     lead: about.lead,
   },
   contact: {
-    label: ["Comms", site.base, site.timeZoneLabel],
+    label: ["Comms", site.base],
     title: "Contact",
     number: "003",
     lead: contact.lead,
   },
 } as const satisfies Record<string, Plate>;
 
-/** How a project file opens. */
+/** How a project file opens. Two parts, like every page: the year and the
+ *  rest are in the spec sheet right under it. */
 export function projectPlate(project: Project): Plate {
   return {
-    label: [project.fileId, ...project.tags, String(project.year)],
+    label: [project.fileId, categories[project.category]],
     title: project.title,
     number: fileNumber(project.fileId),
     lead: project.summary,

@@ -37,7 +37,7 @@ const CUT = chamfer.md;
 const cuts = { tl: CUT, br: CUT };
 
 const base =
-  "group hud-outline relative isolate inline-flex min-h-11 items-center justify-center gap-3 px-6 type-control whitespace-nowrap no-underline select-none focus-visible:outline-hidden motion-safe:transition-[transform,color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
+  "group hud-outline relative isolate inline-flex min-h-11 items-center justify-center gap-3 px-6 type-control whitespace-nowrap no-underline select-none focus-visible:outline-hidden max-[22.4rem]:px-4 max-[22.4rem]:[--tracking-control:0.02em] motion-safe:transition-[transform,color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
 
 const variants: Record<Variant, string> = {
   primary: "text-bone hover:text-void",

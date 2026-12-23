@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
-import type { ReactNode } from "react";
-import { lineWidth } from "@/lib/type-fit";
-import { color, fonts, initials } from "./assets";
+import { setLine } from "@/lib/type-fit";
+import { color, initials } from "./assets";
+import { Lettering } from "./lettering";
 
 /*
   The MA mark as an app icon (Phase 9): the browser tab, bookmarks and a
@@ -14,12 +14,12 @@ export function Plate({
   width,
   height,
   cut,
-  children,
+  text = initials,
 }: {
   width: number;
   height: number;
   cut: number;
-  children: ReactNode;
+  text?: string;
 }) {
   return (
     <div
@@ -30,11 +30,6 @@ export function Plate({
         height,
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "Dossier",
-        fontWeight: 900,
-        fontSize: (width * 0.76) / lineWidth(initials),
-        lineHeight: 1,
-        color: color.void,
       }}
     >
       <svg
@@ -48,14 +43,20 @@ export function Plate({
           fill={color.bone}
         />
       </svg>
-      {children}
+      <Lettering
+        text={text}
+        size={(width * 0.76) / setLine(text, "built").width}
+        fill={color.void}
+      />
     </div>
   );
 }
 
 /**
  * `inset` leaves a margin of the void around the plate (a home-screen
- * icon is cropped to a rounded square by the phone, so it needs one).
+ * icon is cropped to a rounded square by the phone, so it needs one). A
+ * browser tab's icon shows the first initial alone: a tab is 16 pixels high,
+ * and two letters would be a blur there. (favicon.ico is the same drawing.)
  */
 export function markIcon(px: number, inset = 0) {
   const side = px - inset * 2;
@@ -70,10 +71,13 @@ export function markIcon(px: number, inset = 0) {
         backgroundColor: inset ? color.void : "transparent",
       }}
     >
-      <Plate width={side} height={side} cut={Math.round(side * 0.22)}>
-        {initials}
-      </Plate>
+      <Plate
+        width={side}
+        height={side}
+        cut={Math.round(side * 0.22)}
+        text={px < 64 ? initials[0] : initials}
+      />
     </div>,
-    { width: px, height: px, fonts: [...fonts] },
+    { width: px, height: px },
   );
 }

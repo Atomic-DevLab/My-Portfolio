@@ -847,6 +847,8 @@ export class Engine {
     // speed and its times mean something.
     if (this.skip.has("load")) for (let i = 0; i < 7; i++) this.render(0);
     if (this.still && !forming && this.awake <= 0) {
+      // The picture that stays is never a reduced one.
+      if (this.quality < 1) this.render(0, 1);
       this.looping = false;
       return;
     }

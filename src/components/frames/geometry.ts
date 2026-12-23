@@ -339,7 +339,7 @@ export function toSegmentPaths(points: readonly Point[]) {
 /**
  * The cut for a shape inset by `inset` px inside a chamfered one, so their
  * 45-degree edges stay parallel and the gap between them stays even:
- * cut − inset × (2 − √2), never below zero.
+ * cut − inset × (2 − sqrt 2), never below zero.
  */
 export function insetChamfer(cut: number, inset: number) {
   return Math.max(0, cut - inset * (2 - Math.SQRT2));

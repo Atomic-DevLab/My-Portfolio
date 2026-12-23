@@ -1,31 +1,28 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, readFile } from "node:fs/promises";
+import { join, parse } from "node:path";
 import { site } from "@/content/site";
 
 /*
   What the share images (card.tsx) and the icons (mark.tsx) are drawn
-  with. All of it is read at build time: Next.js renders both ahead.
+  with. All of it is read here, once, when the module loads, never while a
+  picture is drawn: a file read there would make Next.js draw that picture
+  again for every request, instead of once at build time.
 
-  Satori, which turns them into pictures, reads TTF fonts, not the site's
-  woff2. The site's own typeface comes from scripts/type/build.mjs in both
-  formats; Chakra Petch is under the SIL Open Font License (./fonts).
+  Satori, which turns them into pictures, reads neither the site's woff2 nor
+  a variable font, so the typeface's own plain Medium cut lies next to this
+  file for the small words. The big ones are drawn (lettering.tsx).
 */
 
 const root = join(process.cwd(), "src", "app");
-const font = (file: string) => readFile(join(root, "_og", "fonts", file));
 
-const [heavy, light, words, css] = await Promise.all([
-  font("Dossier-Heavy.ttf"),
-  font("Dossier-Light.ttf"),
-  font("ChakraPetch-Regular.ttf"),
+const [medium, css] = await Promise.all([
+  readFile(join(root, "_og", "fonts", "Orbitron-Medium.ttf")),
   readFile(join(root, "globals.css"), "utf8"),
 ]);
 
 export const fonts = [
-  { name: "Dossier", data: heavy, weight: 900, style: "normal" },
-  { name: "Dossier", data: light, weight: 300, style: "normal" },
-  { name: "Chakra Petch", data: words, weight: 400, style: "normal" },
-] as const;
+  { name: "Orbitron", data: medium, weight: 500, style: "normal" } as const,
+];
 
 /** A colour from the tokens in globals.css, so pictures never drift. */
 function token(name: string) {
@@ -38,6 +35,8 @@ export const color = {
   void: token("void"),
   bone: token("bone"),
   steel: token("steel"),
+  line: token("line-strong"),
+  signal: token("signal"),
 };
 
 export const initials = site.name
@@ -45,14 +44,21 @@ export const initials = site.name
   .map((word) => word[0])
   .join("");
 
+const sets = join(root, "_og", "space");
+const backdrops = new Map(
+  await Promise.all(
+    (await readdir(sets)).map(async (file) => {
+      const data = await readFile(join(sets, file));
+      const address = `data:image/jpeg;base64,${data.toString("base64")}`;
+      return [parse(file).name, address] as const;
+    }),
+  ),
+);
+
 /**
  * A page's set of screens in the space, as a data address, or the Work
  * page's for a file that has none yet (scripts/space/build-posters.mjs,
  * part "share").
  */
-export async function backdrop(name: string) {
-  const picture = (file: string) =>
-    readFile(join(root, "_og", "space", `${file}.jpg`));
-  const data = await picture(name).catch(() => picture("work"));
-  return `data:image/jpeg;base64,${data.toString("base64")}`;
-}
+export const backdrop = (name: string) =>
+  backdrops.get(name) ?? backdrops.get("work");

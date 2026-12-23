@@ -572,13 +572,15 @@
    small parts (choreography.ts `largeFlashes`).
    --------------------------------------------------------------------- */
 
-/* Nothing in the birth reaches past the screen's sides now, but the root
-   still clips sideways, so a transformed part can never flash a
-   scrollbar. (Layout overflow still shows in scrollWidth, which
-   `npm run verify` checks once the page has formed.) In the base layer,
-   so the open menu's scroll lock (globals.css) still wins. */
+/* Nothing may widen the page: not a tilted block coming up from below
+   (space.css), nor a title that waits for its typeface in a wider one. The
+   body cuts such parts off at its sides, so a phone lays the page out at
+   its own width and nothing else. What it cuts off still counts in its
+   scrollWidth, and `npm run verify` checks that. In the base layer, so the
+   open menu's scroll lock (globals.css) still wins. */
 @layer base {
-  :root {
+  :root,
+  body {
     overflow-x: clip;
   }
 }
@@ -855,13 +857,14 @@
     /* Below the first screen: up once the first screen has formed. A
        section whose blocks are born as they are seen is left to them:
        fading it would change nothing visible, and the browser would run
-       that fade on the main thread, every frame. */
+       that fade on the main thread, every frame. A part of a first-screen
+       block that comes up this late says so itself (data-boot-rest). */
     &
       [data-page-body]
       > :not(:first-child, [data-reveal="wait"], [data-reveal="born"]):not(
         :has([data-reveal="wait"], [data-reveal="born"])
       ),
-    & [data-cta] {
+    & :is([data-cta], [data-boot-rest]) {
       animation: boot-fade-in calc(var(--boot-rest-duration) * var(--boot-pace))
         ease-out calc(var(--t0) + var(--boot-rest-start) * var(--boot-pace))
         both;
@@ -988,9 +991,24 @@
     }
   }
 
+  /* The hairline a title stands on (PosterTitle.tsx) draws out from the
+     margin, its red start first, before the letters lock in on it. The
+     same in a file's sheet, once that is seen. */
+  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"])
+    .title-rule:not([data-reveal="wait"] *, [data-reveal="born"] *),
+  :root:not([data-motion="reduced"]) [data-reveal="born"] .title-rule {
+    transform-origin: left;
+    animation: boot-draw-x calc(var(--boot-line-duration) * var(--boot-pace))
+      var(--ease-glide)
+      calc(
+        var(--t0) + var(--born, 0ms) + var(--boot-line-start) * var(--boot-pace)
+      )
+      both;
+  }
+
   /* Type without a frame (poster.css), once seen. An index row: its line
-     runs out lit and cools, and the title lands heavy, then thins to its
-     light cut. Open columns: the heavy start of their line draws out. */
+     runs out lit and cools, and the title powers on, as a section's does.
+     Open columns: the heavy start of their line draws out. */
   :root:not([data-motion="reduced"]) [data-reveal="born"] {
     & .index-row::before {
       animation: index-line calc(var(--boot-light-life) * var(--boot-pace))
@@ -998,15 +1016,9 @@
         calc(var(--t0) + var(--boot-line-start) * var(--boot-pace)) backwards;
     }
 
-    & .index-row .morph-light,
-    & .index-row .morph-line::after {
-      animation: morph-thin calc(var(--boot-slice-duration) * var(--boot-pace))
-        var(--ease-glide)
-        calc(var(--t0) + var(--boot-slice-start) * var(--boot-pace)) backwards;
-    }
-
-    & .index-row .morph-line::after {
-      animation-name: morph-heavy;
+    & .index-row-title {
+      animation: power-on calc(var(--boot-slice-duration) * var(--boot-pace))
+        linear calc(var(--t0) + var(--boot-slice-start) * var(--boot-pace)) both;
     }
 
     & .open-panel::before {
@@ -1164,29 +1176,6 @@
   100% {
     transform: none;
     opacity: 0;
-  }
-}
-
-/* The two cuts of a title, from the moment when only the heavy one shows
-   (poster.css, `.morph`) to where they rest. The light one is there before
-   the heavy one goes, so the letters never dim on the way. */
-@keyframes morph-thin {
-  0% {
-    opacity: 0;
-    transform: scaleX(1.25);
-  }
-  35% {
-    opacity: 1;
-  }
-}
-
-@keyframes morph-heavy {
-  0% {
-    transform: none;
-  }
-  0%,
-  35% {
-    opacity: 1;
   }
 }
 

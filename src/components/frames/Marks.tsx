@@ -121,13 +121,15 @@ export function Arrow({ className }: { className?: string }) {
   );
 }
 
-/** The `//////////` stripe that opens a section bar (КИБЕРСИСТЕМ). */
+/** The `//////////` stripe that opens a section bar (КИБЕРСИСТЕМ). Where
+ *  the room is short it shows fewer strokes, never half a one: the rest
+ *  break onto lines that are cut off. */
 export function Hatch({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "shrink-0 type-label tracking-[0.05em] select-none",
+        "h-lh min-w-0 overflow-hidden type-label tracking-[0.05em] break-all select-none",
         className,
       )}
     >

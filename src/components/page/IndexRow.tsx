@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { Arrow } from "@/components/frames/Marks";
-import { MorphTitle } from "@/components/ui/MorphTitle";
-import { titleLines } from "@/lib/type-fit";
+import { ListTitle } from "@/components/ui/ListTitle";
+import { fitTitle } from "@/lib/type-fit";
 
 /**
- * One line of an index (D38): a list of things set in type alone, on the
+ * One line of an index (D39): a list of things set in type alone, on the
  * page's two upright lines (poster.css, `.index-row`). The number stands on
  * the margin, the title one step in, then a sentence about it and where it
  * leads. No box: the hairline above it is the only frame.
  *
- * The whole row is the link. Under the pointer its line lights up, the
- * title gains weight (MorphTitle), and in the space behind it the screens
- * of the page it leads to light up too (src/components/space).
+ * The whole row is the link. Under the pointer its line lights up, its
+ * arrow moves on, and in the space behind it the screens of the page it
+ * leads to light up too (src/components/space). The title stays as it is.
  */
 export function IndexRow({
   href,
@@ -38,9 +38,10 @@ export function IndexRow({
       <span aria-hidden="true" className="index-row-number type-label">
         {number}
       </span>
-      <MorphTitle
+      <ListTitle
         as={as}
-        lines={titleLines(title)}
+        stacked
+        title={fitTitle(title, "plain")}
         className="index-row-title"
       />
       <span className="index-row-text">

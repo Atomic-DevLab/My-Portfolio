@@ -17,8 +17,7 @@
   opacity: 1;
 }
 
-/* A page's poster (Backdrop.tsx). It is scaled by the window's height, from
-   its middle, as the live camera scales its picture, so the two line up. */
+/* A page's poster (Backdrop.tsx). */
 .space-poster {
   position: absolute;
   z-index: -10;
@@ -31,6 +30,38 @@
   object-fit: cover;
   pointer-events: none;
   mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+
+/* It hangs from the page's slot, the empty area the page keeps free for its
+   set: as many slots high as when it was taken (--size), with its slot on
+   the page's (--at). The live camera places a set by the same slot, so the
+   two line up in every window. A large window sees past the picture's sides:
+   there it fades out. Without anchor positioning it fills the window. */
+@supports (top: anchor(--space-slot center)) {
+  [data-space-slot] {
+    anchor-name: --space-slot;
+  }
+
+  .space-poster {
+    --size: var(--tall-size);
+    --at: var(--tall-at);
+    top: anchor(--space-slot center);
+    left: anchor(--space-slot center);
+    width: auto;
+    height: calc(anchor-size(--space-slot height) * var(--size));
+    translate: var(--at);
+    mask-image:
+      linear-gradient(to bottom, #000 78%, transparent),
+      linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+    mask-composite: intersect;
+  }
+
+  @media (width >= 40rem) {
+    .space-poster {
+      --size: var(--wide-size);
+      --at: var(--wide-at);
+    }
+  }
 }
 
 /* The live space comes up behind the poster, then the poster dissolves:
@@ -78,13 +109,22 @@
    from further off (--lens): up close, its ends would lean like italics.
    It stands flat, and sharp, by the time it can be read. The scroll drives
    it, on the compositor; where scroll timelines are missing, blocks simply
-   are where they belong.
+   are where they belong. A block also rises (--rise), except a section's
+   bar: it would slide over the first line of what stands below it.
+
+   Only a block that was below the first screen when the page loaded does
+   any of this (Reveal.tsx, Archive.tsx). One that is in the page's opening
+   stands straight: the visitor looks at it before they scroll.
    --------------------------------------------------------------------- */
 
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="reduced"]) [data-reveal] {
-      animation: hang linear both;
+    :root:not([data-motion="reduced"])
+      :is(
+        [data-reveal]:not([data-reveal=""]),
+        .browser-room:not([data-boot-rest])
+      ) {
+      animation: var(--hang, hang) linear both;
       animation-timeline: view();
       animation-range: entry 0 entry min(30rem, 62svh);
     }
@@ -93,8 +133,9 @@
 
 @keyframes hang {
   from {
-    transform: perspective(var(--lens, 64rem)) translate3d(0, 5rem, -20rem)
-      rotateX(38deg) rotateY(var(--yaw, 0deg));
+    transform: perspective(var(--lens, 64rem))
+      translate3d(0, var(--rise, 5rem), -20rem) rotateX(38deg)
+      rotateY(var(--yaw, 0deg));
     animation-timing-function: cubic-bezier(0.25, 0.45, 0.45, 1);
   }
   to {
@@ -136,7 +177,7 @@
 
 /* Important: a page's birth holds its opacity with an animation, and only
    important rules are above those. */
-:root[data-space="on"]:has(.site-menu[open])
+:root[data-space="on"][data-menu]
   :is([data-scene-page], [data-site-footer], .site-header) {
   opacity: 0 !important;
   transition: opacity var(--duration-panel) linear;

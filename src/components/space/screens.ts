@@ -110,8 +110,8 @@ const portrait = (
     ]),
   );
   kit.corners(x + 30, y + 36, w - 60, h - 86, 9);
-  kit.text(label, x + 14, y + h + 46, { size: 27, track: 0.1 });
-  kit.chip(chip, x + 14, y + h + 92, 23);
+  kit.text(label, x + 14, y + h + 44, { size: 24 });
+  kit.chip(chip, x + 14, y + h + 90, 20);
 };
 
 const draw: Record<SheetId, Draw> = {
@@ -125,10 +125,10 @@ const draw: Record<SheetId, Draw> = {
   intel(kit, { log }) {
     kit.panel(56, 60, 912, 520, { step: 66, weight: 20 });
     kit.rect(28, 214, 7, 128);
-    kit.text("INTEL", 104, 158, { font: "display", size: 50 });
-    kit.text(log[1].when, 960, 106, { size: 36, align: "right", track: 0.1 });
-    const end = kit.wrap(log[1].text, 104, 246, 780, 46, { size: 29 });
-    kit.wrap(log[2].text, 104, end + 74, 780, 46, { size: 29, strength: 0.78 });
+    kit.text("INTEL", 104, 156, { font: "display", size: 44 });
+    kit.text(log[1].when, 964, 104, { size: 28, align: "right" });
+    const end = kit.wrap(log[1].text, 104, 242, 790, 45, { size: 29 });
+    kit.wrap(log[2].text, 104, end + 70, 790, 45, { size: 29, strength: 0.78 });
   },
 
   log(kit, { log }) {
@@ -144,9 +144,9 @@ const draw: Record<SheetId, Draw> = {
     let y = 104;
     for (const entry of log) {
       kit.rect(52, y - 32, 8, 104);
-      kit.text(entry.when.toUpperCase(), 92, y, { size: 36, track: 0.12 });
+      kit.text(entry.when.toUpperCase(), 92, y, { font: "strong", size: 27 });
       y =
-        kit.wrap(entry.text, 92, y + 48, 850, 40, { size: 26, strength: 0.8 }) +
+        kit.wrap(entry.text, 92, y + 46, 860, 39, { size: 26, strength: 0.8 }) +
         76;
     }
     kit.line(
@@ -165,7 +165,10 @@ const draw: Record<SheetId, Draw> = {
   },
 
   files(kit, { files }) {
+    // The list of the Work page: the current file on a plate.
     kit.window(44, 44, 1064, 680, "ARCHIVE", `${pad(files.length)} FILES`);
+    const titles = files.map((file) => file.title.toUpperCase());
+    const size = kit.sizeFor(titles, 868, { font: "display", size: 50 });
     files.forEach((file, i) => {
       const y = 134 + i * 184;
       const lit = i === 0;
@@ -187,18 +190,13 @@ const draw: Record<SheetId, Draw> = {
         );
       const layer = lit ? "black" : "data";
       kit.text(file.id, 104, y + 46, {
-        size: 27,
+        size: 23,
         layer,
         strength: 0.75,
-        track: 0.1,
       });
-      kit.text(file.title.toUpperCase(), 104, y + 112, {
-        font: "display",
-        size: 54,
-        layer,
-      });
+      kit.text(titles[i], 104, y + 114, { font: "display", size, layer });
       kit.text(`${file.kind.toUpperCase()} // ${file.year}`, 1046, y + 46, {
-        size: 25,
+        size: 22,
         layer,
         align: "right",
         strength: 0.75,
@@ -241,44 +239,45 @@ const draw: Record<SheetId, Draw> = {
         if (from < 0) continue;
         kit.c.beginPath();
         kit.c.moveTo(478, left(from) - 8);
-        kit.c.bezierCurveTo(640, left(from) - 8, 590, right(i), 764, right(i));
+        kit.c.bezierCurveTo(620, left(from) - 8, 550, right(i), 716, right(i));
         kit.c.lineWidth = 2.5;
         kit.c.strokeStyle = i === 0 ? "rgb(235,0,0)" : "rgb(130,0,0)";
         kit.c.stroke();
       }
     });
     tools.forEach((tool, i) => {
-      kit.text(
-        tool.length > 22 ? `${tool.slice(0, 21)}…` : tool,
-        452,
-        left(i),
-        { font: "body", size: 25, align: "right", strength: 0.85 },
-      );
+      const style = { font: "body", size: 24 } as const;
+      kit.text(kit.fit(tool, 392, style), 452, left(i), {
+        ...style,
+        align: "right",
+        strength: 0.85,
+      });
       kit.rect(468, left(i) - 13, 10, 10);
     });
+    const titles = files.map((file) => file.title.toUpperCase());
+    const size = kit.sizeFor(titles, 330, { font: "display", size: 26 });
     files.forEach((file, i) => {
       const y = right(i);
       const lit = i === 0;
       const shape: Point[] = [
-        [764, y - 58],
+        [716, y - 58],
         [1064, y - 58],
         [1096, y - 26],
         [1096, y + 58],
-        [764, y + 58],
+        [716, y + 58],
       ];
       if (lit) kit.fill(shape);
       else kit.line(shape, { width: 3, close: true });
-      kit.text(file.id, 788, y - 14, {
-        size: 25,
+      kit.text(file.id, 744, y - 12, {
+        size: 23,
         layer: lit ? "black" : "data",
-        track: 0.1,
       });
-      kit.text(file.title.toUpperCase(), 788, y + 32, {
+      kit.text(titles[i], 744, y + 28, {
         font: "display",
-        size: 25,
+        size,
         layer: lit ? "black" : "data",
       });
-      kit.rect(752, y - 7, 14, 14, "signal");
+      kit.rect(704, y - 7, 14, 14, "signal");
     });
     kit.line(
       [
@@ -361,15 +360,11 @@ const draw: Record<SheetId, Draw> = {
       [176, 480],
     ]);
     kit.c.save();
-    kit.c.translate(164, 660);
+    kit.c.translate(162, 664);
     kit.c.rotate(-Math.PI / 2);
-    kit.text(`${serial}-${year}`, 0, 0, {
-      font: "display",
-      size: 38,
-      track: 0.1,
-    });
+    kit.text(`${serial}-${year}`, 0, 0, { font: "strong", size: 34 });
     kit.c.restore();
-    kit.chip(String(year), 48, 744, 40);
+    kit.chip(String(year), 48, 744, 31);
     kit.line(
       [
         [48, 790],
@@ -442,13 +437,17 @@ const draw: Record<SheetId, Draw> = {
       weight: 20,
       glass: 0.94,
     });
-    kit.text("NEXUS", 92, 146, { font: "display", size: 52 });
-    kit.text("REQUEST PATH", 1046, 92, {
-      size: 24,
+    kit.text("NEXUS", 92, 142, { font: "display", size: 46 });
+    kit.text("REQUEST PATH", 1050, 88, {
+      size: 21,
       align: "right",
       strength: 0.7,
-      track: 0.12,
     });
+    const way = (i: number) => 218 + i * 162;
+    const names = layers.way.map((name) => name.toUpperCase());
+    const services = layers.serves.map((name) => name.toUpperCase());
+    const nameSize = kit.sizeFor(names, 346, { font: "strong", size: 30 });
+    const serviceSize = kit.sizeFor(services, 280, { size: 28 });
     const box = (x: number, y: number, w: number, h: number): Point[] => [
       [x, y],
       [x + w - 20, y],
@@ -456,8 +455,7 @@ const draw: Record<SheetId, Draw> = {
       [x + w, y + h],
       [x, y + h],
     ];
-    const way = (i: number) => 218 + i * 162;
-    layers.way.forEach((name, i) => {
+    names.forEach((name, i) => {
       const y = way(i);
       const lit = i === layers.way.length - 1;
       if (i)
@@ -471,16 +469,12 @@ const draw: Record<SheetId, Draw> = {
       if (lit) kit.fill(box(92, y, 400, 104));
       else kit.line(box(92, y, 400, 104), { width: 3, close: true });
       const layer = lit ? "black" : "data";
-      kit.text(pad(i + 1), 118, y + 38, { size: 22, layer, strength: 0.75 });
-      kit.text(name.toUpperCase(), 118, y + 80, {
-        font: "display",
-        size: 31,
-        layer,
-      });
+      kit.text(pad(i + 1), 118, y + 38, { size: 20, layer, strength: 0.75 });
+      kit.text(name, 118, y + 78, { font: "strong", size: nameSize, layer });
     });
-    const from = way(layers.way.length - 1) + 52;
-    const step = (650 - 196) / Math.max(1, layers.serves.length - 1);
-    layers.serves.forEach((name, i) => {
+    const from = way(names.length - 1) + 52;
+    const step = (650 - 196) / Math.max(1, services.length - 1);
+    services.forEach((name, i) => {
       const y = 196 + i * step;
       const bend = 596 + Math.abs(y - from) * 0.12;
       kit.line(
@@ -493,7 +487,7 @@ const draw: Record<SheetId, Draw> = {
         { width: 3, strength: i === 1 ? 1 : 0.6 },
       );
       kit.line(box(700, y - 38, 346, 76), { width: 3, close: true });
-      kit.text(name.toUpperCase(), 730, y + 11, { size: 30, track: 0.08 });
+      kit.text(name, 730, y + 10, { size: serviceSize });
       kit.rect(692, y - 8, 16, 16, "signal");
     });
     kit.rect(484, from - 9, 18, 18, "signal");
@@ -503,7 +497,7 @@ const draw: Record<SheetId, Draw> = {
     // The space itself, from above: where every page's station stands, in
     // the same coordinates the camera flies by (world.ts).
     const at = (x: number, z: number): Point => [
-      430 + x * 12.4,
+      396 + x * 11.6,
       812 + z * 14.6,
     ];
     kit.glass(
@@ -533,19 +527,8 @@ const draw: Record<SheetId, Draw> = {
       ],
       { width: 3, close: true },
     );
-    kit.fill([
-      [40, 40],
-      [352, 40],
-      [298, 94],
-      [40, 94],
-    ]);
-    kit.text("SPACE MAP", 62, 78, {
-      font: "display",
-      size: 30,
-      layer: "black",
-    });
-    kit.slashes(312, 40, 54, 2, 13, 13);
-    kit.text("X // Z", 1040, 90, { size: 22, align: "right", strength: 0.7 });
+    kit.title(40, 40, "SPACE MAP");
+    kit.text("X // Z", 1040, 84, { size: 19, align: "right", strength: 0.7 });
 
     const fileId = (slug: string) =>
       files.find((file) => file.slug === slug)?.id ?? "";
@@ -595,12 +578,12 @@ const draw: Record<SheetId, Draw> = {
       const style = { align: side === 1 ? "left" : "right" } as const;
       kit.text(name, x + side * 46, y - 2, {
         ...style,
-        font: "display",
-        size: 28,
-      });
-      kit.text(`${place[0]} // ${place[2]}`, x + side * 46, y + 28, {
-        ...style,
+        font: "strong",
         size: 21,
+      });
+      kit.text(`${place[0]} // ${place[2]}`, x + side * 46, y + 25, {
+        ...style,
+        size: 18,
         strength: 0.68,
       });
     }
@@ -611,11 +594,10 @@ const draw: Record<SheetId, Draw> = {
     channels.forEach(({ label, value }, i) => {
       const y = 172 + i * 88;
       kit.text(label.toUpperCase(), 92, y, {
-        size: 25,
+        size: 22,
         strength: 0.66,
-        track: 0.1,
       });
-      const style = { font: "body", size: 32 } as const;
+      const style = { font: "body", size: 30 } as const;
       kit.text(kit.fit(value, 660, style), 290, y, style);
       kit.rect(60, y - 21, 9, 26, i ? "ink" : "signal");
     });
@@ -635,9 +617,9 @@ const draw: Record<SheetId, Draw> = {
     );
     kit.text("PROJECT TALOS", 512, 782, {
       font: "display",
-      size: 34,
+      size: 27,
       align: "center",
-      track: 0.24,
+      track: 0.16,
     });
   },
 
@@ -657,22 +639,26 @@ const draw: Record<SheetId, Draw> = {
     for (let hour = 0; hour < 24; hour += 3) {
       const a = (hour / 24 - 0.25) * Math.PI * 2;
       kit.text(pad(hour), 512 + Math.cos(a) * 346, 524 + Math.sin(a) * 346, {
-        size: 34,
+        size: 29,
         align: "center",
       });
     }
-    kit.text(zone, 512, 520, { font: "display", size: 128, align: "center" });
-    kit.text(`UTC+${offset}`, 512, 584, {
+    const face = { font: "display", size: 116 } as const;
+    kit.text(zone, 512, 514, {
+      ...face,
+      size: kit.sizeFor([zone], 500, face),
+      align: "center",
+    });
+    kit.text(`UTC+${offset}`, 512, 578, {
+      font: "light",
       size: 40,
       align: "center",
-      strength: 0.85,
-      track: 0.16,
     });
-    kit.text(base.toUpperCase(), 512, 640, {
-      size: 28,
+    kit.text(base.toUpperCase(), 512, 636, {
+      size: 25,
       align: "center",
       strength: 0.65,
-      track: 0.2,
+      track: 0.14,
     });
     const a = (offset / 24 - 0.25) * Math.PI * 2;
     kit.rect(

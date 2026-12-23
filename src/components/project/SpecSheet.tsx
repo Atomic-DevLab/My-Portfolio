@@ -54,7 +54,7 @@ export function SpecSheet({
             ["Role", project.role],
             ["Year", project.year],
             ["Type", categories[project.category]],
-            ["Focus", project.tools.join(", ")],
+            ["Focus", project.tools.join(", "), "below"],
           ]}
         />
         <div
@@ -66,8 +66,11 @@ export function SpecSheet({
           <DotMatrix cols={8} rows={3} gap={7} className="text-line-strong" />
           <div className="grid justify-items-end gap-1.5">
             <Barcode value={project.fileId} height={18} className="text-bone" />
-            <span className="type-micro text-steel">
-              Serial :: {project.fileId}-{project.year}
+            <span className="text-end type-micro text-steel">
+              Serial ::{" "}
+              <span className="whitespace-nowrap">
+                {project.fileId}-{project.year}
+              </span>
             </span>
           </div>
         </div>

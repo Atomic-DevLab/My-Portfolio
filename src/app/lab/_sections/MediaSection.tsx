@@ -23,7 +23,7 @@ export function MediaSection() {
           className="max-w-3xl"
         />
         {sample && (
-          <div className="grid gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <CodeWindow sample={sample} />
             <CodeCover sample={sample} className="aspect-[16/10]" />
           </div>

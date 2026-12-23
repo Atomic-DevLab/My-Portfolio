@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { PageShell } from "@/components/page/PageShell";
-import { Archive, ArchiveView } from "@/components/project/Archive";
+import { Archive } from "@/components/project/Archive";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { plates } from "@/content/pages";
 import { pageMetadata } from "@/lib/metadata";
+import { fitTitle } from "@/lib/type-fit";
 
 export const metadata: Metadata = pageMetadata({
   title: plates.work.title,
   description: site.workIntro,
   path: "/work",
 });
+
+const files = projects.map((project) => ({
+  ...project,
+  fitted: fitTitle(project.title, "plain"),
+}));
 
 export default function WorkPage() {
   return (
@@ -24,14 +29,7 @@ export default function WorkPage() {
         prompt: "Looking for something these files don't show? Ask me.",
       }}
     >
-      {/*
-        Archive reads the filter from the URL, which only exists in the
-        browser. The fallback is the full, unfiltered archive, so the
-        static HTML already lists every file.
-      */}
-      <Suspense fallback={<ArchiveView projects={projects} active="all" />}>
-        <Archive projects={projects} />
-      </Suspense>
+      <Archive projects={files} />
     </PageShell>
   );
 }

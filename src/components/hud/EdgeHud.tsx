@@ -13,7 +13,7 @@ import { RouteReadout } from "./RouteReadout";
  *   scroll position (a CSS scroll-driven animation, on the compositor).
  *   The left strip was removed at the owner's request (2026-12-15), and the
  *   right one's slogan when the space came to fill this margin (D37).
- * - From 105rem (the content's 90rem plus wide margins): readouts too,
+ * - From 110rem (the content's 90rem plus wide margins): readouts too,
  *   two lines in each corner of the screen: the route, the year and the
  *   archive's count, a class and an origin, a dial and a slogan.
  *
@@ -28,24 +28,24 @@ export function EdgeHud() {
   return (
     <div aria-hidden="true" className="edge-hud hud-print-hidden">
       <div className="edge-rail edge-rail-l">
-        <div className="edge-wide type-label">
+        <div className="edge-wide soft-dark">
           <span className="text-line-strong">{designations[0]}</span>
           <RouteReadout className="text-steel" />
         </div>
-        <div className="edge-wide type-label">
+        <div className="edge-wide soft-dark">
           <span className="text-line-strong">{designations[4]}</span>
           <span className="text-steel">{designations[3]}</span>
         </div>
       </div>
       <div className="edge-rail edge-rail-r">
-        <div className="edge-wide type-label">
+        <div className="edge-wide soft-dark">
           <span className="text-line-strong">{designations[7]}</span>
           <span className="text-steel">{designations[6]}</span>
         </div>
         <span className="edge-gauge">
           <span className="edge-gauge-mark" />
         </span>
-        <div className="edge-wide type-label">
+        <div className="edge-wide soft-dark">
           <Dial className="h-[1.375rem] w-14 text-line-strong" />
           <span className="text-steel">{slogans[1]}</span>
         </div>

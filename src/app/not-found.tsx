@@ -17,7 +17,7 @@ export default function NotFound() {
       <Panel
         tone="line-strong"
         corner="triangle"
-        className="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"
+        className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"
       >
         {/* A real warning, so hazard yellow is right here (D2). */}
         <HazardTriangle className="w-16 text-hazard" />

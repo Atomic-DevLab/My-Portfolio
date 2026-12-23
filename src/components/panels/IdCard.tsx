@@ -62,13 +62,13 @@ export function IdCard({
       </div>
 
       <div className="p-panel">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-4 sm:gap-5">
           <div data-boot-flick style={at(1)} className="relative shrink-0">
             <Outline
               cuts={{ tl: PORTRAIT_CUT, br: PORTRAIT_CUT }}
               tone="steel"
               fill="void"
-              className="size-28 sm:size-32"
+              className="size-24 sm:size-32"
             >
               <Image
                 src={portrait.image}
@@ -98,8 +98,8 @@ export function IdCard({
             style={at(2)}
             className="grid min-w-0 gap-3"
           >
-            <p className="type-label whitespace-nowrap text-steel">
-              [ ID // {SERIAL} ]
+            <p className="type-label text-steel">
+              [ ID // <span className="whitespace-nowrap">{SERIAL} ]</span>
             </p>
             <DotMatrix cols={6} rows={3} gap={7} className="text-line-strong" />
             <Barcode value={site.name} height={18} className="text-bone" />
@@ -124,7 +124,7 @@ export function IdCard({
           aria-hidden="true"
           data-boot-flick
           style={at(8)}
-          className="mt-4 grid gap-1 type-micro text-steel sm:flex sm:items-center sm:justify-between sm:gap-4"
+          className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 type-micro whitespace-nowrap text-steel"
         >
           <span>
             Serial :: {SERIAL}-{site.established}

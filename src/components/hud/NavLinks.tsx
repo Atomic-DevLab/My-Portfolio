@@ -19,7 +19,8 @@ type NavLinksProps = {
  * project file is inside Work). Screen readers announce both; sighted
  * visitors see the link in signal red (D26, as on the КИБЕРСИСТЕМ site)
  * with a small red square. In the menu each link is a numbered row as wide
- * as the pane, so it is easy to hit.
+ * as the pane, so it is easy to hit, and the square stands where the other
+ * rows point on.
  */
 export function NavLinks({ variant, onNavigate }: NavLinksProps) {
   const pathname = usePathname();
@@ -29,7 +30,7 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
       className={cn(
         variant === "header"
           ? "flex items-center gap-9"
-          : "border-b border-line-strong",
+          : "border-b border-line-strong max-[22.4rem]:[--text-title:1.25rem]",
       )}
     >
       {site.nav.map((item, index) => {
@@ -64,12 +65,10 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
               className={cn(
                 "no-underline",
                 variant === "menu"
-                  ? "flex items-center gap-4 py-4 text-bone"
+                  ? "flex items-center gap-3 py-4 text-bone min-[22.5rem]:gap-4"
                   : cn(
                       "inline-flex min-h-11 items-center gap-2 type-control motion-safe:transition-colors motion-safe:duration-(--duration-control) motion-safe:ease-out-strong",
-                      current
-                        ? "text-accent-bright"
-                        : "text-steel hover:text-bone",
+                      current ? "text-accent-bright" : "text-steel",
                     ),
               )}
             >
@@ -77,7 +76,7 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
                 <>
                   <span
                     aria-hidden="true"
-                    className="bg-bone px-2 py-1 type-label text-void"
+                    className="w-10 shrink-0 bg-bone py-1 text-center type-label text-void"
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>
@@ -85,12 +84,17 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
                     <span className="block type-title">{item.label}</span>
                     <span
                       aria-hidden="true"
-                      className="mt-1.5 flex items-center gap-2 type-micro text-ash"
+                      className="mt-1.5 block type-micro text-ash"
                     >
-                      {marker}[ {item.world} ]
+                      [ {item.world} ]
                     </span>
                   </span>
-                  <Chevrons className="h-2.5 w-4" />
+                  <span className="flex w-4 shrink-0 justify-end">
+                    {marker}
+                    <Chevrons
+                      className={cn("h-2.5 w-4", current && "hidden")}
+                    />
+                  </span>
                 </>
               ) : (
                 <>

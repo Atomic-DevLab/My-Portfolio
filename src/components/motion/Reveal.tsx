@@ -37,10 +37,10 @@ type RevealProps = {
  * visitor reaches it. Nothing above the fold ever waits for JavaScript,
  * and without JavaScript everything stays visible.
  *
- * The block also hangs in the space behind the page (D37): while it comes
- * up from the lower edge it is tilted back and turned towards the middle,
- * as if the blocks hung on the inside of a wide curve, and it stands flat
- * by the time it can be read. That part follows the scroll, not a clock
+ * A block that waited also hangs in the space behind the page (D37): while
+ * it comes up from the lower edge it is tilted back and turned towards the
+ * middle, as if the blocks hung on the inside of a wide curve, and it stands
+ * flat by the time it can be read. That part follows the scroll, not a clock
  * (space.css, `hang`).
  *
  * CSS does the motion: switching the attribute starts the block's

@@ -12,6 +12,7 @@ import nexusTall from "./posters/nexus-tall.avif";
 import nexusWide from "./posters/nexus-wide.avif";
 import projectTalosTall from "./posters/project-talos-tall.avif";
 import projectTalosWide from "./posters/project-talos-wide.avif";
+import slots from "./posters/slots.json";
 import theDossierTall from "./posters/the-dossier-tall.avif";
 import theDossierWide from "./posters/the-dossier-wide.avif";
 import workTall from "./posters/work-tall.avif";
@@ -37,6 +38,15 @@ export const posters: Record<StationId, Poster> = {
   "the-dossier": poster(theDossierWide, theDossierTall),
   lost: poster(lostWide, lostTall),
 };
+
+/**
+ * Where the page's slot was in its poster: the picture's height in slots,
+ * and the slot's middle across and down (0 to 1). Written by the same script.
+ */
+export const posterSlots: Record<
+  keyof Poster,
+  Record<StationId, { size: number; x: number; y: number }>
+> = slots;
 
 /** The home page's head, sharp, with nothing behind it (HeadStill.tsx). */
 export const headStill = poster(headWide, headTall);

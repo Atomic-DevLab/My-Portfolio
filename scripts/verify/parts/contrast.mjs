@@ -1,7 +1,8 @@
 // Contrast of every line of text over what is really behind it: the space
 // is a live picture, so no colour value can answer this. Each line is made
 // transparent, the picture behind it is read, and its lightest part (or
-// darkest, for dark text) is compared with the text's own colour.
+// darkest, for dark text) is compared with the text's own colour. A second,
+// stricter look finds thin bright lines that run through small words.
 import { createRequire } from "node:module";
 import { BASE, FORM, LAYOUTS, resize } from "../common.mjs";
 
@@ -33,6 +34,9 @@ const LINES = `(() => {
     for (const r of range.getClientRects()) {
       if (r.width < 4 || r.height < 4 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
       if (r.top < ${HEADER} && !el.closest("header")) continue;
+      // Under another card, nobody reads it.
+      const over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      if (over && !el.contains(over) && !over.contains(el)) continue;
       out.push({ text: node.data.trim().slice(0, 40), x: r.x, y: r.y, w: r.width, h: r.height, color: rgb(style.color), opacity, size: parseFloat(style.fontSize), weight: +style.fontWeight });
     }
   }
@@ -51,20 +55,29 @@ const linear = (c) =>
 const luminance = ([r, g, b]) =>
   0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 
-/** The line's contrast with the worst twentieth of what is behind it. */
-function contrastOf(line, { data, info }) {
+/** Behind small words, this much of the picture may be bright: less than a
+ *  thin line takes up that crosses a letter or two. */
+const SPECKS = 0.004;
+
+/**
+ * The line's contrast with the brightest of what is behind it (the darkest,
+ * behind dark text), leaving out a `share` of it that is brighter still.
+ */
+function contrastOf(line, { data, info }, share) {
   const back = [];
+  // Only as high as the letters are: the line's box has room around them.
+  const top = Math.max(0, Math.floor(line.y + line.h * 0.2));
+  const bottom = Math.min(info.height, line.y + line.h * 0.85);
   const right = Math.min(info.width, line.x + line.w);
-  const bottom = Math.min(info.height, line.y + line.h);
-  for (let y = Math.max(0, Math.floor(line.y)); y < bottom; y++)
-    for (let x = Math.max(0, Math.floor(line.x)); x < right; x += 2) {
+  for (let y = top; y < bottom; y++)
+    for (let x = Math.max(0, Math.floor(line.x)); x < right; x++) {
       const i = (y * info.width + x) * 3;
       back.push([data[i], data[i + 1], data[i + 2]]);
     }
   if (back.length < 8) return null;
   back.sort((a, b) => luminance(a) - luminance(b));
   const dark = luminance(line.color) < 0.1;
-  const behind = back[Math.floor(back.length * (dark ? 0.05 : 0.95))];
+  const behind = back[Math.floor(back.length * (dark ? share : 1 - share))];
   const alpha = (line.color[3] / 255) * line.opacity;
   const shown = behind.map((c, i) => line.color[i] * alpha + c * (1 - alpha));
   const [a, b] = [luminance(shown), luminance(behind)];
@@ -98,10 +111,14 @@ export async function contrast({ check, open }, width, half) {
         .toBuffer({ resolveWithObject: true });
       await page.eval(`document.getElementById("verify-hide").remove()`);
       for (const line of found) {
-        const ratio = contrastOf(line, picture);
+        const ratio = contrastOf(line, picture, 0.05);
+        if (ratio === null) continue;
+        const crossed = contrastOf(line, picture, SPECKS);
         const known = lines.get(line.text);
-        if (ratio !== null && !(known?.ratio < ratio))
-          lines.set(line.text, { ...line, ratio, top });
+        lines.set(line.text, {
+          ...(known?.ratio < ratio ? known : { ...line, ratio, top }),
+          crossed: Math.min(crossed, known?.crossed ?? crossed),
+        });
       }
       if (top >= last) break;
     }
@@ -117,6 +134,16 @@ export async function contrast({ check, open }, width, half) {
         .map(
           (l) => ` | "${l.text}" ${l.ratio.toFixed(1)} at ${Math.round(l.top)}`,
         )
+        .join("")}`,
+    );
+    const small = all.filter((line) => line.size < 24);
+    const cut = small.filter((line) => line.crossed < 3);
+    check(
+      `nothing bright runs through small words ${width}px ${route}`,
+      cut.length === 0,
+      `lowest ${Math.min(...small.map((l) => l.crossed)).toFixed(1)}:1${cut
+        .slice(0, 4)
+        .map((l) => ` | "${l.text}" ${l.crossed.toFixed(1)}`)
         .join("")}`,
     );
   }

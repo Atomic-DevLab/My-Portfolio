@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { PageShell } from "@/components/page/PageShell";
 import { SectionBar } from "@/components/page/SectionBar";
@@ -15,6 +16,19 @@ export const metadata: Metadata = pageMetadata({
   description: contact.lead,
   path: "/contact",
 });
+
+/** An address, which may only break after a slash. */
+const breakable = (address: string) =>
+  address.split("/").map((part, index) => (
+    <Fragment key={part}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ));
 
 export default function ContactPage() {
   return (
@@ -61,12 +75,8 @@ export default function ContactPage() {
                     [
                       channel.label,
                       channel.href ? (
-                        <a
-                          key={channel.label}
-                          href={channel.href}
-                          className="wrap-anywhere"
-                        >
-                          {channel.value}
+                        <a key={channel.label} href={channel.href}>
+                          {breakable(channel.value)}
                         </a>
                       ) : (
                         channel.value

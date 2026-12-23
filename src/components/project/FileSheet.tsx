@@ -2,29 +2,29 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Arrow, Barcode } from "@/components/frames/Marks";
 import { OutlineArt, outlineVars } from "@/components/frames/Outline";
-import { PosterTitle } from "@/components/page/PosterTitle";
+import { PosterTitle, TitleRule } from "@/components/page/PosterTitle";
 import { Label } from "@/components/ui/Label";
 import { cn } from "@/lib/cn";
 import type { Project } from "@/lib/types";
 import { FileCover } from "./FileCover";
 import { SheetList } from "./SheetList";
 
-const SIZES = "(min-width: 1440px) 832px, (min-width: 1024px) 62vw, 100vw";
+/** The still is wider than a large window's sheet: it is cut at the sides. */
+const SIZES = "(min-width: 1760px) 86vw, (min-width: 1440px) 1344px, 100vw";
 
 /**
- * One file as a sheet of the dossier (D38): a folder tab with its ID, the
- * cover as large as the sheet allows, and the title set like a poster, in
- * front of it. The whole sheet is the link, and it turns to face the
- * pointer (Tilt.tsx) with the cover lying a little deeper than the title.
+ * One file as a sheet of the dossier (D39): a folder tab with its ID, and in
+ * the folder a film's title card. The cover is as large as the sheet, the
+ * title runs across its foot on a hairline, and the credits hang under it.
+ * The whole sheet is the link, and it turns to face the pointer (Tilt.tsx)
+ * with the cover lying a little deeper than the title.
  */
 export function FileSheet({
   project,
   as,
-  preload = false,
 }: {
   project: Project;
   as?: "h2" | "h3";
-  preload?: boolean;
 }) {
   const facts = [...project.tags, String(project.year)];
   return (
@@ -55,28 +55,21 @@ export function FileSheet({
       <div className="file-sheet-body">
         <div className="file-sheet-cover">
           <div data-tilt-deep className="size-full">
-            <FileCover
-              project={project}
-              variant="sheet"
-              sizes={SIZES}
-              preload={preload}
-            />
+            <FileCover project={project} variant="sheet" sizes={SIZES} />
           </div>
         </div>
-        <PosterTitle
-          as={as}
-          text={project.title}
-          boot={false}
-          className="file-sheet-title"
-        />
-        <div className="file-sheet-text">
-          {/* On a phone the strip is too short for it. */}
-          <Label parts={facts} className="sm:hidden" />
-          <p className="type-body text-ash">{project.summary}</p>
-          <span className="flex items-center gap-4 type-control text-bone">
-            Open the file
-            <Arrow className="file-sheet-arrow" />
-          </span>
+        <div className="file-sheet-words">
+          <PosterTitle as={as} text={project.title} boot={false} />
+          <TitleRule />
+          <div className="file-sheet-credits">
+            {/* On a phone the strip is too short for it. */}
+            <Label parts={facts} className="sm:hidden" />
+            <p className="type-body text-ash">{project.summary}</p>
+            <span className="flex items-center gap-4 type-control whitespace-nowrap text-bone">
+              Open the file
+              <Arrow className="file-sheet-arrow" />
+            </span>
+          </div>
         </div>
       </div>
     </Link>

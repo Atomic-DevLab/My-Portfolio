@@ -58,11 +58,11 @@ export type Project = {
   accent?: string;
   summary: string;
   /**
-   * The file's set in the space, large: what its sheet and the archive show
-   * (scripts/space/build-posters.mjs, "covers"). Without one they show its
-   * cover.
+   * The file's set in the space, large (scripts/space/build-posters.mjs,
+   * "covers"): a cover for the archive and for small screens, and a wide
+   * film still for its sheet. Without them both show the cover below.
    */
-  picture?: StaticImageData;
+  picture?: { cover: StaticImageData; still: StaticImageData };
   cover: Cover;
   sections: readonly Section[];
   links?: readonly { label: string; href: string }[];

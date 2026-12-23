@@ -1,123 +1,118 @@
 /*
-  Builds the site's typeface (D38): node scripts/type/build.mjs
+  Builds the site's typeface files (D40): node scripts/type/build.mjs
 
-  glyphs.mjs draws the letters, weights.mjs holds the numbers of each cut,
-  font.mjs writes the files: the site's own (src/fonts), and those the
-  share images are set in (src/app/_og), which need the older TTF format.
-  Run it after changing any of them; the results are committed, so a normal
-  build does not need this.
+  The typeface is Orbitron by Matt McInerney: the lettering of the owner's
+  own sheets (AKIRA, Subject 25, Project Talos). SIL Open Font License,
+  with a reserved name: a changed file may not be called Orbitron any more.
+  So nothing here changes one. The website gets the original variable font,
+  only packed as WOFF2, and everything else is read off it:
+
+    orbitron.woff2         the site: one file, every weight from 400 to 900
+    title-widths.json      how wide every capital of a title is, for fitting
+                           titles to the page (src/lib/type-fit.ts)
+    _og/fonts/             for the share images and icons: a plain TTF for
+                           the small words, because Satori, which draws them,
+                           reads neither WOFF2 nor variable fonts; and the
+                           titles' letters as shapes, because it cannot ask a
+                           font for its other letters either (see ALTERNATES)
+
+  Run it only to change what is in them: the results are committed. It
+  downloads the originals, or takes a folder with them.
 */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { CAP, letters } from "./glyphs.mjs";
-import { ttf, woff2 } from "./font.mjs";
-import { WEIGHTS } from "./weights.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import * as hb from "harfbuzzjs";
+import { compress } from "wawoff2";
+
+const HOME =
+  "https://raw.githubusercontent.com/googlefonts/orbitron-vf/master/";
+const folder = process.argv[2];
+
+/** An original: from the folder given, or from its project's own pages. */
+async function original(path) {
+  if (folder) return readFileSync(join(folder, path.split("/").at(-1)));
+  const answer = await fetch(HOME + encodeURI(path));
+  if (!answer.ok) throw new Error(`${answer.status} for ${path}`);
+  return Buffer.from(await answer.arrayBuffer());
+}
 
 const out = new URL("../../src/fonts/", import.meta.url);
 const share = new URL("../../src/app/_og/fonts/", import.meta.url);
-mkdirSync(out, { recursive: true });
-mkdirSync(share, { recursive: true });
+for (const place of [out, share]) mkdirSync(place, { recursive: true });
+const write = (name, place, data) => {
+  writeFileSync(new URL(name, place), data);
+  console.log(name, data.length, "bytes");
+};
 
-const area = (ring) =>
-  ring.reduce((sum, [x, y], i) => {
-    const [nx, ny] = ring[(i + 1) % ring.length];
-    return sum + x * ny - nx * y;
-  }, 0) / 2;
+const [variable, medium, licence] = await Promise.all([
+  original("fonts/variable/Orbitron[wght].ttf"),
+  original("fonts/ttf/Orbitron-Medium.ttf"),
+  original("OFL.txt"),
+]);
 
-const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+write("OFL.txt", out, licence);
+write("orbitron.woff2", out, Buffer.from(await compress(variable)));
+write("Orbitron-Medium.ttf", share, medium);
 
-/** Whole numbers, no doubled points, no points on a straight line. */
-function clean(ring) {
-  let points = ring
-    .map((point) => point.map((value) => Math.round(value)))
-    // Doubles go first: next to its double, a corner looks straight.
-    .filter((point, i, all) => !same(point, all.at(i - 1)));
-  for (let before = -1; before !== points.length;) {
-    before = points.length;
-    points = points.filter(([x, y], i, all) => {
-      const [px, py] = all.at(i - 1);
-      const [nx, ny] = all[(i + 1) % all.length];
-      return (x - px) * (ny - y) !== (y - py) * (nx - x);
-    });
-  }
-  return points;
-}
+/* --- The titles' letters ----------------------------------------------- */
 
-/** TrueType fills what lies to the right of a line: outlines run clockwise. */
-const contours = (glyph) =>
-  glyph.flatMap((polygon) =>
-    polygon
-      .map((ring, i) => {
-        const points = clean(ring);
-        const clockwise = area(points) < 0;
-        return clockwise === (i === 0) ? points : points.reverse();
-      })
-      .filter((points) => points.length > 2),
-  );
+/** The heaviest cut, and in it the designer's own second drawing of three
+ *  letters: an M on three legs, an arched N, a W like a box. A page's own
+ *  title is set in them: src/lib/fonts.ts (`orbitronCut`). */
+const WEIGHT = 900;
+const ALTERNATES = "MNW";
+const capitals = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/.,:'’&!?"];
 
-const CSS_WEIGHT = { light: 300, medium: 500, heavy: 900 };
+const face = new hb.Face(new hb.Blob(new Uint8Array(variable)));
+const font = new hb.Font(face);
+font.setVariations([new hb.Variation("wght", WEIGHT)]);
+const unit = 1000 / face.upem;
 
-for (const [name, numbers] of Object.entries(WEIGHTS)) {
-  const drawn = letters(numbers);
-  const box = { x0: 60, x1: numbers.W * 0.7 };
-  const glyphs = [
-    // What a missing character shows: an empty frame.
-    {
-      codes: [],
-      w: Math.round(numbers.W * 0.7 + 60),
-      contours: [
-        [
-          [box.x0, 0],
-          [box.x0, CAP],
-          [box.x1, CAP],
-          [box.x1, 0],
-        ],
-        [
-          [box.x0 + 40, 40],
-          [box.x1 - 40, 40],
-          [box.x1 - 40, CAP - 40],
-          [box.x0 + 40, CAP - 40],
-        ],
-      ],
-    },
-    ...Object.entries(drawn)
-      .map(([key, { w, shape }]) => {
-        const code = key.codePointAt(0);
-        const small = /[A-Z]/.test(key) ? [code + 32] : [];
-        return {
-          codes: [code, ...small],
-          w: Math.round(w),
-          contours: contours(shape),
-        };
-      })
-      .sort((a, b) => a.codes[0] - b.codes[0]),
-  ];
-  const font = {
-    glyphs,
-    em: 1000,
-    // Capitals sit exactly in the middle of their line.
-    ascent: 900,
-    descent: 200,
-    cap: CAP,
-    weight: CSS_WEIGHT[name],
-    family: "Dossier",
-    style: name[0].toUpperCase() + name.slice(1),
-    version: "1.0",
-    copyright: "Drawn in code for the portfolio of Muhammad Abdullah, 2026.",
-    date: 3_880_000_000,
+function shape(text, alternate = false) {
+  const buffer = new hb.Buffer();
+  buffer.addText(text);
+  buffer.guessSegmentProperties();
+  hb.shape(font, buffer, alternate ? [new hb.Feature("salt", 1)] : []);
+  return {
+    glyph: buffer.getGlyphInfos()[0].codepoint,
+    width: buffer
+      .getGlyphPositions()
+      .reduce((sum, { xAdvance }) => sum + xAdvance * unit, 0),
   };
-  const file = woff2(font);
-  writeFileSync(new URL(`dossier-${name}.woff2`, out), file);
-  if (name !== "medium")
-    writeFileSync(new URL(`Dossier-${font.style}.ttf`, share), ttf(font));
-  if (name === "heavy") {
-    // How wide each letter is: titles are fitted with it (type-fit.ts).
-    const widths = Object.fromEntries(
-      Object.entries(drawn).map(([key, { w }]) => [key, Math.round(w)]),
-    );
-    writeFileSync(
-      new URL("dossier-heavy.json", out),
-      `${JSON.stringify(widths, null, 2)}\n`,
-    );
-  }
-  console.log(name, glyphs.length, "glyphs", file.length, "bytes");
 }
+
+/** In thousandths of a title's size: a letter's advance, and the empty space
+ *  at its two ends. */
+function measure({ glyph, width }) {
+  const box = font.glyphExtents(glyph);
+  const start = box.xBearing * unit;
+  const end = width - start - box.width * unit;
+  return [width, start, end].map(Math.round);
+}
+
+const letters = {};
+const built = {};
+const shapes = {};
+for (const key of capitals) {
+  const alternate = ALTERNATES.includes(key);
+  letters[key] = measure(shape(key));
+  if (alternate) built[key] = measure(shape(key, true));
+  shapes[key] = font.glyphToPath(shape(key, alternate).glyph);
+}
+/** What two letters move together when they meet (kerning). */
+const pairs = {};
+for (const first of capitals)
+  for (const second of capitals) {
+    const kern =
+      shape(first + second).width - shape(first).width - shape(second).width;
+    if (Math.abs(kern) >= 1) pairs[first + second] = Math.round(kern);
+  }
+
+const table = { space: Math.round(shape(" ").width), letters, built, pairs };
+write("title-widths.json", out, `${JSON.stringify(table)}\n`);
+write(
+  "title-shapes.json",
+  share,
+  `${JSON.stringify({ unitsPerEm: face.upem, shapes })}\n`,
+);
+console.log(Object.keys(pairs).length, "kerning pairs");
