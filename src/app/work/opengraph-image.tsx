@@ -6,5 +6,5 @@ export { contentType, size } from "../_og/card";
 export const alt = `The archive of ${site.name}'s work`;
 
 export default function Image() {
-  return shareCard(plates.work);
+  return shareCard(plates.work, "work");
 }

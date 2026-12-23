@@ -19,7 +19,7 @@ export default function ErrorPage({
 
   return (
     <PageShell
-      backdrop="Fault"
+      path="/error"
       plate={{
         label: ["System fault", "Retry"],
         title: "Something went wrong",

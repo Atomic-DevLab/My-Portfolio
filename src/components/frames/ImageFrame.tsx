@@ -1,7 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
-import { ViewTransition } from "react";
 import { cn } from "@/lib/cn";
-import { COVER_SHARE } from "@/lib/scenes";
+import { preview } from "@/lib/image-preview";
 import { chamferClipPath, insetChamfer } from "./geometry";
 import { Outline } from "./Outline";
 import { chamfer, type ChamferSize } from "./tokens";
@@ -24,11 +23,6 @@ type ImageFrameProps = {
    * covers in a grid line up whatever their original proportions.
    */
   ratio?: string;
-  /**
-   * Pairs this image with one on another page: when a navigation swaps
-   * one for the other, the image travels between them (D24).
-   */
-  transitionName?: string;
   className?: string;
 };
 
@@ -47,7 +41,6 @@ export function ImageFrame({
   size = "lg",
   preload = false,
   ratio,
-  transitionName,
   className,
 }: ImageFrameProps) {
   const cut = chamfer[size];
@@ -58,7 +51,7 @@ export function ImageFrame({
       src={image}
       alt={alt}
       sizes={sizes}
-      placeholder="blur"
+      placeholder={preview(image)}
       preload={preload}
       className={ratio ? "block size-full object-cover" : "block h-auto w-full"}
       style={{
@@ -72,24 +65,11 @@ export function ImageFrame({
       <Outline
         data-boot-frame
         cuts={{ tl: cut, br: cut }}
+        tone="steel"
+        heavy="top"
         style={{ padding: GAP }}
       >
-        <div style={ratio ? { aspectRatio: ratio } : undefined}>
-          {transitionName ? (
-            // Only the image travels; each page's frame stays around it.
-            // `share` names the CSS class for the trip, and
-            // `default="none"` keeps it still in every other transition.
-            <ViewTransition
-              name={transitionName}
-              share={COVER_SHARE}
-              default="none"
-            >
-              {picture}
-            </ViewTransition>
-          ) : (
-            picture
-          )}
-        </div>
+        <div style={ratio ? { aspectRatio: ratio } : undefined}>{picture}</div>
       </Outline>
       {caption && (
         <figcaption className="mt-3 flex items-center gap-3 type-micro text-steel">

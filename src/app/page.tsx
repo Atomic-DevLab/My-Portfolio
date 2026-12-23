@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
-import { SliceText } from "@/components/motion/SliceText";
 import { PageShell } from "@/components/page/PageShell";
+import { PosterTitle, TitleRule } from "@/components/page/PosterTitle";
+import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
-import { IconTile } from "@/components/panels/IconTile";
-import { StationCard } from "@/components/panels/StationCard";
-import { ProjectCard } from "@/components/project/ProjectCard";
-import { Track } from "@/components/frames/Marks";
+import { LocalTime } from "@/components/hud/LocalTime";
+import { HeadStill } from "@/components/space/HeadStill";
+import { FileStack } from "@/components/project/FileSheet";
 import { ButtonLink } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { capabilities } from "@/content/capabilities";
-import { featured } from "@/content/projects";
+import { featured, getProject, projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { reveal } from "@/lib/motion";
@@ -26,61 +26,67 @@ export const metadata: Metadata = pageMetadata({
 const SHOWN_CAPABILITIES = 3;
 const pad = (value: number) => String(value).padStart(2, "0");
 
-const CARD_SIZES = "(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw";
-
 /*
-  The dossier's cover (D26). Its hero follows the КИБЕРСИСТЕМ home page
-  and the T-012 HUD composition: the name and pitch on the left, the
-  operator's card on the right as the page's one focal element (and its
-  one glow), over the backdrop's outlined monogram. Since D35 the card
-  holds the Station Point: the Talos mark as a 3D anamorphic sculpture.
+  The dossier's cover (D26, D39), composed like a film's title (poster.css).
+  One figure in the middle of the room; across it, from margin to margin,
+  the name in one line, on a hairline; and under that the credits in
+  columns. The rest is small and stands in the corners, and two lines point
+  at the figure with the operator's real data. The figure is part of the
+  live space (src/components/space); this page only keeps its place free
+  (data-space-slot) and holds the still that shows until the space runs.
+
+  The HTML is in reading order: who this is, what they do, what they want
+  to say, where to go. The grid places it.
 */
 export default function HomePage() {
   return (
     <PageShell
-      backdrop="MA"
+      path="/"
       cta={{
         href: "/contact",
         label: "Start a conversation",
         prompt: "Have a role or a project in mind?",
       }}
     >
-      <section
-        aria-labelledby="hero-title"
-        className="grid grid-cols-1 items-center gap-block lg:grid-cols-12 lg:gap-x-12 lg:py-block"
-      >
-        <div data-form-plane="left" className="lg:col-span-7">
-          <div data-boot-flick>
-            <Label parts={plates.home.label} />
+      <section aria-labelledby="hero-title" className="hero">
+        <div className="hero-grid">
+          <div aria-hidden="true" data-space-slot className="hero-slot">
+            <HeadStill />
           </div>
-          <SliceText
-            id="hero-title"
-            text={site.name}
-            className="mt-5 type-display"
-          />
           <div
+            aria-hidden="true"
+            data-space-text="data"
+            className="hero-band"
+          />
+          <PosterTitle id="hero-title" text={site.name} className="hero-name" />
+          <TitleRule className="hero-rule" />
+          <p
             data-boot-flick
             style={at(2)}
-            className="mt-5 flex items-center gap-4"
+            className="hero-role type-light text-bone"
           >
-            <span
-              aria-hidden="true"
-              data-boot-signal
-              className="h-px w-10 bg-accent"
-            />
-            <p className="type-heading text-steel">{site.role}</p>
-          </div>
-          <p data-boot-scan className="mt-8 max-w-xl type-lead text-bone">
-            {site.tagline}
+            {site.role}
           </p>
           <p
             data-boot-scan
             style={at(1)}
-            className="mt-4 max-w-xl type-body text-steel"
+            className="hero-lead type-lead text-bone"
           >
-            {site.intro}
+            {site.tagline}
           </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
+          <div
+            data-form-plane="left"
+            data-space-text="words"
+            className="hero-words grid gap-4"
+          >
+            <div data-boot-flick>
+              <Label parts={plates.home.label} />
+            </div>
+            <p data-boot-scan style={at(1)} className="type-body text-ash">
+              {site.intro}
+            </p>
+          </div>
+          <div className="hero-actions">
             <ButtonLink href="/work" index="01" data-boot-signal style={at(2)}>
               Explore my work
             </ButtonLink>
@@ -93,53 +99,84 @@ export default function HomePage() {
             >
               About me
             </ButtonLink>
-            <span data-boot-flick style={at(10)} className="hidden xl:inline">
-              <Track />
-            </span>
           </div>
-        </div>
-        <div data-form-plane="right" className="lg:col-span-5">
-          <StationCard />
+          <dl className="hero-facts max-lg:soft-dark max-lg:[--fade-x:var(--spacing-gutter)]">
+            <div
+              data-form-plane="right"
+              className="hero-time lg:soft-dark lg:[--fade-x:var(--spacing-gutter)] lg:[--fade-y:2.5rem]"
+            >
+              <dt data-boot-flick style={at(11)} className="type-micro">
+                Local time {site.timeZoneLabel}
+              </dt>
+              <dd
+                data-boot-flick
+                style={at(10)}
+                className="type-readout whitespace-nowrap text-bone"
+              >
+                <LocalTime zone={false} />
+              </dd>
+            </div>
+            <div
+              data-boot-flick
+              style={at(12)}
+              className="hero-call lg:soft-dark"
+            >
+              <dt>Base</dt>
+              <dd className="text-bone">{site.base}</dd>
+            </div>
+            <div
+              data-boot-flick
+              style={at(13)}
+              className="hero-call lg:soft-dark"
+            >
+              <dt>Files</dt>
+              <dd className="text-bone">{pad(projects.length)}</dd>
+            </div>
+          </dl>
         </div>
       </section>
 
-      <section aria-labelledby="what-i-do">
-        <SectionBar
-          index="01"
-          id="what-i-do"
-          title="What I do"
-          tag={`${pad(SHOWN_CAPABILITIES)}//CAPABILITIES`}
-        />
-        <ul className="mt-block grid grid-cols-1 gap-5 md:grid-cols-3">
-          {capabilities
-            .slice(0, SHOWN_CAPABILITIES)
-            .map((capability, index) => (
-              <li key={capability.id}>
-                <Reveal delay={index * reveal.stagger} className="h-full">
-                  <IconTile capability={capability} />
-                </Reveal>
-              </li>
-            ))}
-        </ul>
-      </section>
+      <div data-space-text="sections" className="space-y-section">
+        <section aria-labelledby="what-i-do">
+          <SectionBar
+            index="01"
+            id="what-i-do"
+            title="What I do"
+            tag={`${pad(SHOWN_CAPABILITIES)}//CAPABILITIES`}
+          />
+          <ul className="index-list mt-stack">
+            {capabilities
+              .slice(0, SHOWN_CAPABILITIES)
+              .map((capability, index) => (
+                <li key={capability.id}>
+                  <Reveal delay={index * reveal.stagger}>
+                    <IndexRow
+                      href={`/work/${capability.file}`}
+                      number={capability.id}
+                      title={capability.title}
+                      as="h3"
+                      more={`See ${getProject(capability.file)?.title}`}
+                    >
+                      {capability.body}
+                    </IndexRow>
+                  </Reveal>
+                </li>
+              ))}
+          </ul>
+        </section>
 
-      <section aria-labelledby="selected-files">
-        <SectionBar
-          index="02"
-          id="selected-files"
-          title="Selected files"
-          tag={`${pad(featured.length)}//FILES`}
-        />
-        <ul className="mt-block grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-          {featured.map((project, index) => (
-            <li key={project.slug}>
-              <Reveal delay={(index % 3) * reveal.stagger} className="h-full">
-                <ProjectCard project={project} as="h3" sizes={CARD_SIZES} />
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section aria-labelledby="selected-files">
+          <SectionBar
+            index="02"
+            id="selected-files"
+            title="Selected files"
+            tag={`${pad(featured.length)}//FILES`}
+          />
+          <div className="mt-stack">
+            <FileStack projects={featured} as="h3" />
+          </div>
+        </section>
+      </div>
     </PageShell>
   );
 }

@@ -23,7 +23,7 @@ export function LabSection({
       <SectionBar id={`${id}-title`} title={title} />
       <Label parts={["Lab", phase]} className="mt-4" />
       <p className="mt-3 max-w-prose type-body text-steel">{description}</p>
-      <div className="mt-block">{children}</div>
+      <div className="mt-stack">{children}</div>
     </section>
   );
 }

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageShell } from "@/components/page/PageShell";
+import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
 import { DataRows } from "@/components/panels/DataRows";
-import { IconTile } from "@/components/panels/IconTile";
 import { IdCard } from "@/components/panels/IdCard";
 import { Panel } from "@/components/panels/Panel";
-import { Tag } from "@/components/ui/Tag";
 import { about } from "@/content/about";
 import { capabilities } from "@/content/capabilities";
+import { getProject } from "@/content/projects";
 import { reveal } from "@/lib/motion";
 import { plates } from "@/content/pages";
 import { pageMetadata } from "@/lib/metadata";
@@ -22,14 +22,14 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /*
-  The operator profile (D26): the ID card beside the introduction, then
-  capabilities as T-012 icon tiles, the four sections as text boxes, the
-  tools, and a dated log in the style of the Subject 25 dossier.
+  The operator profile (D26, D38): the ID card beside the introduction,
+  then type alone on the space: the capabilities as an index, how the
+  operator works in two open columns, the tools in lines, and a dated log.
 */
 export default function AboutPage() {
   return (
     <PageShell
-      backdrop="Profile"
+      path="/about"
       plate={plates.about}
       cta={{
         href: "/contact",
@@ -37,7 +37,7 @@ export default function AboutPage() {
         prompt: "Want to work together?",
       }}
     >
-      <div className="grid grid-cols-1 items-start gap-block lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-stack lg:grid-cols-12">
         <div data-form-plane="left" className="lg:col-span-5">
           <IdCard />
         </div>
@@ -58,11 +58,19 @@ export default function AboutPage() {
           title="Capabilities"
           tag={`${pad(capabilities.length)}//MODULES`}
         />
-        <ul className="mt-block grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {capabilities.map((capability, index) => (
+        <ul className="index-list mt-stack">
+          {capabilities.map((capability) => (
             <li key={capability.id}>
-              <Reveal delay={(index % 4) * reveal.stagger} className="h-full">
-                <IconTile capability={capability} />
+              <Reveal>
+                <IndexRow
+                  href={`/work/${capability.file}`}
+                  number={capability.id}
+                  title={capability.title}
+                  as="h3"
+                  more={`See ${getProject(capability.file)?.title}`}
+                >
+                  {capability.body}
+                </IndexRow>
               </Reveal>
             </li>
           ))}
@@ -76,22 +84,23 @@ export default function AboutPage() {
           title="How I work"
           tag={`${pad(about.sections.length)}//PROTOCOLS`}
         />
-        <div className="mt-block grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="section-body mt-stack grid grid-cols-1 gap-x-12 gap-y-14 md:grid-cols-2">
           {about.sections.map((section, index) => (
-            <Reveal key={section.heading} className="h-full">
-              <Panel
-                corner={index % 2 === 0 ? "triangle" : "dots"}
-                className="h-full"
-              >
-                <h3 className="type-subheading text-bone">{section.heading}</h3>
-                <div className="mt-4 space-y-4">
+            <Reveal
+              key={section.heading}
+              delay={(index % 2) * reveal.stagger}
+              className="h-full"
+            >
+              <div className="open-panel h-full">
+                <h3 className="type-heading text-bone">{section.heading}</h3>
+                <div className="mt-5 space-y-4">
                   {section.body.map((paragraph) => (
-                    <p key={paragraph} className="type-body text-steel">
+                    <p key={paragraph} className="type-body text-ash">
                       {paragraph}
                     </p>
                   ))}
                 </div>
-              </Panel>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -104,27 +113,20 @@ export default function AboutPage() {
           title="Tools"
           tag={`${pad(about.tools.reduce((sum, group) => sum + group.items.length, 0))}//LOADOUT`}
         />
-        <Reveal>
-          <div className="mt-block grid grid-cols-1 gap-5 md:grid-cols-3">
-            {about.tools.map((group) => (
-              <Panel
-                key={group.group}
-                tone="line"
-                cuts={{ tr: 12 }}
-                tab={`■ ${group.group}`}
-              >
-                <h3 className="sr-only">{group.group}</h3>
-                <ul className="flex flex-wrap gap-2">
+        <div className="tool-list section-body mt-stack">
+          {about.tools.map((group, index) => (
+            <Reveal key={group.group} delay={index * reveal.stagger}>
+              <div className="tool-row">
+                <h3 className="type-label text-steel">{group.group}</h3>
+                <ul className="tool-items">
                   {group.items.map((item) => (
-                    <li key={item}>
-                      <Tag>{item}</Tag>
-                    </li>
+                    <li key={item}>{item}</li>
                   ))}
                 </ul>
-              </Panel>
-            ))}
-          </div>
-        </Reveal>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="log">
@@ -135,21 +137,11 @@ export default function AboutPage() {
           tag={`${pad(about.log.length)}//ENTRIES`}
         />
         <Reveal>
-          <ol className="mt-block grid gap-px border-y border-line md:grid-cols-4 md:border-y-0 md:border-l">
+          <ol className="section-body mt-stack grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
             {about.log.map((entry, index) => (
-              <li
-                key={`${entry.when}-${index}`}
-                className="relative border-line py-5 not-last:border-b md:border-r md:px-6 md:py-0 md:not-last:border-b-0"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mb-3 flex items-center gap-2 type-micro text-steel"
-                >
-                  <span className="size-1.5 bg-accent" />
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <p className="type-label text-accent-bright">{entry.when}</p>
-                <p className="mt-2 type-body text-bone">{entry.text}</p>
+              <li key={`${entry.when}-${index}`} className="open-panel">
+                <p className="log-when text-bone">{entry.when}</p>
+                <p className="mt-4 type-body text-ash">{entry.text}</p>
               </li>
             ))}
           </ol>

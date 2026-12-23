@@ -24,7 +24,9 @@ export function SpecSheet({
       aria-label="File details"
       data-boot-frame
       cuts={{ tr: 18, bl: 18 }}
+      tone="steel"
       fill="panel"
+      heavy="top"
       className={cn("grid grid-cols-[2rem_minmax(0,1fr)]", className)}
     >
       <div
@@ -52,7 +54,7 @@ export function SpecSheet({
             ["Role", project.role],
             ["Year", project.year],
             ["Type", categories[project.category]],
-            ["Focus", project.tools.join(", ")],
+            ["Focus", project.tools.join(", "), "below"],
           ]}
         />
         <div
@@ -64,15 +66,18 @@ export function SpecSheet({
           <DotMatrix cols={8} rows={3} gap={7} className="text-line-strong" />
           <div className="grid justify-items-end gap-1.5">
             <Barcode value={project.fileId} height={18} className="text-bone" />
-            <span className="type-micro text-steel">
-              Serial :: {project.fileId}-{project.year}
+            <span className="text-end type-micro text-steel">
+              Serial ::{" "}
+              <span className="whitespace-nowrap">
+                {project.fileId}-{project.year}
+              </span>
             </span>
           </div>
         </div>
       </div>
       <span
         aria-hidden="true"
-        className="absolute top-8 -right-[7px] h-12 w-[3px] bg-bone"
+        className="absolute top-8 -right-[9px] h-20 w-[5px] bg-bone"
       />
     </Outline>
   );

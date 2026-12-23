@@ -57,6 +57,12 @@ export type Project = {
   /** Overrides the accent color on this project's page (D2). */
   accent?: string;
   summary: string;
+  /**
+   * The file's set in the space, large (scripts/space/build-posters.mjs,
+   * "covers"): a cover for the archive and for small screens, and a wide
+   * film still for its sheet. Without them both show the cover below.
+   */
+  picture?: { cover: StaticImageData; still: StaticImageData };
   cover: Cover;
   sections: readonly Section[];
   links?: readonly { label: string; href: string }[];

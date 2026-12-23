@@ -15,7 +15,7 @@ export default function ThreeLabPage() {
 
   return (
     <PageShell
-      backdrop="3D"
+      path="/lab"
       plate={{
         label: ["Lab", "Phase 10"],
         title: "3D concepts",

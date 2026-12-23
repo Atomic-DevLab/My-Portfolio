@@ -9,8 +9,8 @@ import { Outline } from "@/components/frames/Outline";
  *
  * It carries no red fill: the header is on every screen, so a red button
  * here would always sit beside the page's own red action (the owner's
- * rule: at most one red button per screen). Hover turns the chip's
- * outline red and nudges the arrow, both small signals.
+ * rule: at most one red button per screen). Hover lights the chip's outline
+ * and nudges the arrow, both small signals.
  */
 export function CommsLink() {
   return (

@@ -246,7 +246,7 @@ describe("toSegmentPaths", () => {
 });
 
 describe("insetChamfer", () => {
-  it("shrinks the cut by inset × (2 − √2), never below zero", () => {
+  it("shrinks the cut by inset × (2 − sqrt 2), never below zero", () => {
     expect(insetChamfer(16, 6)).toBeCloseTo(12.485, 3);
     expect(insetChamfer(2, 6)).toBe(0);
   });

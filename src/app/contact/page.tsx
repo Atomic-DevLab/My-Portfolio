@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { PageShell } from "@/components/page/PageShell";
 import { SectionBar } from "@/components/page/SectionBar";
@@ -16,9 +17,22 @@ export const metadata: Metadata = pageMetadata({
   path: "/contact",
 });
 
+/** An address, which may only break after a slash. */
+const breakable = (address: string) =>
+  address.split("/").map((part, index) => (
+    <Fragment key={part}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ));
+
 export default function ContactPage() {
   return (
-    <PageShell backdrop="Comms" plate={plates.contact}>
+    <PageShell path="/contact" plate={plates.contact}>
       <div className="grid grid-cols-1 items-start gap-section lg:grid-cols-12 lg:gap-x-12">
         <section
           aria-labelledby="send-a-message"
@@ -26,13 +40,13 @@ export default function ContactPage() {
           className="lg:col-span-7"
         >
           <SectionBar
+            compact
             index="01"
             id="send-a-message"
             title={contact.form.name}
-            tag="UPLINK: FORM"
           />
           <div data-boot-flick style={bootAt(2)}>
-            <ContactForm className="mt-block" />
+            <ContactForm className="mt-stack" />
           </div>
         </section>
 
@@ -42,16 +56,16 @@ export default function ContactPage() {
           className="lg:col-span-5"
         >
           <SectionBar
+            compact
             index="02"
             id="channels"
             title={contact.channelsHeading}
-            tag={`${String(contact.channels.length).padStart(2, "0")}//CHANNELS`}
           />
           <Panel
             data-boot-frame
             corner="dots"
             tick="right"
-            className="mt-block"
+            className="mt-stack"
           >
             <DataRows
               bootFrom={2}
@@ -61,12 +75,8 @@ export default function ContactPage() {
                     [
                       channel.label,
                       channel.href ? (
-                        <a
-                          key={channel.label}
-                          href={channel.href}
-                          className="wrap-anywhere"
-                        >
-                          {channel.value}
+                        <a key={channel.label} href={channel.href}>
+                          {breakable(channel.value)}
                         </a>
                       ) : (
                         channel.value

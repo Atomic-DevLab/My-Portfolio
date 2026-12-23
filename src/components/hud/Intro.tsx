@@ -82,10 +82,14 @@ export function Intro() {
               </div>
             </div>
             <div className="boot-bar">
-              <span className="type-micro">
+              <span className="type-micro whitespace-nowrap max-sm:[--tracking-label:0.04em]">
                 Base // {site.base} {site.timeZoneLabel}
               </span>
-              <Barcode value={site.name} height={10} className="text-bone/80" />
+              <Barcode
+                value={site.name}
+                height={10}
+                className="text-bone/80 max-[22.4rem]:hidden"
+              />
             </div>
           </div>
         </div>

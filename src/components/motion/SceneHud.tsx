@@ -11,18 +11,18 @@ import { SliceText } from "./SliceText";
 const at = (index: number) => ({ "--bi": index }) as CSSProperties;
 
 /**
- * The scene cut's overlay (D31). At the click two covers close over the
- * page to a seam, and the destination's box unfolds from the seam, its
- * brackets lock on, guide lines reach the side spaces and its data
- * resolves (full); or the destination's tag flicks on the seam (short).
- * It holds, still, while the new page loads. Then the box folds, the
- * covers open, and the new page is born behind them (boot.css).
+ * The scene cut's overlay (D31, D37). At the click a hairline, the seam,
+ * sweeps down over the old page to the centre, and the destination's box
+ * unfolds from it, its brackets lock on, guide lines reach the side spaces
+ * and its data resolves (full); or the destination's tag flicks on the
+ * seam (short). Behind it the camera flies. It holds while the new page
+ * loads. Then the box folds, the seam leaves, and the new page is born
+ * (boot.css).
  *
  * It renders the destination only. When it plays is its own data-cut and
  * data-cut-state (cover, reveal), set by src/lib/cut-store.ts. Every
- * moving part is CSS (boot.css), timed by src/lib/choreography.ts. It has
- * its own view-transition-name, so while the browser swaps the pages it
- * is drawn live above both, below the header (transitions.css).
+ * moving part is CSS (boot.css), timed by src/lib/choreography.ts. It
+ * lives in the root layout, so it plays on while the pages change.
  *
  * Decoration: hidden from screen readers. While a cut runs it takes the
  * pointer, so a click skips the cut instead of landing on the hidden old
@@ -35,10 +35,7 @@ export function SceneHud({ targets }: { targets: Record<string, CutTarget> }) {
 
   return (
     <div className="cut" aria-hidden="true">
-      <div className="cut-cover cut-cover-top">
-        <span className="cut-seam" />
-      </div>
-      <div className="cut-cover cut-cover-bottom" />
+      <span className="cut-seam" />
 
       <Scaffold />
 

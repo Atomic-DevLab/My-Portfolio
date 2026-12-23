@@ -1,4 +1,4 @@
-import { intro } from "./choreography";
+import { intro, introSpace } from "./choreography";
 import { ease } from "./motion";
 
 /*
@@ -30,7 +30,7 @@ import { ease } from "./motion";
 
 type BootConfig = {
   key: string;
-  /** Milliseconds. */
+  /** Milliseconds: the longer of the intro's two versions. */
   total: number;
   /** The still beat after the first paint, before anything moves. */
   still: number;
@@ -83,6 +83,7 @@ function boot(config: BootConfig) {
     events.forEach((name) => removeEventListener(name, skip, true));
     removeEventListener("animationend", onEnd, true);
     delete root.dataset.intro;
+    delete root.dataset.introSpace;
   };
 
   const leave = (state: string, ms: number) => {
@@ -163,7 +164,7 @@ export const INTRO_KEY = "intro";
 
 export const introScript = `(${boot.toString()})(${JSON.stringify({
   key: INTRO_KEY,
-  total: intro.total,
+  total: Math.max(intro.total, introSpace.total),
   still: intro.still,
   flight: intro.flight,
   ease: `cubic-bezier(${ease.inOutHeavy.join(", ")})`,

@@ -16,6 +16,7 @@ import { DecodeText } from "@/components/motion/DecodeText";
 import { Panel } from "@/components/panels/Panel";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Field";
+import { Label } from "@/components/ui/Label";
 import { contact } from "@/content/contact";
 import { cn } from "@/lib/cn";
 import {
@@ -180,17 +181,18 @@ export function ContactForm({ className }: { className?: string }) {
   return (
     <Panel corner="triangle" tick="left" className={className}>
       {/* System voice: decoration that mirrors the state in-world. */}
-      <p
-        aria-hidden="true"
-        className="inline-flex flex-wrap gap-x-[0.6em] type-label text-steel"
-      >
-        <span>[</span>
-        <span>{copy.world}</span>
-        <span>{"//"}</span>
-        <span className={cn(phase === "failed" && "text-accent-bright")}>
-          <DecodeText key={phase} text={copy.phases[phase]} />
-        </span>
-        <span>]</span>
+      <p aria-hidden="true">
+        <Label
+          parts={[
+            copy.world,
+            <span
+              key={phase}
+              className={cn(phase === "failed" && "text-accent-bright")}
+            >
+              <DecodeText text={copy.phases[phase]} />
+            </span>,
+          ]}
+        />
       </p>
 
       {state.status === "received" ? (
@@ -202,7 +204,7 @@ export function ContactForm({ className }: { className?: string }) {
           >
             {copy.received.heading}
           </h3>
-          <p className="mt-4 max-w-prose type-body [overflow-wrap:anywhere] text-steel">
+          <p className="mt-4 max-w-prose type-body [overflow-wrap:anywhere] text-ash">
             {copy.received.body(state.name, state.email)}
           </p>
           <ButtonLink

@@ -6,5 +6,5 @@ export { contentType, size } from "../_og/card";
 export const alt = `Contact ${site.name}`;
 
 export default function Image() {
-  return shareCard(plates.contact);
+  return shareCard(plates.contact, "contact");
 }

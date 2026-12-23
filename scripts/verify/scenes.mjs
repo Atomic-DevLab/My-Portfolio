@@ -27,7 +27,12 @@
 // storyboards' viewport, e.g. VIEW=360x780 for a phone (default 1536x864).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cut, cutTotal, intro } from "../../src/lib/choreography.ts";
+import {
+  cut,
+  cutTotal,
+  intro,
+  introSpace,
+} from "../../src/lib/choreography.ts";
 import { launch } from "./cdp.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
@@ -289,7 +294,13 @@ async function framesOnce() {
     transferMode: "ReportEvents",
   });
   await page.send("Page.navigate", { url: BASE + "/" });
-  await page.wait(intro.total + 1500);
+  await page.wait(introSpace.latest + 400);
+  // Which of its two versions plays: over the living space, or without it.
+  const space = await page.eval(
+    `"introSpace" in document.documentElement.dataset`,
+  );
+  const { total, rest } = space ? introSpace : intro;
+  await page.wait(total - introSpace.latest + 1100);
   await page.send("Tracing.end");
   await done;
   await page.close();
@@ -307,7 +318,7 @@ async function framesOnce() {
     events,
     parse.pid,
     first + intro.still,
-    first + intro.rest.start + intro.rest.duration,
+    first + rest.start + rest.duration,
   );
 }
 

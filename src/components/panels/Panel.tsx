@@ -15,7 +15,8 @@ type PanelProps = Omit<OutlineProps, "fill"> & {
 };
 
 /**
- * A text box from the T-012 sheet: a hairline panel with cut corners and,
+ * A text box from the T-012 sheet: a panel with cut corners, a heavy bar
+ * on its top edge (the INTEL panel of the Subject 25 sheet) and,
  * optionally, a corner triangle, a dot cluster, a side tick or a data tab.
  * The details are decoration, hidden from screen readers.
  */
@@ -25,6 +26,8 @@ export function Panel({
   tab,
   cuts = { br: 14 },
   fill = "panel",
+  tone = "steel",
+  heavy = tab ? undefined : "top",
   className,
   children,
   ...outline
@@ -33,6 +36,8 @@ export function Panel({
     <Outline
       cuts={cuts}
       fill={fill}
+      tone={tone}
+      heavy={heavy}
       className={cn("p-panel", tab && "mt-4", className)}
       {...outline}
     >

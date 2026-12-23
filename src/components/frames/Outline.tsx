@@ -12,12 +12,14 @@ const tones = {
   inherit: "",
 } as const;
 
+// The colour .hud-fill paints, cut to the corners (hud.css).
 const fills = {
   none: "",
-  void: "bg-void",
-  panel: "bg-panel",
-  "panel-raised": "bg-panel-raised",
-  bone: "bg-bone",
+  void: "[--fill:var(--color-void)]",
+  glass: "[--fill:var(--color-glass)]",
+  panel: "[--fill:var(--color-panel)]",
+  "panel-raised": "[--fill:var(--color-panel-raised)]",
+  bone: "[--fill:var(--color-bone)]",
 } as const;
 
 // The four diagonals, in a 1 × 1 box stretched over each corner's square.
@@ -28,12 +30,16 @@ const diagonals: Record<Corner, readonly [number, number, number, number]> = {
   bl: [1, 1, 0, 0],
 };
 
+/** Which edges carry a heavy bar (hud.css): "top", "right", "foot". */
+export type Heavy = "top" | "right" | "foot" | "top right" | "top foot";
+
 export type OutlineProps = {
   as?: "div" | "section" | "article" | "aside" | "figure" | "span" | "li";
-  /** Corner cuts in px. A breakpoint class can override them, e.g. `md:[--cut-tr:96px]`. */
+  /** Corner cuts, in px of a 16 px rem. A breakpoint class can override them, e.g. `md:[--cut-tr:6rem]`. */
   cuts?: Partial<Record<Corner, number>>;
   tone?: keyof typeof tones;
   fill?: keyof typeof fills;
+  heavy?: Heavy;
   className?: string;
   style?: CSSProperties;
   id?: string;
@@ -53,13 +59,15 @@ export type OutlineProps = {
  * keeps its own colour; with tone="inherit" the lines take the frame's
  * text-* class instead, for states such as hover and error.
  */
-/** The cut sizes as the CSS variables the frame parts read (hud.css). */
+/** The cut sizes as the CSS variables the frame parts read (hud.css). They
+ *  are in rem, so they grow with the page on a large screen (globals.css). */
 export function outlineVars(cuts: Partial<Record<Corner, number>>) {
+  const rem = (px: number) => `${px / 16}rem`;
   return {
-    ...(cuts.tl ? { "--cut-tl": `${cuts.tl}px` } : {}),
-    ...(cuts.tr ? { "--cut-tr": `${cuts.tr}px` } : {}),
-    ...(cuts.br ? { "--cut-br": `${cuts.br}px` } : {}),
-    ...(cuts.bl ? { "--cut-bl": `${cuts.bl}px` } : {}),
+    ...(cuts.tl ? { "--cut-tl": rem(cuts.tl) } : {}),
+    ...(cuts.tr ? { "--cut-tr": rem(cuts.tr) } : {}),
+    ...(cuts.br ? { "--cut-br": rem(cuts.br) } : {}),
+    ...(cuts.bl ? { "--cut-bl": rem(cuts.bl) } : {}),
   } as CSSProperties;
 }
 
@@ -72,16 +80,22 @@ export function outlineVars(cuts: Partial<Record<Corner, number>>) {
 export function OutlineArt({
   tone = "line-strong",
   fill = "none",
+  heavy,
   className,
   fillClassName,
 }: {
   tone?: keyof typeof tones;
   fill?: keyof typeof fills;
+  heavy?: Heavy;
   className?: string;
   fillClassName?: string;
 }) {
   return (
-    <span aria-hidden="true" className={cn("hud-art", tones[tone], className)}>
+    <span
+      aria-hidden="true"
+      data-heavy={heavy}
+      className={cn("hud-art", tones[tone], className)}
+    >
       {fill !== "none" && (
         <span className={cn("hud-fill", fills[fill], fillClassName)} />
       )}
@@ -123,6 +137,7 @@ export function Outline({
   cuts = {},
   tone = "line-strong",
   fill = "none",
+  heavy,
   className,
   style,
   children,
@@ -134,7 +149,7 @@ export function Outline({
       style={{ ...outlineVars(cuts), ...style }}
       {...rest}
     >
-      <OutlineArt tone={tone} fill={fill} />
+      <OutlineArt tone={tone} fill={fill} heavy={heavy} />
       {children}
     </Tag>
   );

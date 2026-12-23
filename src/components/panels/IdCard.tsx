@@ -8,6 +8,7 @@ import { projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { cn } from "@/lib/cn";
+import { preview } from "@/lib/image-preview";
 import { DataRows } from "./DataRows";
 
 const SERIAL = "MA-000";
@@ -44,7 +45,9 @@ export function IdCard({
       aria-label="Operator card"
       data-boot-frame
       cuts={{ tr: 22, bl: 22 }}
+      tone="steel"
       fill="panel"
+      heavy="top"
       className={cn("grid grid-cols-[2rem_minmax(0,1fr)]", className)}
     >
       <div
@@ -59,19 +62,19 @@ export function IdCard({
       </div>
 
       <div className="p-panel">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-4 sm:gap-5">
           <div data-boot-flick style={at(1)} className="relative shrink-0">
             <Outline
               cuts={{ tl: PORTRAIT_CUT, br: PORTRAIT_CUT }}
               tone="steel"
               fill="void"
-              className="size-28 sm:size-32"
+              className="size-24 sm:size-32"
             >
               <Image
                 src={portrait.image}
                 alt={portrait.alt}
                 sizes="128px"
-                placeholder="blur"
+                placeholder={preview(portrait.image)}
                 preload={focal}
                 className="absolute object-cover"
                 style={{
@@ -95,7 +98,9 @@ export function IdCard({
             style={at(2)}
             className="grid min-w-0 gap-3"
           >
-            <p className="type-label text-steel">[ ID // {SERIAL} ]</p>
+            <p className="type-label text-steel">
+              [ ID // <span className="whitespace-nowrap">{SERIAL} ]</span>
+            </p>
             <DotMatrix cols={6} rows={3} gap={7} className="text-line-strong" />
             <Barcode value={site.name} height={18} className="text-bone" />
           </div>
@@ -119,7 +124,7 @@ export function IdCard({
           aria-hidden="true"
           data-boot-flick
           style={at(8)}
-          className="mt-4 grid gap-1 type-micro text-steel sm:flex sm:items-center sm:justify-between sm:gap-4"
+          className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 type-micro whitespace-nowrap text-steel"
         >
           <span>
             Serial :: {SERIAL}-{site.established}
@@ -134,7 +139,7 @@ export function IdCard({
         aria-hidden="true"
         data-boot-flick
         style={at(3)}
-        className="absolute top-10 -right-[7px] h-14 w-[3px] bg-bone"
+        className="absolute top-10 -right-[9px] h-20 w-[5px] bg-bone"
       />
       <span
         aria-hidden="true"

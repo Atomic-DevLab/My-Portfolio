@@ -9,11 +9,14 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { SceneDirector } from "@/components/motion/SceneDirector";
 import { SceneConsole } from "@/components/motion/SceneConsole";
 import { SceneHud } from "@/components/motion/SceneHud";
+import { Tilt } from "@/components/motion/Tilt";
+import { SpaceStage } from "@/components/space/SpaceStage";
 import { categories, projects } from "@/content/projects";
 import { site } from "@/content/site";
+import { spaceContent } from "@/content/space";
 import { choreographyCss } from "@/lib/choreography";
 import { buildCutTargets } from "@/lib/cut-targets";
-import { martianMono, michroma, saira } from "@/lib/fonts";
+import { martianMono, orbitron, orbitronCut } from "@/lib/fonts";
 import { introScript } from "@/lib/intro-script";
 import "./globals.css";
 import { defaultTitle } from "@/lib/metadata";
@@ -86,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${michroma.variable} ${saira.variable} ${martianMono.variable} scroll-pt-header`}
+      className={`${orbitron.variable} ${orbitronCut.variable} ${martianMono.variable} scroll-pt-header`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: choreographyCss }} />
@@ -108,7 +111,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main
             id="main"
             tabIndex={-1}
-            className="relative isolate mx-auto w-full max-w-content flex-1 px-gutter pt-block focus-visible:outline-none"
+            className="relative isolate mx-auto w-full max-w-content flex-1 px-gutter pt-stack focus-visible:outline-none"
           >
             {children}
           </main>
@@ -116,9 +119,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SceneDirector />
         </MotionProvider>
         <GridBackdrop />
+        <SpaceStage content={spaceContent} />
         <EdgeHud />
         <SceneHud targets={cutTargets} />
         <TargetLock />
+        <Tilt />
         <Intro />
         {/* The review tool for scenes (D30): previews and local builds only. */}
         {process.env.VERCEL_ENV !== "production" && <SceneConsole />}

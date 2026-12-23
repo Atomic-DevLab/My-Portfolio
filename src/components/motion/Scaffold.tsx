@@ -1,8 +1,8 @@
 /**
  * The guide lines the intro and the scene cuts draw (D31), after the
  * construction lines in the "Three FUIs" reference: a horizon through the
- * centre, grown from a node (the intro's; a cut closes its covers on a
- * seam instead), two guides at the content's edges where the page's
+ * centre, grown from a node (the intro's; a cut has its seam
+ * instead), two guides at the content's edges where the page's
  * halves are born, ticks across them and nodes where they cross. Positions and animations are in
  * boot.css and transitions.css; hidden at rest. Decoration only.
  */

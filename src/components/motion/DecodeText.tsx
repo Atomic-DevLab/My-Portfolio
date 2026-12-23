@@ -22,9 +22,10 @@ function scramble(text: string, resolved: number) {
  * into view. One label per page at most (D20).
  *
  * The real text is always in the page: screen readers read the hidden copy,
- * never the glyphs. Use it on monospace text only, so every glyph has the
- * same width and nothing around it moves. Reduced motion shows the final
- * text immediately.
+ * never the glyphs. Letters are not equally wide, so every random glyph
+ * stands in the place of the real one, which keeps its width while it is
+ * out of sight: nothing around the text moves. It never wraps, so keep it
+ * short. Reduced motion shows the final text immediately.
  *
  * It plays once per page. Next.js keeps visited pages mounted but hidden
  * and re-runs their effects when they show again (D16), so `played`
@@ -62,7 +63,23 @@ export function DecodeText({ text }: { text: string }) {
   return (
     <span ref={ref}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden="true">{shown}</span>
+      <span aria-hidden="true" className="whitespace-nowrap">
+        {text.split("").map((char, index) => {
+          // Alone in a box a space would have no width.
+          if (char === " ") return char;
+          const done = shown[index] === char;
+          return (
+            <span key={index} className="relative inline-block">
+              <span className={done ? undefined : "invisible"}>{char}</span>
+              {!done && (
+                <span className="absolute inset-0 flex justify-center">
+                  {shown[index]}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </span>
     </span>
   );
 }

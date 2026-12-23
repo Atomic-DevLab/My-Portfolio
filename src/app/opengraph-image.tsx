@@ -7,5 +7,5 @@ export const alt = `${site.name}, ${site.role}: the dossier`;
 
 /** Home's share image, and the default for any page without its own. */
 export default function Image() {
-  return shareCard(plates.home);
+  return shareCard(plates.home, "home");
 }

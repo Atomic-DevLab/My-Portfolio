@@ -1,23 +1,20 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   armCut,
   cutPushed,
   cutRunning,
+  currentPage,
   cutWaitingForPage,
   endCut,
   pageReady,
   skipCut,
 } from "@/lib/cut-store";
 import { prefersReducedMotion } from "@/lib/motion-preference";
-import {
-  CUT_TRANSITION,
-  sceneFor,
-  sectionOf,
-  skipActiveTransition,
-} from "@/lib/scenes";
+import { duration } from "@/lib/motion";
+import { sceneFor, sectionOf } from "@/lib/scenes";
 
 const VISITED_KEY = "scenes";
 
@@ -62,12 +59,11 @@ function internalUrl(event: MouseEvent): URL | null {
  *
  * - A link to another page: the link's own navigation is held back
  *   (preventDefault, before next/link sees the click), the route is
- *   prefetched, and the cut starts at once (cut-store.ts). The cut
- *   navigates itself once the screen is still, with the transition type
- *   "cut", so the page snapshots never animate (transitions.css).
+ *   prefetched, and the cut starts at once (cut-store.ts): the camera
+ *   flies to the page's station while the cut navigates.
  *   Full for a section not seen this session, short for a repeat.
- * - Reduced motion: no cut. The link navigates as usual and the pages
- *   crossfade (<html data-scene="reduced">).
+ * - Reduced motion: no cut. The link navigates as usual and the new page
+ *   fades in (<html data-scene="reduced">).
  * - Back and forward swap at once, with no cut; a cut still playing is
  *   cancelled.
  * - No dead time: any key, click, wheel or touch during a cut fast-
@@ -104,24 +100,22 @@ export function SceneDirector() {
     if (cutWaitingForPage()) pageReady();
   }, [pathname]);
 
+  // Reduced motion: the new page fades in. Before the browser paints it, or
+  // it would show for a frame first.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.scene !== "reduced") return;
+    delete root.dataset.scene;
+    currentPage()?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: duration.panel * 1000,
+      easing: "ease-out",
+    });
+  }, [pathname]);
+
   useEffect(() => {
     const root = document.documentElement;
-    let retarget = false;
 
     const onClick = (event: MouseEvent) => {
-      if (retarget) {
-        retarget = false;
-        if (event.target === root) {
-          const link = document
-            .elementFromPoint(event.clientX, event.clientY)
-            ?.closest("a[href]");
-          if (link instanceof HTMLAnchorElement) {
-            event.preventDefault();
-            link.click();
-            return;
-          }
-        }
-      }
       const url = internalUrl(event);
       if (!url) return;
       // The same page (a filter, an anchor) updates in place: no cut. One
@@ -143,9 +137,7 @@ export function SceneDirector() {
       }
       event.preventDefault();
       const href = url.pathname + url.search + url.hash;
-      armCut(url.pathname, scene, () =>
-        routerRef.current.push(href, { transitionTypes: [CUT_TRANSITION] }),
-      );
+      armCut(url.pathname, scene, () => routerRef.current.push(href));
       // Ready by the push (links in view are prefetched already). After
       // the cut has started, so it never delays the first frame.
       requestAnimationFrame(() =>
@@ -170,17 +162,14 @@ export function SceneDirector() {
       cutRunning() && (event.target as Element | null)?.closest?.("a[href]");
     const onPointerDown = (event: Event) => {
       if (fromConsole(event) || onLink(event)) return;
-      retarget = skipActiveTransition();
       skipCut();
     };
     const onTouch = (event: Event) => {
       if (fromConsole(event) || onLink(event)) return;
-      skipActiveTransition();
       skipCut();
     };
     const onInput = (event: Event) => {
       if (fromConsole(event)) return;
-      skipActiveTransition();
       skipCut();
     };
 

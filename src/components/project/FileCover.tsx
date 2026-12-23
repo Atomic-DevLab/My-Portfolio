@@ -1,18 +1,14 @@
-import Image from "next/image";
-import { ViewTransition } from "react";
+import Image, { getImageProps } from "next/image";
 import { ImageFrame } from "@/components/frames/ImageFrame";
 import { CodeCover, CodeWindow } from "@/components/panels/CodeWindow";
-import { COVER_SHARE } from "@/lib/scenes";
+import { preview } from "@/lib/image-preview";
 import type { Project } from "@/lib/types";
 
-/** The shared name that makes a cover travel between card and case study. */
-export const coverTransition = (slug: string) => `cover-${slug}`;
-
 /**
- * A file's cover, in a card or as a case study's hero (D26). Design work
- * shows its artwork; software shows a code window. Either way the cover
- * carries the shared transition name, so it travels from the card to the
- * file page (D24).
+ * A file's cover. As its case study's hero (D26), design work shows its
+ * artwork and software a code window. On its sheet and in the archive's
+ * pane it is the file's own set in the space (`picture`), or else the same
+ * cover, and it fills the box it is given.
  */
 export function FileCover({
   project,
@@ -21,50 +17,66 @@ export function FileCover({
   preload = false,
 }: {
   project: Project;
-  variant: "card" | "hero";
+  variant: "sheet" | "pane" | "hero";
   sizes: string;
   preload?: boolean;
 }) {
-  const name = coverTransition(project.slug);
   const { cover } = project;
 
-  if (cover.kind === "image") {
-    if (variant === "hero") {
-      return (
-        <ImageFrame
-          image={cover.image.src}
-          alt={cover.image.alt}
-          sizes={sizes}
-          preload={preload}
-          transitionName={name}
-        />
-      );
-    }
-    // In a card the card draws the frame, so the image goes in bare. Its
-    // alt is empty: the card's title already names the project.
-    return (
-      <div className="relative aspect-[16/10] overflow-hidden">
-        <ViewTransition name={name} share={COVER_SHARE} default="none">
-          <Image
-            src={cover.image.src}
-            alt=""
-            sizes={sizes}
-            placeholder="blur"
-            preload={preload}
-            className="block size-full object-cover"
-          />
-        </ViewTransition>
-      </div>
+  if (variant === "hero")
+    return cover.kind === "image" ? (
+      <ImageFrame
+        image={cover.image.src}
+        alt={cover.image.alt}
+        sizes={sizes}
+        preload={preload}
+      />
+    ) : (
+      <CodeWindow sample={cover.sample} />
     );
-  }
 
+  const artwork = cover.kind === "image" && cover.image.src;
+  const picture =
+    project.picture ?? (artwork && { cover: artwork, still: artwork });
+  if (!picture)
+    return cover.kind === "code" ? (
+      <CodeCover sample={cover.sample} className="size-full" />
+    ) : null;
+
+  // The sheet and the pane draw the frame, so the image goes in bare. Its
+  // alt is empty: the title beside it already names the project.
+  const shared = {
+    alt: "",
+    sizes,
+    src: picture.cover,
+    placeholder: preview(picture.cover),
+  };
+  if (variant === "pane")
+    return (
+      <Image
+        {...shared}
+        alt=""
+        preload={preload}
+        className="block size-full object-cover"
+      />
+    );
+
+  // A sheet is far wider than high on a wide screen: another picture. Its
+  // set hangs at the top, over the title, so the foot is what is cut off.
+  const { props: still } = getImageProps({ ...shared, src: picture.still });
+  const { props: small } = getImageProps(shared);
   return (
-    <ViewTransition name={name} share={COVER_SHARE} default="none">
-      {variant === "hero" ? (
-        <CodeWindow sample={cover.sample} />
-      ) : (
-        <CodeCover sample={cover.sample} className="aspect-[16/10]" />
-      )}
-    </ViewTransition>
+    <picture className="contents">
+      <source
+        media="(width >= 64rem)"
+        srcSet={still.srcSet}
+        sizes={still.sizes}
+      />
+      <img
+        {...small}
+        alt=""
+        className="block size-full object-cover object-top"
+      />
+    </picture>
   );
 }

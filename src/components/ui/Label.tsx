@@ -1,5 +1,4 @@
-import { Fragment } from "react";
-import { DecodeText } from "@/components/motion/DecodeText";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const tones = {
@@ -9,12 +8,11 @@ const tones = {
 } as const;
 
 type LabelProps = {
-  /** The words inside the brackets, e.g. ["Branding", "Gaming"]. */
-  parts: readonly string[];
+  /** What stands inside the brackets, e.g. ["Branding", "Gaming"]. A part
+   *  can be an element, such as a <DecodeText> (one label per page, D20). */
+  parts: readonly ReactNode[];
   tone?: keyof typeof tones;
   as?: "span" | "p" | "div";
-  /** Decode the first part from random glyphs (one label per page, D20). */
-  decode?: boolean;
   className?: string;
 };
 
@@ -32,32 +30,42 @@ export function Label({
   parts,
   tone = "muted",
   as: Tag = "span",
-  decode = false,
   className,
 }: LabelProps) {
   return (
     <Tag
       className={cn(
-        "inline-flex flex-wrap items-baseline gap-x-[0.6em] type-label",
+        "inline-block type-label text-balance",
         tones[tone],
         className,
       )}
     >
-      <span aria-hidden="true">[</span>
+      {/* It breaks between two parts; inside one only when that part alone
+          is too long for a line. The slashes stay with the part before them
+          and the brackets with theirs, so a line that goes on ends with
+          "//" and none ever starts with one. */}
       {parts.map((part, index) => (
-        <Fragment key={`${index}-${part}`}>
-          {index > 0 && (
+        <span key={index} className="inline-block">
+          {index === 0 && (
+            <span aria-hidden="true" className="mr-[0.6em]">
+              [
+            </span>
+          )}
+          {part}
+          {index === parts.length - 1 ? (
+            <span aria-hidden="true" className="ml-[0.6em]">
+              ]
+            </span>
+          ) : (
             <>
-              <span aria-hidden="true">{"//"}</span>
+              <span aria-hidden="true" className="mx-[0.6em]">
+                {"//"}
+              </span>
               <span className="sr-only">, </span>
             </>
           )}
-          <span>
-            {decode && index === 0 ? <DecodeText text={part} /> : part}
-          </span>
-        </Fragment>
+        </span>
       ))}
-      <span aria-hidden="true">]</span>
     </Tag>
   );
 }

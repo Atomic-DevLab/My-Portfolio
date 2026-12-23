@@ -2,12 +2,12 @@ import type { Category } from "./types";
 
 /**
  * What the scene cut's screen says about the page it opens (D29). Real
- * data only (CLAUDE.md Design): the page's number and title as on its
- * title plate, its in-world name, one line of facts and its place.
+ * data only (CLAUDE.md Design): the page's number and title as the page
+ * itself shows them, its in-world name, one line of facts and its place.
  */
 export type CutTarget = {
   path: string;
-  /** The number on the page's title plate, or the file ID. */
+  /** The number over the page's title, or the file ID. */
   code: string;
   /** The in-world name from the glossary: "Archive", "File". */
   kicker: string;

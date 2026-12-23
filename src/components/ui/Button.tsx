@@ -28,7 +28,8 @@ type Variant = "primary" | "outline";
     the signal. On
     hover a bone fill wipes in from the left and the label inverts to void
     (contrast well above 7:1 both ways).
-  - outline: the frame alone. On hover the frame turns bone.
+  - outline: the frame on a pane of dark glass, so the space passes behind
+    its label. On hover the frame turns bone.
   Brackets mark keyboard focus; the pointer gets the target lock
   (TargetLock).
 */
@@ -36,7 +37,7 @@ const CUT = chamfer.md;
 const cuts = { tl: CUT, br: CUT };
 
 const base =
-  "group hud-outline relative isolate inline-flex min-h-11 items-center justify-center gap-3 px-6 type-control whitespace-nowrap no-underline select-none focus-visible:outline-hidden motion-safe:transition-[transform,color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
+  "group hud-outline relative isolate inline-flex min-h-11 items-center justify-center gap-3 px-6 type-control whitespace-nowrap no-underline select-none focus-visible:outline-hidden max-[22.4rem]:px-4 max-[22.4rem]:[--tracking-control:0.02em] motion-safe:transition-[transform,color] motion-safe:duration-(--duration-control) motion-safe:ease-out-strong motion-safe:active:scale-[0.97]";
 
 const variants: Record<Variant, string> = {
   primary: "text-bone hover:text-void",
@@ -56,7 +57,7 @@ function ButtonFace({
     <>
       <OutlineArt
         tone="inherit"
-        fill={variant === "primary" ? "panel-raised" : "none"}
+        fill={variant === "primary" ? "panel-raised" : "glass"}
         className={cn(
           variant === "primary" ? "text-steel" : "text-line-strong",
           "group-hover:text-bone group-focus-visible:text-bone motion-safe:transition-colors motion-safe:duration-(--duration-control)",

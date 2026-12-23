@@ -1,15 +1,10 @@
 "use client";
 
-import { Frame } from "@/components/frames/Frame";
-import type { FrameShape } from "@/components/frames/geometry";
+import { Outline } from "@/components/frames/Outline";
 import { chamfer } from "@/components/frames/tokens";
 import { MotionToggle } from "@/components/motion/MotionToggle";
 import { Button } from "@/components/ui/Button";
 import { NavLinks } from "./NavLinks";
-
-const panelShape: FrameShape = {
-  cuts: { tl: chamfer.lg, br: chamfer.lg },
-};
 
 type MobileMenuPanelProps = {
   titleId: string;
@@ -18,16 +13,22 @@ type MobileMenuPanelProps = {
   onClose?: () => void;
 };
 
-/** The contents of the mobile menu: large links in a quiet hairline frame. */
+/**
+ * The contents of the mobile menu: a pane of glass with the title and Close
+ * where the Menu button was, and the links at the bottom, within a thumb's
+ * reach. The room between them shows the space behind it (space.css).
+ */
 export function MobileMenuPanel({
   titleId,
   as: Heading = "h2",
   onClose,
 }: MobileMenuPanelProps) {
   return (
-    <Frame
-      shape={panelShape}
-      className="flex min-h-full flex-col px-6 pt-5 pb-8"
+    <Outline
+      cuts={{ tl: chamfer.lg, br: chamfer.lg }}
+      tone="steel"
+      heavy="top foot"
+      className="flex min-h-full flex-col px-5 pt-5 pb-4"
     >
       <div className="flex items-center justify-between gap-4">
         <Heading id={titleId} className="type-subheading">
@@ -37,10 +38,10 @@ export function MobileMenuPanel({
           Close
         </Button>
       </div>
-      <nav aria-label="Menu" className="mt-14">
+      <nav aria-label="Menu" className="mt-auto pt-10">
         <NavLinks variant="menu" onNavigate={onClose} />
       </nav>
-      <MotionToggle className="mt-auto self-start pt-12" />
-    </Frame>
+      <MotionToggle className="mt-3 self-start" />
+    </Outline>
   );
 }

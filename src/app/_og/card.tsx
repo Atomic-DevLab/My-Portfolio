@@ -1,115 +1,62 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { Plate } from "@/content/pages";
 import { site } from "@/content/site";
+import { setLine } from "@/lib/type-fit";
+import { backdrop, color, fonts } from "./assets";
+import { Lettering } from "./lettering";
+import { Plate as MarkPlate } from "./mark";
 
 /*
-  The share image (Phase 9): what a link to the site shows on LinkedIn,
-  X, Discord or in a message. One card in the dossier's look, built at
-  build time from each page's plate (src/content/pages.ts):
-
-    the bracket label, the title in a hairline box with one cut corner,
-    the bone plate with the page number, the lead, and a footer of real
-    data. (The site's giant outlined word is left out: Satori draws no
-    text outlines.)
-
-  Next.js renders it with Satori, which reads TTF fonts (not the site's
-  woff2): the three faces are in ./fonts, under the SIL Open Font License.
-  Colours come from the tokens in globals.css, read at build time, so the
-  card never drifts from the site.
+  The share image (Phase 9, D39): what a link to the site shows on
+  LinkedIn, X, Discord or in a message. It is the page's own title card in
+  small: its set of screens in the space, and across it the title in one
+  line, on its hairline, with the credits below. Built at build time from
+  the same words as the page (src/content/pages.ts).
 */
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const root = join(process.cwd(), "src", "app");
-
-const [michroma, saira, martian, css] = await Promise.all([
-  readFile(join(root, "_og", "fonts", "Michroma-Regular.ttf")),
-  readFile(join(root, "_og", "fonts", "Saira-Regular.ttf")),
-  readFile(join(root, "_og", "fonts", "MartianMono-Regular.ttf")),
-  readFile(join(root, "globals.css"), "utf8"),
-]);
-
-function token(name: string) {
-  const match = new RegExp(`--color-${name}:\\s*([^;]+);`).exec(css);
-  if (!match) throw new Error(`--color-${name} not found in globals.css`);
-  return match[1].trim();
-}
-
-const color = {
-  void: token("void"),
-  panel: token("panel"),
-  bone: token("bone"),
-  steel: token("steel"),
-  line: token("line"),
-  lineStrong: token("line-strong"),
-  signal: token("signal"),
+const MARGIN = 56;
+const ROOM = size.width - 2 * MARGIN;
+/** A title's largest size: the picture needs room too. */
+const LARGEST = 118;
+/** The second upright line, as on the pages (poster.css). */
+const STEP = 330;
+/**
+ * Behind the small words the picture goes dark, soft at the edges: the pages'
+ * `soft-dark` utility, in what the image renderer can draw.
+ */
+const softDark = {
+  backgroundColor: "rgba(5, 5, 5, 0.9)",
+  boxShadow: "0 0 28px 18px rgba(5, 5, 5, 0.9)",
 };
 
-const fonts = [
-  {
-    name: "Michroma",
-    data: michroma,
-    weight: 400 as const,
-    style: "normal" as const,
-  },
-  {
-    name: "Saira",
-    data: saira,
-    weight: 400 as const,
-    style: "normal" as const,
-  },
-  {
-    name: "Martian",
-    data: martian,
-    weight: 400 as const,
-    style: "normal" as const,
-  },
-];
-
-const initials = site.name
-  .split(" ")
-  .map((word) => word[0])
-  .join("");
-
-/** The title's size: as large as fits two lines of the box. */
-function titleSize(title: string) {
-  const longest = Math.max(...title.split(" ").map((word) => word.length));
-  return Math.min(88, Math.floor(820 / (longest * 0.95)));
-}
-
-const CUT = 44;
-const BOX = { width: 900, height: 236 };
-
-/** A filled shape with one 45-degree cut, top right, like the site's. */
-function Cut({
-  width,
-  height,
-  cut,
-}: {
-  width: number;
-  height: number;
-  cut: number;
-}) {
+/** In one line across the picture, with a dark edge under the letters that
+ *  parts them from it. */
+function Title({ text }: { text: string }) {
   return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      style={{ position: "absolute", left: 0, top: 0 }}
-    >
-      <path
-        d={`M0 0 H${width - cut} L${width} ${cut} V${height} H0 Z`}
+    <div style={{ display: "flex" }}>
+      <Lettering
+        text={text}
+        size={Math.min(LARGEST, ROOM / setLine(text, "built").width)}
         fill={color.bone}
+        edge={0.03}
+        edgeColor={color.void}
       />
-    </svg>
+    </div>
   );
 }
 
-export function shareCard(plate: Plate) {
-  const fontSize = titleSize(plate.title);
+/**
+ * `space` names the picture behind the words: the page's own set. Home's
+ * title is the name itself, so its corner says something else.
+ */
+export function shareCard(plate: Plate, space: string) {
+  const home = plate.title === site.name;
+  const [first, second] = home
+    ? [site.role, site.base]
+    : [site.name, site.role];
   return new ImageResponse(
     <div
       style={{
@@ -117,156 +64,104 @@ export function shareCard(plate: Plate) {
         height: "100%",
         display: "flex",
         flexDirection: "column",
+        justifyContent: "space-between",
+        padding: `${MARGIN - 8}px ${MARGIN}px ${MARGIN}px`,
         backgroundColor: color.void,
-        padding: "52px 64px 44px",
-        position: "relative",
-        fontFamily: "Saira",
+        backgroundImage: `linear-gradient(to top, ${color.void} 22%, rgba(5, 5, 5, 0.62) 44%, rgba(5, 5, 5, 0) 66%), linear-gradient(to bottom, rgba(5, 5, 5, 0.92) 4%, rgba(5, 5, 5, 0) 26%), url(${backdrop(space)})`,
+        fontFamily: "Orbitron",
+        fontSize: 18,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
         color: color.bone,
       }}
     >
-      {/* Header: the label, and the mark with the name. */}
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
           alignItems: "center",
-          fontFamily: "Martian",
-          fontSize: 20,
-          letterSpacing: "0.14em",
-          textTransform: "uppercase",
-          color: color.steel,
+          justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "flex" }}>
-          {`[ ${plate.label.join(" // ")} ]`}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ display: "flex", color: color.bone }}>{site.name}</div>
+        <div style={{ display: "flex", alignItems: "center", ...softDark }}>
+          <MarkPlate width={76} height={52} cut={10} />
           <div
             style={{
               display: "flex",
-              position: "relative",
-              width: 52,
-              height: 36,
-              alignItems: "center",
-              justifyContent: "center",
-              color: color.void,
-              fontSize: 20,
-              letterSpacing: "0.06em",
+              flexDirection: "column",
+              marginLeft: 20,
+              lineHeight: 1.3,
             }}
           >
-            <Cut width={52} height={36} cut={8} />
-            {initials}
-          </div>
-        </div>
-      </div>
-
-      {/* The title box, its cut corner meeting the bone plate. */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          marginTop: 56,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            position: "relative",
-            width: BOX.width,
-            height: BOX.height,
-            padding: "0 40px",
-            alignItems: "center",
-          }}
-        >
-          <svg
-            width={BOX.width}
-            height={BOX.height}
-            viewBox={`0 0 ${BOX.width} ${BOX.height}`}
-            style={{ position: "absolute", left: 0, top: 0 }}
-          >
-            <path
-              d={`M0.75 0.75 H${BOX.width - CUT} L${BOX.width - 0.75} ${CUT} V${BOX.height - 0.75} H0.75 Z`}
-              fill={color.panel}
-              stroke={color.lineStrong}
-              strokeWidth={1.5}
-            />
-          </svg>
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Michroma",
-              fontSize,
-              lineHeight: 1.12,
-              textTransform: "uppercase",
-              color: color.bone,
-              maxWidth: BOX.width - 80,
-            }}
-          >
-            {plate.title}
+            <div style={{ display: "flex" }}>{first}</div>
+            <div style={{ display: "flex", color: color.steel }}>{second}</div>
           </div>
         </div>
         <div
           style={{
             display: "flex",
-            position: "relative",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 196,
-            height: 96,
-            marginLeft: 12,
-            color: color.void,
-            fontFamily: "Martian",
-            fontSize: 34,
-            letterSpacing: "0.06em",
+            fontSize: 52,
+            letterSpacing: 0,
+            lineHeight: 0.8,
+            color: color.steel,
+            ...softDark,
           }}
         >
-          <Cut width={196} height={96} cut={16} />
           {plate.number}
         </div>
       </div>
 
-      {/* The lead, in the operator's voice. */}
-      <div
-        style={{
-          display: "flex",
-          marginTop: 28,
-          maxWidth: 940,
-          fontSize: 27,
-          lineHeight: 1.4,
-          color: color.steel,
-        }}
-      >
-        {plate.lead}
-      </div>
-
-      {/* Footer: real data, and the one red signal. */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginTop: "auto",
-          paddingTop: 18,
-          borderTop: `1.5px solid ${color.line}`,
-          fontFamily: "Martian",
-          fontSize: 18,
-          letterSpacing: "0.14em",
-          textTransform: "uppercase",
-          color: color.steel,
-        }}
-      >
-        <div style={{ display: "flex" }}>{`${site.role} // ${site.base}`}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <Title text={plate.title} />
+        <div
+          style={{
+            display: "flex",
+            position: "relative",
+            height: 2,
+            marginTop: 26,
+            marginBottom: 26,
+            backgroundColor: color.line,
+          }}
+        >
           <div
             style={{
-              display: "flex",
-              width: 12,
-              height: 12,
+              position: "absolute",
+              top: -1,
+              left: 0,
+              width: 72,
+              height: 4,
               backgroundColor: color.signal,
             }}
           />
-          <div style={{ display: "flex" }}>{site.github.label}</div>
+        </div>
+        <div style={{ display: "flex" }}>
+          <div style={{ display: "flex", width: STEP, color: color.steel }}>
+            {`[ ${plate.label[0]} ]`}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              flex: 1,
+              fontSize: 22,
+              letterSpacing: "0.05em",
+              lineHeight: 1.55,
+              // No last line with one word left on it.
+              textWrap: "balance",
+              textTransform: "none",
+            }}
+          >
+            {/* Home's three short sentences have a line each, as there. */}
+            {home ? (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {plate.lead.split(/(?<=\.) /).map((sentence) => (
+                  <div key={sentence} style={{ display: "flex" }}>
+                    {sentence}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              plate.lead
+            )}
+          </div>
         </div>
       </div>
     </div>,

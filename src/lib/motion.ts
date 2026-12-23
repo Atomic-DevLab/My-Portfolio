@@ -32,8 +32,9 @@ export const reveal = {
   distance: 16,
   /** Delay between siblings in a grid, in seconds. */
   stagger: 0.12,
-  /** Share of the element that must be visible to start. */
-  amount: 0.15,
+  /** Share of the element that must be visible to start: at once, so it
+   *  draws itself while it still swings into place (space.css, `hang`). */
+  amount: 0.02,
 } as const;
 
 /** Frame outlines drawing themselves in. */
@@ -61,8 +62,8 @@ export const scene = {
 } as const;
 
 /**
- * The cinematic sequences (D29): scene cuts, the intro, the page boot and
- * the ambient loops, in milliseconds. CSS runs them; the root layout
- * exposes these numbers as CSS custom properties.
+ * The cinematic sequences (D29): scene cuts, the intro and the page boot,
+ * in milliseconds. CSS runs them; the root layout exposes these numbers as
+ * CSS custom properties.
  */
-export { ambient, boot, cut, intro } from "./choreography";
+export { boot, cut, intro } from "./choreography";

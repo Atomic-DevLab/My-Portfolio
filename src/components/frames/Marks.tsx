@@ -105,30 +105,31 @@ export function Cross({
   );
 }
 
-/** Crosshair marks on the four corners of the nearest positioned box. */
-export function CornerCrosses({ className }: { className?: string }) {
-  const at = [
-    "-top-[4.5px] -left-[4.5px]",
-    "-top-[4.5px] -right-[4.5px]",
-    "-bottom-[4.5px] -right-[4.5px]",
-    "-bottom-[4.5px] -left-[4.5px]",
-  ];
+/** The arrow of the typeface: a bar into a 45-degree head (D38). */
+export function Arrow({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn("pointer-events-none", className)}>
-      {at.map((position) => (
-        <Cross key={position} className={cn("absolute", position)} />
-      ))}
-    </span>
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width={44}
+      height={22}
+      viewBox="0 0 44 22"
+      className={cn("shrink-0 fill-current", className)}
+    >
+      <path d="M0 9h33v4H0z M26 0h7l11 11-11 11h-7l11-11z" />
+    </svg>
   );
 }
 
-/** The `//////////` stripe that opens a section bar (КИБЕРСИСТЕМ). */
+/** The `//////////` stripe that opens a section bar (КИБЕРСИСТЕМ). Where
+ *  the room is short it shows fewer strokes, never half a one: the rest
+ *  break onto lines that are cut off. */
 export function Hatch({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "shrink-0 type-label tracking-[0.05em] select-none",
+        "h-lh min-w-0 overflow-hidden type-label tracking-[0.05em] break-all select-none",
         className,
       )}
     >

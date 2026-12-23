@@ -24,12 +24,22 @@ const now = () => clock.format(new Date());
 // fills it in as soon as the page starts.
 const unknown = () => "--:--";
 
-/** The owner's local time (D26), a real readout, updated every minute. */
-export function LocalTime({ className }: { className?: string }) {
+/**
+ * The owner's local time (D26), a real readout, updated every minute.
+ * `zone`: with the time zone after it, unless a label beside it says it.
+ */
+export function LocalTime({
+  className,
+  zone = true,
+}: {
+  className?: string;
+  zone?: boolean;
+}) {
   const time = useSyncExternalStore(subscribe, now, unknown);
   return (
     <span className={className}>
-      <time>{time}</time> {site.timeZoneLabel}
+      <time>{time}</time>
+      {zone && ` ${site.timeZoneLabel}`}
     </span>
   );
 }

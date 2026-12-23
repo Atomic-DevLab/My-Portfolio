@@ -5,6 +5,10 @@
 @import "./hud.css";
 /* The scene cut's overlay, the intro's screen and the page boot (D29). */
 @import "./boot.css";
+/* The space behind the pages (D37). */
+@import "./space.css";
+/* How the pages are composed: titles, openings, sections, endings (D38). */
+@import "./poster.css";
 
 /*
   `motion-safe:` also respects the site's motion toggle: it applies only
@@ -35,11 +39,15 @@
   --font-*: initial;
 
   /*
-    Fonts (D26): next/font defines --font-michroma, --font-saira and
-    --font-martian on <html>.
+    Fonts (D40, src/lib/fonts.ts): next/font defines --font-orbitron,
+    --font-orbitron-cut and --font-martian on <html>. One typeface sets
+    everything but code. In a page's own title, three of its letters come in
+    their second drawing: the cut stands first and holds nothing but those.
   */
-  --font-display: var(--font-michroma), ui-sans-serif, sans-serif;
-  --font-sans: var(--font-saira), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-orbitron), "Orbitron Stand-in", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-title: var(--font-orbitron-cut), var(--font-sans);
   --font-mono:
     var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
@@ -47,7 +55,11 @@
   --color-void: #050505;
   --color-panel: #0c0c0d;
   --color-panel-raised: #141416;
+  /* Dark glass: the space shows through, a label on it stays readable. */
+  --color-glass: rgb(5 5 5 / 0.66);
   --color-bone: #ecebe7;
+  /* Body text over the space: bright enough on anything it dims to. */
+  --color-ash: #bdbdbf;
   --color-steel: #8b8b8e;
   --color-ghost: #4a4a4d;
   --color-line: #2e2e31;
@@ -63,53 +75,65 @@
   --color-code-cyan: #7cc4d8;
 
   /*
-    Type scale (D26): moderate sizes, like the references, fluid between
-    360 px and 1440 px viewports. Michroma is very wide (about 1.03 em per
-    letter), so "MUHAMMAD" stays inside a 360 px phone at the display
-    minimum, and long words wrap instead of overflowing.
+    Type scale (D40), fluid between 360 px and 1440 px viewports.
+
+    A title fills the line it stands on (`--fit`, src/lib/type-fit.ts), up
+    to --text-giant. Everything else is far smaller: the page has one loud
+    voice and many quiet ones. Orbitron's letters are wide and its small
+    ones tall, so every size here is a step smaller than it looks.
   */
-  --text-display: clamp(1.75rem, 0.9rem + 3.6vw, 4rem);
-  --text-display--line-height: 1.12;
-  --text-title: clamp(1.5rem, 1rem + 2.1vw, 2.75rem);
-  --text-title--line-height: 1.15;
-  --text-heading: clamp(1rem, 0.85rem + 0.6vw, 1.25rem);
-  --text-heading--line-height: 1.35;
-  --text-subheading: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
-  --text-subheading--line-height: 1.45;
-  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
-  --text-lead--line-height: 1.55;
-  --text-body: 1rem;
-  --text-body--line-height: 1.65;
+  --text-giant: 7rem;
+  --text-giant--line-height: 0.96;
+  --text-title: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  --text-title--line-height: 1.1;
+  /* A section's title: big enough to divide a page on its own. */
+  --text-section: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  --text-section--line-height: 1.1;
+  --text-heading: clamp(0.875rem, 0.8rem + 0.35vw, 1.0625rem);
+  --text-heading--line-height: 1.3;
+  --text-subheading: clamp(0.8125rem, 0.78rem + 0.15vw, 0.9375rem);
+  --text-subheading--line-height: 1.4;
+  /* A line of words in the light voice. */
+  --text-light: clamp(1.0625rem, 0.4rem + 1.2vw, 1.5rem);
+  --text-light--line-height: 1.35;
+  /* Figures that are looked at: the local time, a section's number. */
+  --text-readout: clamp(1.625rem, 1.25rem + 1.6vw, 2.75rem);
+  --text-readout--line-height: 0.86;
+  --text-lead: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  --text-lead--line-height: 1.7;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.7;
   --text-control: 0.75rem;
   --text-control--line-height: 1;
   --text-label: 0.75rem;
-  --text-label--line-height: 1.4;
+  --text-label--line-height: 1.5;
   --text-micro: 0.6875rem;
-  --text-micro--line-height: 1.45;
+  --text-micro--line-height: 1.55;
   --text-code: 0.8125rem;
   --text-code--line-height: 1.75;
-  --text-code-sm: 0.6875rem;
-  --text-code-sm--line-height: 1.7;
-  /* The giant outlined word behind each page's first screen. */
-  --text-backdrop: clamp(5rem, 2rem + 17vw, 20rem);
-  --text-backdrop--line-height: 0.9;
+  /* Code as a cover: read from further away. */
+  --text-code-lg: clamp(0.75rem, 0.5rem + 0.75vw, 1.125rem);
+  --text-code-lg--line-height: 1.85;
 
-  --tracking-display: 0.02em;
-  --tracking-heading: 0.06em;
-  --tracking-control: 0.1em;
+  /* The smaller the letters, the more air between them. A title has none:
+     type-fit.ts counts on that. */
+  --tracking-light: 0.04em;
+  --tracking-text: 0.05em;
+  --tracking-control: 0.06em;
   --tracking-label: 0.1em;
-  --tracking-micro: 0.14em;
 
   /*
     Layout (D26): one container, one rhythm. Every vertical gap on a page
     is one of these three, so the pages read as one system.
   */
   --spacing-gutter: clamp(1rem, 0.25rem + 3.5vw, 3rem);
+  /* The second upright line everything hangs on (poster.css). */
+  --spacing-step: clamp(2.5rem, 21vw, 20rem);
   /* The header plate is 56 px; its centre tab hangs 16 px lower. */
   --spacing-header: 4.5rem;
   --spacing-plate: 3.5rem;
   --spacing-section: clamp(4rem, 2.75rem + 4vw, 7rem);
-  --spacing-block: clamp(1.75rem, 1.25rem + 1.5vw, 2.75rem);
+  --spacing-stack: clamp(1.75rem, 1.25rem + 1.5vw, 2.75rem);
   --spacing-panel: clamp(1.25rem, 1rem + 1vw, 2rem);
   --container-content: 90rem;
   --container-prose: 68ch;
@@ -127,7 +151,7 @@
   /*
     The crossfade between pages when no cut plays. The cuts, the intro
     and the page boot are timed in src/lib/choreography.ts, which the root
-    layout writes out as --cut-*, --intro-*, --boot-* and --ambient-*.
+    layout writes out as --cut-*, --intro-* and --boot-*.
   */
   --duration-exit: 200ms;
   --distance-rise: 16px;
@@ -160,6 +184,19 @@
       translate: 0 var(--distance-rise);
     }
   }
+}
+
+/*
+  What stands in for Orbitron while it loads: Arial, made as wide, with its
+  capitals in the same place, so nothing moves when the letters change.
+*/
+@font-face {
+  font-family: "Orbitron Stand-in";
+  src: local("Arial");
+  size-adjust: 126.4%;
+  ascent-override: 75.95%;
+  descent-override: 18.99%;
+  line-gap-override: 0%;
 }
 
 /*
@@ -213,98 +250,127 @@
 }
 
 /*
-  Type roles, named by purpose. Use these instead of combining size,
-  weight and tracking by hand. Michroma has one weight, so its roles never
-  set a heavier one (font-synthesis is off on <html> as a backstop).
+  Type roles, named by purpose. Use these instead of combining size, weight
+  and tracking by hand. All of them are one typeface (fonts.ts).
+
+  Letters stay as they are when something is pointed at (the owner's rule,
+  2026-12-23): no other weight, and no brighter colour either, because on
+  black that looks bolder too. What answers the pointer is lines: a frame,
+  a hairline, an arrow, the target lock. A button may turn over as a whole,
+  dark letters on a bright plate.
 */
-@utility type-display {
-  font-family: var(--font-display);
-  font-size: var(--text-display);
-  line-height: var(--text-display--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-display);
+/* A page's own title. It and the MA mark (hud.css) are the only places for
+   the built M, N and W: smaller, an arched N is hard to read. */
+@utility type-giant {
+  font-family: var(--font-title);
+  font-size: min(var(--text-giant), var(--room, 100cqi) / var(--fit, 12));
+  line-height: var(--text-giant--line-height);
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  /* Every step of width counts here: no rounding to whole pixels. */
+  text-rendering: geometricPrecision;
+  /* The block is as high as its capitals (0.72 em), which stand in the
+     middle of their line: what the line adds above and below is off. */
+  margin-block: calc((0.72 - var(--text-giant--line-height)) / 2 * 1em);
+}
+
+@utility type-title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 900;
+  letter-spacing: 0;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
-@utility type-title {
-  font-family: var(--font-display);
-  font-size: var(--text-title);
-  line-height: var(--text-title--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-display);
+@utility type-section {
+  font-size: var(--text-section);
+  line-height: var(--text-section--line-height);
+  font-weight: 900;
+  letter-spacing: 0;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
 @utility type-heading {
-  font-family: var(--font-display);
   font-size: var(--text-heading);
   line-height: var(--text-heading--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-heading);
+  font-weight: 800;
+  letter-spacing: var(--tracking-light);
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
 @utility type-subheading {
-  font-family: var(--font-display);
   font-size: var(--text-subheading);
   line-height: var(--text-subheading--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-heading);
+  font-weight: 600;
+  letter-spacing: var(--tracking-control);
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
+/* The light voice, for a line of words (the role, a tool)… */
+@utility type-light {
+  font-size: var(--text-light);
+  line-height: var(--text-light--line-height);
+  font-weight: 400;
+  letter-spacing: var(--tracking-light);
+  text-transform: uppercase;
+}
+
+/* …and for figures. */
+@utility type-readout {
+  font-size: var(--text-readout);
+  line-height: var(--text-readout--line-height);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
 @utility type-lead {
-  font-family: var(--font-sans);
   font-size: var(--text-lead);
   line-height: var(--text-lead--line-height);
   font-weight: 400;
+  letter-spacing: var(--tracking-text);
   text-wrap: pretty;
 }
 
 @utility type-body {
-  font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
   font-weight: 400;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--tracking-text);
   text-wrap: pretty;
 }
 
 @utility type-control {
-  font-family: var(--font-display);
   font-size: var(--text-control);
   line-height: var(--text-control--line-height);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: var(--tracking-control);
   text-transform: uppercase;
 }
 
 @utility type-label {
-  font-family: var(--font-mono);
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
   font-weight: 500;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
 }
 
 @utility type-micro {
-  font-family: var(--font-mono);
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-micro);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
 }
 
 @utility type-code {
@@ -316,12 +382,47 @@
   font-variant-numeric: tabular-nums;
 }
 
-@utility type-code-sm {
+@utility type-code-lg {
   font-family: var(--font-mono);
-  font-size: var(--text-code-sm);
-  line-height: var(--text-code-sm--line-height);
+  font-size: var(--text-code-lg);
+  line-height: var(--text-code-lg--line-height);
   font-weight: 400;
   letter-spacing: 0;
+}
+
+/*
+  A soft dark behind small words that stand straight on the space: its bright
+  screens drift, and turn with the pointer, so sooner or later one passes
+  there. It is even behind the words and fades only outside them, over
+  `--fade-x` and `--fade-y`. For a positioned element.
+*/
+@utility soft-dark {
+  isolation: isolate;
+
+  &::before {
+    --x: var(--fade-x, 1.25rem);
+    --y: var(--fade-y, 1.25rem);
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--y) * -1) calc(var(--x) * -1);
+    /* The picture fades up and down, the mask fades it to the sides. Two
+       masks cut with each other would leave a dark line, one pixel wide,
+       where the box ends between two pixels of the screen. */
+    background-image: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--color-void) 90%, transparent) var(--y)
+        calc(100% - var(--y)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--x) calc(100% - var(--x)),
+      transparent
+    );
+  }
 }
 
 /*
@@ -330,6 +431,12 @@
 */
 @layer base {
   html {
+    /* From 1760 x 848 on, the page is one composition that grows with the
+       window: every size in it is in rem. On a large screen it would
+       otherwise shrink to an island in the middle. Below that this is the
+       visitor's own setting, usually 16 px. (expectedSlot() in the space's
+       world.ts does the same sum.) */
+    font-size: round(max(100%, min(100vw / 110, 100svh / 53)), 1px);
     color-scheme: dark;
     background-color: var(--color-void);
     scrollbar-color: var(--color-line-strong) var(--color-void);
@@ -343,6 +450,8 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
+    font-weight: 400;
+    letter-spacing: var(--tracking-text);
     caret-color: var(--accent-bright);
     -webkit-font-smoothing: antialiased;
   }
@@ -368,8 +477,18 @@
     text-decoration-color: currentColor;
   }
 
-  /* The page behind an open modal (the menu) does not scroll. */
-  html:has(dialog:modal) {
+  /* The handle that makes a text box taller: a small steel node in its
+     corner. The browser's own handle is two tiny diagonal lines, and
+     drawing those for the first time stalled the graphics card for
+     100 ms, in the middle of the camera's flight to the contact page
+     (measured 2026-12-22). */
+  textarea::-webkit-resizer {
+    border: 5px solid transparent;
+    background: var(--color-steel) padding-box;
+  }
+
+  /* The page behind the open menu does not scroll (MobileMenu.tsx). */
+  :root[data-menu] {
     overflow: hidden;
   }
 }
