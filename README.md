@@ -1,17 +1,17 @@
 # Muhammad Abdullah: Portfolio
 
-This is my professional portfolio, presented as a dossier built from futuristic HUD panels. It has a boot sequence, an archive of project files, and cinematic scene transitions. It shows Project Talos, a cyberpunk brand identity; Nexus, a multithreaded HTTP server written in C++; and the site itself. More brand identity projects are on the way.
+This is my professional portfolio, presented as a dossier inside one continuous 3D space. It has a boot sequence, an archive of project files, a live chrome object for every page, and camera flights between pages. It shows Project Talos, a cyberpunk brand identity; Nexus, a multithreaded HTTP server written in C++; and the site itself. More brand identity projects are on the way.
 
 ## Status
 
-The site is being rebuilt with a new stack on the `next` branch. The live site still runs the first version, built in plain HTML, CSS and JavaScript and preserved under the git tag `vanilla-v0`. Progress is tracked phase by phase in [docs/PLAN.md](docs/PLAN.md).
+The site is live at [talos-portfolio.vercel.app](https://talos-portfolio.vercel.app). Work happens on the `next` branch, and `main` is what is live. The first version, built in plain HTML, CSS and JavaScript, is preserved under the git tag `vanilla-v0`. Progress is tracked phase by phase in [docs/PLAN.md](docs/PLAN.md).
 
 ## Stack
 
 - Next.js (App Router) with React and TypeScript
 - Tailwind CSS v4
 - Motion for animation
-- React Three Fiber for 3D (planned)
+- Raw WebGL2 on a worker thread for the 3D space
 - Vercel for hosting
 
 ## Running locally
@@ -40,8 +40,9 @@ Browser checks run against the production build. Start it with `npm run start`, 
 
 - `npm run verify`: accessibility, layout and design-restraint checks in a headless browser
 - `npm run shots`: screenshots at 100%, 125% and 150% display scaling, saved in `.verify/shots/`
+- `npm run film`: records a 1080p, 60 fps video of the site, saved in `.verify/film/`
 
-Both use Edge or Chrome. Set `BROWSER_PATH` if neither is found.
+All three use Edge or Chrome. Set `BROWSER_PATH` if neither is found.
 
 ## Documentation
 
