@@ -47,9 +47,9 @@ function FolderTab() {
 }
 
 /**
- * A code window (the КИБЕРСИСТЕМ hero): a red hairline frame with a folder
- * tab, the file name, highlighted code, a red dot field behind it and a
- * barcode with the caption under it. The code is real content, so screen
+ * A code window (the КИБЕРСИСТЕМ hero): a hairline frame with a red folder
+ * tab, the file name, highlighted code, a dot field behind it and a barcode
+ * with the caption under it. The code is real content, so screen
  * readers read it. A long line scrolls inside the window, which is
  * focusable for keyboard scrolling.
  */
@@ -66,9 +66,9 @@ export function CodeWindow({
         cols={9}
         rows={6}
         gap={10}
-        className="absolute -top-5 -right-3 -z-10 text-accent/55"
+        className="absolute -top-5 -right-3 -z-10 text-line-strong"
       />
-      <Outline cuts={{ bl: 16 }} tone="accent" fill="void">
+      <Outline cuts={{ bl: 16 }} tone="steel" fill="void">
         <FolderTab />
         <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5">
           <span className="type-micro text-steel">{sample.file}</span>

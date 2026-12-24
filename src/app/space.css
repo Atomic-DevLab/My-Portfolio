@@ -87,16 +87,19 @@
   transition: none;
 }
 
-/* The head's still is a square, 2.3 slot units high (a slot is 2 high),
-   around the middle of the slot: build-posters.mjs cuts it out that way. */
-.head-still > img {
+/* A still is a square, 2.3 slot units high (a slot is 2 high), around the
+   middle of the slot: build-posters.mjs cuts it out that way. */
+.solid-still > img {
+  --side: 115cqh;
+  /* Its empty edges stay inside a phone's window. */
+  --across: min(var(--side), 100vw);
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: auto;
+  top: calc(50% - var(--side) / 2);
+  left: calc(50% - var(--across) / 2);
+  width: var(--across);
   max-width: none;
-  height: 115cqh;
-  transform: translate(-50%, -50%);
+  height: var(--side);
+  object-fit: cover;
 }
 
 /* ---------------------------------------------------------------------
@@ -113,17 +116,13 @@
    bar: it would slide over the first line of what stands below it.
 
    Only a block that was below the first screen when the page loaded does
-   any of this (Reveal.tsx, Archive.tsx). One that is in the page's opening
+   any of this (Reveal.tsx). One that is in the page's opening
    stands straight: the visitor looks at it before they scroll.
    --------------------------------------------------------------------- */
 
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="reduced"])
-      :is(
-        [data-reveal]:not([data-reveal=""]),
-        .browser-room:not([data-boot-rest])
-      ) {
+    :root:not([data-motion="reduced"]) [data-reveal]:not([data-reveal=""]) {
       animation: var(--hang, hang) linear both;
       animation-timeline: view();
       animation-range: entry 0 entry min(30rem, 62svh);

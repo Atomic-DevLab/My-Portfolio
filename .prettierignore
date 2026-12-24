@@ -4,7 +4,7 @@ node_modules/
 package-lock.json
 next-env.d.ts
 src/fonts/title-widths.json
-src/app/_og/fonts/title-shapes.json
+src/app/_og/fonts/shapes.json
 
 # Third-party skills keep their authors' formatting
 .claude/

@@ -9,22 +9,16 @@ import widths from "@/fonts/title-widths.json";
   font-size = room / width (`type-giant` in globals.css).
 */
 
-type Letters = Record<string, number[]>;
 type Widths = {
   space: number;
+  /** The air between two letters (--title-track). */
+  track: number;
   /** A letter's advance, and the empty space at its two ends. */
-  letters: Letters;
-  /** The same for the designer's second M, N and W (fonts.ts). */
-  built: Letters;
+  letters: Record<string, number[]>;
   /** What two letters move together when they meet (kerning). */
   pairs: Record<string, number>;
 };
-const { space, letters, built, pairs }: Widths = widths;
-
-/** Which M, N and W: a page's own title has the built ones, and every
- *  smaller title the plain ones, which are easier to read. */
-export type Cut = "built" | "plain";
-const NONE: Letters = {};
+const { space, track, letters, pairs }: Widths = widths;
 
 /** An unknown letter falls back to another font: assume a wide one. */
 const UNKNOWN = [1500, 0, 0];
@@ -33,22 +27,21 @@ const UNKNOWN = [1500, 0, 0];
  * Where every letter of a line stands, in ems from its first letter's ink.
  * The share images are drawn from this, letter by letter (src/app/_og).
  */
-export function setLine(line: string, cut: Cut) {
-  const second = cut === "built" ? built : NONE;
-  const of = (key: string) => second[key] ?? letters[key] ?? UNKNOWN;
-  // A browser takes the built letters for another font, and never moves
-  // letters of two fonts together.
-  const kern = (one: string, next: string) =>
-    one in second || next in second ? 0 : (pairs[one + next] ?? 0);
+export function setLine(line: string) {
+  const of = (key: string) => letters[key] ?? UNKNOWN;
   const keys = [...line.toUpperCase()];
   const start = of(keys[0])[1];
   let pen = -start;
   const placed = keys.map((key, index) => {
     const at = pen;
-    pen += key === " " ? space : of(key)[0] + kern(key, keys[index + 1] ?? "");
+    pen +=
+      track +
+      (key === " "
+        ? space
+        : of(key)[0] + (pairs[key + (keys[index + 1] ?? "")] ?? 0));
     return { key, at: at / 1000 };
   });
-  const width = pen - of(keys[keys.length - 1])[2];
+  const width = pen - track - of(keys[keys.length - 1])[2];
   return { placed, width: width / 1000, start: start / 1000 };
 }
 
@@ -78,14 +71,14 @@ export type FittedTitle = {
 };
 
 /** Everything CSS needs to set a title (PosterTitle, ListTitle). */
-export function fitTitle(title: string, cut: Cut): FittedTitle {
+export function fitTitle(title: string): FittedTitle {
   const lines = titleLines(title).map((text) => ({
     text,
-    ...setLine(text, cut),
+    ...setLine(text),
   }));
   return {
     lines: lines.map(({ text, start }) => ({ text, start })),
-    wide: setLine(title, cut).width,
+    wide: setLine(title).width,
     narrow: Math.max(...lines.map(({ width }) => width)),
   };
 }

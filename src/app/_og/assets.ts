@@ -9,19 +9,22 @@ import { site } from "@/content/site";
   again for every request, instead of once at build time.
 
   Satori, which turns them into pictures, reads neither the site's woff2 nor
-  a variable font, so the typeface's own plain Medium cut lies next to this
-  file for the small words. The big ones are drawn (lettering.tsx).
+  a variable font, so a plain Medium cut of both typefaces lies next to this
+  file for the small words (scripts/type/build.mjs). The big ones are drawn
+  (lettering.tsx).
 */
 
 const root = join(process.cwd(), "src", "app");
 
-const [medium, css] = await Promise.all([
+const [labels, sentences, css] = await Promise.all([
   readFile(join(root, "_og", "fonts", "Orbitron-Medium.ttf")),
+  readFile(join(root, "_og", "fonts", "Jura-Medium.ttf")),
   readFile(join(root, "globals.css"), "utf8"),
 ]);
 
 export const fonts = [
-  { name: "Orbitron", data: medium, weight: 500, style: "normal" } as const,
+  { name: "Orbitron", data: labels, weight: 500, style: "normal" } as const,
+  { name: "Jura", data: sentences, weight: 500, style: "normal" } as const,
 ];
 
 /** A colour from the tokens in globals.css, so pictures never drift. */
@@ -56,9 +59,8 @@ const backdrops = new Map(
 );
 
 /**
- * A page's set of screens in the space, as a data address, or the Work
- * page's for a file that has none yet (scripts/space/build-posters.mjs,
- * part "share").
+ * A page's ring in the space, as a data address, or the Work page's for a
+ * file that has none yet (scripts/space/build-posters.mjs, part "share").
  */
 export const backdrop = (name: string) =>
   backdrops.get(name) ?? backdrops.get("work");

@@ -16,7 +16,7 @@ import { site } from "@/content/site";
 import { spaceContent } from "@/content/space";
 import { choreographyCss } from "@/lib/choreography";
 import { buildCutTargets } from "@/lib/cut-targets";
-import { martianMono, orbitron, orbitronCut } from "@/lib/fonts";
+import { martianMono, orbitron, orbitronCut, titleFace } from "@/lib/fonts";
 import { introScript } from "@/lib/intro-script";
 import "./globals.css";
 import { defaultTitle } from "@/lib/metadata";
@@ -89,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${orbitron.variable} ${orbitronCut.variable} ${martianMono.variable} scroll-pt-header`}
+      className={`${orbitron.variable} ${orbitronCut.variable} ${titleFace.variable} ${martianMono.variable} scroll-pt-header`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: choreographyCss }} />

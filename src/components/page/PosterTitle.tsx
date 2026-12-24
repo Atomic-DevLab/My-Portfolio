@@ -17,6 +17,7 @@ export function PosterTitle({
   text,
   as: Tag = "h1",
   boot = true,
+  stacked = false,
   id,
   className,
 }: {
@@ -24,13 +25,16 @@ export function PosterTitle({
   as?: "h1" | "h2" | "h3" | "p" | "span";
   /** Lock in with the page's first screen. */
   boot?: boolean;
+  /** One word on each line on a wide screen too. */
+  stacked?: boolean;
   id?: string;
   className?: string;
 }) {
-  const { lines, wide, narrow } = fitTitle(text, "built");
+  const { lines, wide, narrow } = fitTitle(text);
   return (
     <Tag
       id={id}
+      data-stacked={stacked ? "" : undefined}
       style={
         {
           "--fit-wide": wide.toFixed(3),
@@ -56,12 +60,4 @@ export function PosterTitle({
       ))}
     </Tag>
   );
-}
-
-/**
- * The hairline a title stands on (poster.css), with its short red start.
- * As the page is born it draws out first, and the title locks in on it.
- */
-export function TitleRule({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn("title-rule", className)} />;
 }

@@ -24,7 +24,7 @@ export function SectionBar({
   tag,
   id,
   as: Heading = "h2",
-  compact = false,
+  stacked = false,
   className,
 }: {
   /** "01", "02"…: the section's place on the page. */
@@ -34,22 +34,21 @@ export function SectionBar({
   tag?: string;
   id?: string;
   as?: "h2" | "h3";
-  /** In a narrow column: a smaller title beside its number, and no tag. */
-  compact?: boolean;
+  /** Over its own column: the number above the title, and no tag. */
+  stacked?: boolean;
   className?: string;
 }) {
-  if (compact)
+  if (stacked)
     return (
       <Reveal className={cn(inPlace, className)}>
-        {/* The title takes the room it needs, the stripe what is left. */}
-        <div className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-4">
-          <span aria-hidden="true" className="type-label text-steel">
-            {index}
+        <div className="grid gap-5">
+          <span aria-hidden="true" className="flex items-center gap-4">
+            <span className="type-label text-steel">{index}</span>
+            <Hatch className="text-steel" />
           </span>
-          <Heading id={id} className="type-heading text-bone">
+          <Heading id={id} className="type-section text-bone">
             {title}
           </Heading>
-          <Hatch className="text-steel" />
         </div>
       </Reveal>
     );

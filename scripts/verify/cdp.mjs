@@ -74,8 +74,9 @@ async function shutdown(proc, port, profile) {
  * `gpu: true` renders on the GPU, as a visitor's browser does: use it to
  * judge smoothness. The default (software) keeps screenshots identical
  * from machine to machine.
+ * `args`: more of the browser's own switches.
  */
-export async function launch({ intro = false, gpu = false } = {}) {
+export async function launch({ intro = false, gpu = false, args = [] } = {}) {
   const browser = CANDIDATES.find((path) => path && existsSync(path));
   if (!browser) throw new Error("No Chromium browser found. Set BROWSER_PATH.");
 
@@ -100,6 +101,7 @@ export async function launch({ intro = false, gpu = false } = {}) {
       // Any free one: several browsers run at once.
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
+      ...args,
       "about:blank",
     ],
     { stdio: "ignore" },

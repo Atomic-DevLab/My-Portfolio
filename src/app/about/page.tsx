@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageShell } from "@/components/page/PageShell";
-import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
 import { DataRows } from "@/components/panels/DataRows";
-import { IdCard } from "@/components/panels/IdCard";
-import { Panel } from "@/components/panels/Panel";
 import { about } from "@/content/about";
-import { capabilities } from "@/content/capabilities";
-import { getProject } from "@/content/projects";
-import { reveal } from "@/lib/motion";
 import { plates } from "@/content/pages";
+import { bootAt } from "@/lib/choreography";
+import { reveal } from "@/lib/motion";
 import { pageMetadata } from "@/lib/metadata";
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -22,64 +18,36 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /*
-  The operator profile (D26, D38): the ID card beside the introduction,
-  then type alone on the space: the capabilities as an index, how the
-  operator works in two open columns, the tools in lines, and a dated log.
+  The operator profile (D26, D42): who they are beside their initials, then
+  type alone: how they work, their tools in lines, and a dated log. What
+  they do is on the home page, and is not said twice.
 */
 export default function AboutPage() {
   return (
     <PageShell
       path="/about"
       plate={plates.about}
+      opening={
+        <>
+          <p
+            data-boot-scan
+            style={bootAt(3)}
+            className="mb-7 max-w-[43rem] type-body text-ash"
+          >
+            {about.intro}
+          </p>
+          <DataRows bootFrom={4} rows={about.facts} />
+        </>
+      }
       cta={{
         href: "/contact",
         label: "Start a conversation",
         prompt: "Want to work together?",
       }}
     >
-      <div className="grid grid-cols-1 items-start gap-stack lg:grid-cols-12">
-        <div data-form-plane="left" className="lg:col-span-5">
-          <IdCard />
-        </div>
-        <div data-form-plane="right" className="lg:col-span-7">
-          <Panel data-boot-frame corner="triangle" tick="right">
-            <p data-boot-scan className="type-lead text-bone">
-              {about.intro}
-            </p>
-            <DataRows bootFrom={3} className="mt-8" rows={about.facts} />
-          </Panel>
-        </div>
-      </div>
-
-      <section aria-labelledby="capabilities">
-        <SectionBar
-          index="01"
-          id="capabilities"
-          title="Capabilities"
-          tag={`${pad(capabilities.length)}//MODULES`}
-        />
-        <ul className="index-list mt-stack">
-          {capabilities.map((capability) => (
-            <li key={capability.id}>
-              <Reveal>
-                <IndexRow
-                  href={`/work/${capability.file}`}
-                  number={capability.id}
-                  title={capability.title}
-                  as="h3"
-                  more={`See ${getProject(capability.file)?.title}`}
-                >
-                  {capability.body}
-                </IndexRow>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section aria-labelledby="how-i-work">
         <SectionBar
-          index="02"
+          index="01"
           id="how-i-work"
           title="How I work"
           tag={`${pad(about.sections.length)}//PROTOCOLS`}
@@ -92,7 +60,7 @@ export default function AboutPage() {
               className="h-full"
             >
               <div className="open-panel h-full">
-                <h3 className="type-heading text-bone">{section.heading}</h3>
+                <h3 className="type-light text-bone">{section.heading}</h3>
                 <div className="mt-5 space-y-4">
                   {section.body.map((paragraph) => (
                     <p key={paragraph} className="type-body text-ash">
@@ -108,7 +76,7 @@ export default function AboutPage() {
 
       <section aria-labelledby="tools">
         <SectionBar
-          index="03"
+          index="02"
           id="tools"
           title="Tools"
           tag={`${pad(about.tools.reduce((sum, group) => sum + group.items.length, 0))}//LOADOUT`}
@@ -131,7 +99,7 @@ export default function AboutPage() {
 
       <section aria-labelledby="log">
         <SectionBar
-          index="04"
+          index="03"
           id="log"
           title="Log"
           tag={`${pad(about.log.length)}//ENTRIES`}

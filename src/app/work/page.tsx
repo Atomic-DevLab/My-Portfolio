@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 
 const files = projects.map((project) => ({
   ...project,
-  fitted: fitTitle(project.title, "plain"),
+  fitted: fitTitle(project.title),
 }));
 
 export default function WorkPage() {
@@ -23,13 +23,12 @@ export default function WorkPage() {
     <PageShell
       path="/work"
       plate={plates.work}
+      opening={<Archive projects={files} />}
       cta={{
         href: "/contact",
         label: "Start a conversation",
         prompt: "Looking for something these files don't show? Ask me.",
       }}
-    >
-      <Archive projects={files} />
-    </PageShell>
+    />
   );
 }

@@ -1,5 +1,7 @@
+import aboutSolid from "./posters/about-solid.avif";
 import aboutTall from "./posters/about-tall.avif";
 import aboutWide from "./posters/about-wide.avif";
+import contactSolid from "./posters/contact-solid.avif";
 import contactTall from "./posters/contact-tall.avif";
 import contactWide from "./posters/contact-wide.avif";
 import headTall from "./posters/head-tall.avif";
@@ -8,11 +10,14 @@ import homeTall from "./posters/home-tall.avif";
 import homeWide from "./posters/home-wide.avif";
 import lostTall from "./posters/lost-tall.avif";
 import lostWide from "./posters/lost-wide.avif";
+import nexusSolid from "./posters/nexus-solid.avif";
 import nexusTall from "./posters/nexus-tall.avif";
 import nexusWide from "./posters/nexus-wide.avif";
+import projectTalosSolid from "./posters/project-talos-solid.avif";
 import projectTalosTall from "./posters/project-talos-tall.avif";
 import projectTalosWide from "./posters/project-talos-wide.avif";
 import slots from "./posters/slots.json";
+import theDossierSolid from "./posters/the-dossier-solid.avif";
 import theDossierTall from "./posters/the-dossier-tall.avif";
 import theDossierWide from "./posters/the-dossier-wide.avif";
 import workTall from "./posters/work-tall.avif";
@@ -48,5 +53,12 @@ export const posterSlots: Record<
   Record<StationId, { size: number; x: number; y: number }>
 > = slots;
 
-/** The home page's head, sharp, with nothing behind it (HeadStill.tsx). */
-export const headStill = poster(headWide, headTall);
+/** Each page's solid thing, sharp, with nothing behind it (SolidStill.tsx). */
+export const solids: Partial<Record<StationId, Poster>> = {
+  home: poster(headWide, headTall),
+  about: poster(aboutSolid, aboutSolid),
+  contact: poster(contactSolid, contactSolid),
+  "project-talos": poster(projectTalosSolid, projectTalosSolid),
+  nexus: poster(nexusSolid, nexusSolid),
+  "the-dossier": poster(theDossierSolid, theDossierSolid),
+};

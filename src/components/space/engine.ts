@@ -1,5 +1,6 @@
 import { Director } from "./director";
 import * as head from "./figure";
+import { FORGED } from "./forge";
 import {
   add,
   clamp,
@@ -42,6 +43,7 @@ import {
   type Escort,
   type Piece,
   type Slot,
+  type Solid,
   type Station,
   type TextureId,
 } from "./world";
@@ -73,6 +75,7 @@ const SHADERS = {
   dark: [glsl.darkVertex, glsl.darkFragment],
   screen: [glsl.screenVertex, glsl.screenFragment],
   head: [head.headVertex, head.headFragment],
+  metal: [head.metalVertex, head.metalFragment],
   stamp: [head.stampVertex, head.stampFragment],
   line: [glsl.lineVertex, glsl.lineFragment],
   lattice: [glsl.latticeVertex, glsl.latticeFragment],
@@ -106,7 +109,26 @@ type Live = {
   gone: number;
   /** The lines behind the slot's plane, and those in front of it. */
   lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }[];
+  /** Its solid things: one, and while the archive changes to another file,
+   *  the one before it too. */
+  figures: Standing[];
 };
+
+/** A figure that stands at a station. */
+type Standing = {
+  solid: Solid;
+  born: number;
+  gone: number;
+  /** Which way it looks, and how fast that is changing. */
+  gaze: Gaze | null;
+  /** How fast it forms: one that takes another's place is quicker than one
+   *  that is met on arrival. */
+  pace: number;
+  /** The canvas it is painted on (figure.ts). */
+  seat: 0 | 1;
+};
+
+type Gaze = { yaw: number; vYaw: number; pitch: number; vPitch: number };
 
 /** The screens beside one flight's path. */
 type Passing = {
@@ -139,8 +161,14 @@ const BELOW = 0.5;
 const ENDING = 0.16;
 const FRAME_FLOATS = 68;
 /** The lens: how fast things blur in front of the plane in focus and behind
- *  it, and the most they ever do, in pixels on a screen 1080 high. */
-const LENS = { near: 128, far: 52, limit: 44 };
+ *  it, and the most they ever do, in pixels on a screen 1080 high. In flight
+ *  the room behind is nearly sharp. Once there is something to read, the
+ *  lens opens wide (`rest`): only the page's own set stays sharp, and the
+ *  room behind it melts into soft light, with nothing in it that could be
+ *  taken for letters. */
+const LENS = { near: 128, far: 52, rest: 300, limit: 44 };
+/** How bright the room behind stays while there is something to read. */
+const LOW = 0.6;
 /** The size of the far picture, and how blurred a thing must be to go there
  *  (the same pixels). */
 const FAR = 0.5;
@@ -148,11 +176,15 @@ const SOFT = 2;
 /** The size of the picture in fast flight. */
 const SWIFT = 0.7;
 
-/** How the figure stands when nobody points anywhere: seen a little from
+/** How the head stands when nobody points anywhere: seen a little from
  *  below, its face turned to the page's words. */
-const POSE = { yaw: -0.5, pitch: -0.14 };
-/** How long it takes to be scanned in, in seconds. */
+const HEAD_POSE = { yaw: -0.5, pitch: -0.14 };
+/** How long a head takes to be scanned in, and an object to come together,
+ *  in seconds. */
 const SCAN = 2.6;
+const JOIN = 2.4;
+/** How often a clock that stands still is set, in milliseconds. */
+const SET = 20_000;
 
 const out = (t: number) => 1 - (1 - clamp(t)) ** 4;
 
@@ -179,8 +211,6 @@ export class Engine {
   /** When the figure arrived; and a promise while it is being unpacked. */
   private figureSince = NEVER;
   private unpacking: Promise<void> | null = null;
-  /** Which way it looks, and how fast that is changing. */
-  private gaze = { yaw: POSE.yaw, vYaw: 0, pitch: POSE.pitch, vPitch: 0 };
   private readonly small: boolean;
   private readonly timer: {
     ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number };
@@ -198,6 +228,9 @@ export class Engine {
   private live: Live[] = [];
   private passing: Passing[] = [];
   private flights = 0;
+  /** The archive's current file, and which canvas is next. */
+  private file: string | null = null;
+  private seats = 0;
   private pointer: [number, number] | null = null;
   private scroll = 0;
   private slotKnown: Slot | null = null;
@@ -210,6 +243,8 @@ export class Engine {
   /** The menu is open over the page. */
   private back = false;
   private textLevel = 0;
+  /** How fast things blur behind the plane in focus, right now. */
+  private farBlur = LENS.far;
   /** The page's text was on screen before the flight to it. */
   private words = false;
   private still: boolean;
@@ -230,7 +265,7 @@ export class Engine {
   /** The usual time between two frames while something moves, in ms. */
   private usual = 16.7;
   /** Layers left out while measuring (the lab's ?skip=), and for the stills
-   *  (build-posters.mjs): "alone" leaves out all but the head. */
+   *  (build-posters.mjs): "alone" leaves out all but the figure. */
   private readonly skip: ReadonlySet<string>;
   /** The bare background, without the dark: black, or white for a still. */
   private paper = 0;
@@ -288,7 +323,7 @@ export class Engine {
           this.figure.load(shape, message.maps);
           this.figureSince = this.shown ? this.time : LONG_AGO;
           this.unpacking = null;
-          if (this.ready) this.rehearse();
+          if (this.ready) this.rehearse("head");
           this.wake();
         });
         break;
@@ -301,6 +336,9 @@ export class Engine {
         for (const live of this.live)
           if (live.gone === NEVER && message.slot)
             this.seat(live, message.slot);
+        break;
+      case "file":
+        this.showFile(message.path);
         break;
       case "look":
         this.signs = message.path ? stationFor(message.path).signs : [];
@@ -605,12 +643,50 @@ export class Engine {
         buffer: gl.createBuffer(),
         count: 0,
       })),
+      figures: [],
     };
+    const solid = this.solidOf(station);
+    if (solid) live.figures.push(this.stand(solid, live.born + solid.born));
     this.seat(
       live,
       this.slotKnown ?? expectedSlot(station.id, this.size.w, this.size.h),
     );
     this.live.push(live);
+  }
+
+  /** What stands at a station: in the archive, the current file's object. */
+  private solidOf(station: Station) {
+    if (station.id !== "work" || !this.file) return station.figure;
+    const { figure } = stationFor(this.file);
+    return figure && { ...figure, wide: true };
+  }
+
+  private stand(solid: Solid, born: number, pace = 1): Standing {
+    this.seats += 1;
+    return {
+      solid,
+      born,
+      gone: NEVER,
+      gaze: null,
+      pace,
+      seat: (this.seats % 2) as 0 | 1,
+    };
+  }
+
+  /** The archive shows another file: its object takes the place of the last. */
+  private showFile(path: string) {
+    if (path === this.file) return;
+    this.file = path;
+    for (const live of this.live) {
+      if (live.station.id !== "work" || live.gone !== NEVER) continue;
+      const solid = this.solidOf(live.station);
+      const last = live.figures.at(-1);
+      if (!solid || last?.solid.show === solid.show) continue;
+      if (last) last.gone = this.time;
+      const now = this.still || !this.shown;
+      live.figures = now || !last ? [] : [last];
+      live.figures.push(this.stand(solid, now ? LONG_AGO : this.time, 1.5));
+    }
   }
 
   private drop(live: Live) {
@@ -644,19 +720,16 @@ export class Engine {
       turn(piece.yaw ?? 0, piece.pitch ?? 0, piece.roll ?? 0),
     );
     if (piece.edge === undefined) {
-      const { ray = 1 } = piece;
-      const at: V3 = [
-        piece.at[0] * live.unit * (piece.ray ? 1 : live.spread),
-        piece.at[1] * live.unit,
-        piece.at[2] * live.unit,
-      ];
-      const p = add(live.centre, rotate(live.q, at));
-      if (ray === 1) return { p, w: piece.w * live.unit, q };
-      // Along the line from the resting camera, and larger to match.
-      const eye = restPose(live.station).p;
       return {
-        p: add(eye, scale(sub(p, eye), ray)),
-        w: piece.w * live.unit * ray,
+        p: add(
+          live.centre,
+          rotate(live.q, [
+            piece.at[0] * live.unit * live.spread,
+            piece.at[1] * live.unit,
+            piece.at[2] * live.unit,
+          ]),
+        ),
+        w: piece.w * live.unit,
         q,
       };
     }
@@ -812,8 +885,11 @@ export class Engine {
       // Both ways of drawing it, so neither has a first time in a flight.
       this.render(0, SWIFT);
       this.render(0);
-      this.rehearse();
+      this.rehearse("head");
+      const own = stationFor(this.path).figure?.show;
+      if (own && own !== "head") this.rehearse(own);
       this.ready = true;
+      this.forgeRest();
       this.reply({ type: "ready" });
       return;
     }
@@ -850,6 +926,8 @@ export class Engine {
       // The picture that stays is never a reduced one.
       if (this.quality < 1) this.render(0, 1);
       this.looping = false;
+      if (stationFor(this.path).figure?.show === "clock")
+        setTimeout(() => this.wake(), SET);
       return;
     }
     this.next();
@@ -928,11 +1006,15 @@ export class Engine {
     this.live = this.live.filter((live) =>
       this.collectLive(list, live, forward),
     );
-    for (const live of this.live) this.collectFigure(list, live, vp, dt);
+    // There are two canvases: a third figure is long out of sight.
+    for (const [live, figure] of this.live
+      .flatMap((live) => live.figures.map((one) => [live, one] as const))
+      .slice(-2))
+      this.collectFigure(list, live, figure, vp, dt);
     list.sort((a, b) => b.depth - a.depth);
     // Behind the plane in focus, the further away the more blurred: what
     // belongs in the far picture comes first in the list.
-    const limit = 1 / Math.max(0.01, 1 / director.focus - SOFT / LENS.far);
+    const limit = 1 / Math.max(0.01, 1 / director.focus - SOFT / this.farBlur);
     const split = list.findIndex((item) => item.depth < limit);
     const from = split < 0 ? list.length : split;
 
@@ -1009,6 +1091,7 @@ export class Engine {
       reading ? 1 : 0,
       this.still ? 1 : this.words ? 0.2 : 0.06,
     );
+    this.farBlur = lerp(LENS.far, LENS.rest, this.textLevel);
   }
 
   /** The visitor points at a link: its page's screens come up to light, and
@@ -1046,7 +1129,7 @@ export class Engine {
       [
         1 / director.focus,
         this.nearBlur * tall,
-        LENS.far * tall,
+        this.farBlur * tall,
         LENS.limit * tall,
       ],
       40,
@@ -1062,7 +1145,9 @@ export class Engine {
             raster.h - (slot.y - this.scroll) * px,
           ]
         : [-9e5, -9e5, -8e5, -8e5];
-    const behind = lerp(1, stationFor(this.path).behind, this.textLevel);
+    const station = stationFor(this.path);
+    const narrow = size.w < 1024 ? station.narrow : undefined;
+    const behind = lerp(1, narrow ?? station.behind, this.textLevel);
     const below = lerp(1, BELOW, this.textLevel);
     const ending = lerp(1, ENDING, this.textLevel);
     frame.set(box(this.text[0]), 48);
@@ -1126,7 +1211,7 @@ export class Engine {
   /** The blur radius at a distance, as the shaders work it out (pixels). */
   private blur(depth: number) {
     const d = 1 / this.director.focus - 1 / Math.max(depth, 0.05);
-    const wide = d > 0 ? d * LENS.far : -d * this.nearBlur;
+    const wide = d > 0 ? d * this.farBlur : -d * this.nearBlur;
     return (Math.min(wide, LENS.limit) * this.raster.h) / 1080;
   }
 
@@ -1176,6 +1261,7 @@ export class Engine {
         depth,
         level:
           item.level *
+          lerp(1, LOW, this.textLevel) *
           lerp(0.62, 1.15, Math.max(director.pace, director.adrift * 0.6)),
         opacity: fade,
         phase: item.phase,
@@ -1236,9 +1322,8 @@ export class Engine {
       const age = time - Math.max(live.born + piece.born, texture.since + 0.05);
       if (age < 0 && !this.still) return;
       const { p, w, q } = this.hang(live, piece);
-      // Each piece floats a little on its own; the shards of a mark only
-      // line up if they hang still.
-      const float = this.still || piece.ray ? 0 : smooth(0, 1, director.breath);
+      // Each piece floats a little on its own.
+      const float = this.still ? 0 : smooth(0, 1, director.breath);
       const sway = turn(
         Math.sin(time * 0.37 + i * 1.7) * 0.02 * float,
         Math.sin(time * 0.29 + i * 2.3) * 0.012 * float,
@@ -1360,7 +1445,7 @@ export class Engine {
           w: screen.w,
           bend: 0.32,
           depth,
-          level: screen.level * lamp.level,
+          level: screen.level * lamp.level * lerp(1, LOW, this.textLevel),
           opacity: fade,
           phase: (i * 0.29 + r * 0.5) % 1,
           birth: this.still
@@ -1452,17 +1537,31 @@ export class Engine {
   }
 
   /**
-   * The home page's head. It is painted right away, into a picture of its
-   * own; what goes in the list is only the stamp that puts it in its place.
+   * The page's solid thing: the head, or its chrome object. It is painted
+   * right away, into a picture of its own; what goes in the list is only the
+   * stamp that puts it in its place.
    */
-  private collectFigure(list: Drawable[], live: Live, vp: Mat4, dt: number) {
+  private collectFigure(
+    list: Drawable[],
+    live: Live,
+    one: Standing,
+    vp: Mat4,
+    dt: number,
+  ) {
     const { director, time, figure, still } = this;
     const { station } = live;
-    if (!station.figure || !figure.here || this.without("head")) return;
-    const { at, size, born } = station.figure;
+    const { show, at, size, wide } = one.solid;
+    if (!figure.has(show) || this.without("head")) return;
+    if (wide && this.size.w < 1024) return;
+    // One that gives way to another is out of its way at once.
+    const left = 1 - smooth(0, 0.32, time - one.gone);
+    if (left <= 0) return;
+    const own = show === "head";
+    const pose = own ? HEAD_POSE : figure.poseOf(show);
     const age = still
       ? NEVER
-      : time - Math.max(live.born + born, this.figureSince + 0.05);
+      : (time - Math.max(one.born, own ? this.figureSince + 0.05 : LONG_AGO)) *
+        one.pace;
     if (age < 0) return;
     const p = add(live.centre, rotate(live.q, scale(at, live.unit)));
     const forward = rotate(director.q, [0, 0, -1]);
@@ -1470,7 +1569,7 @@ export class Engine {
     if (depth < 1.4) return;
 
     // It looks where you point, from where it stands on the screen, turns
-    // to you while it is scanned in, and watches the camera leave.
+    // to you while it is born, and watches the camera leave.
     const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
     const x = (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w;
     const y = (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w;
@@ -1491,58 +1590,71 @@ export class Engine {
       1.3,
     );
     const seen = this.scroll * this.unit;
+    // A thing has no face to turn to you: it sways more, and answers less.
+    const [sway, answer] = own ? [0.05, 0.5] : [0.13, 0.34];
     const yaw =
-      POSE.yaw +
-      (0.22 + px * 0.5) * alive +
-      Math.sin(time * 0.31) * 0.05 * alive +
+      pose.yaw +
+      (answer * 0.44 + px * answer) * alive +
+      Math.sin(time * 0.31) * sway * alive +
       moved * 0.6 +
       seen * 0.05 -
-      (1 - smooth(0.5, SCAN + 0.6, age)) * 0.8;
+      (1 - smooth(0.5, SCAN + 0.6, age)) * (own ? 0.8 : 1.5);
     const pitch =
-      POSE.pitch -
+      pose.pitch -
       py * 0.16 * alive +
-      Math.sin(time * 0.23 + 1) * 0.02 * alive +
+      Math.sin(time * 0.23 + 1) * sway * 0.4 * alive +
       clamp(seen * 0.03, 0, 0.2);
-    const { gaze } = this;
-    if (still || !dt || age < 0.05) {
-      Object.assign(gaze, { yaw, vYaw: 0, pitch, vPitch: 0 });
-    } else {
-      [gaze.yaw, gaze.vYaw] = spring(gaze.yaw, gaze.vYaw, yaw, 0.5, dt);
-      [gaze.pitch, gaze.vPitch] = spring(
-        gaze.pitch,
-        gaze.vPitch,
-        pitch,
-        0.5,
-        dt,
-      );
+    let { gaze } = one;
+    if (!gaze || still || !dt || age < 0.05)
+      gaze = { yaw, vYaw: 0, pitch, vPitch: 0 };
+    else {
+      const [toYaw, vYaw] = spring(gaze.yaw, gaze.vYaw, yaw, 0.5, dt);
+      const [toPitch, vPitch] = spring(gaze.pitch, gaze.vPitch, pitch, 0.5, dt);
+      gaze = { yaw: toYaw, vYaw, pitch: toPitch, vPitch };
     }
+    one.gaze = gaze;
 
     const scan = clamp(age / SCAN);
-    const print = figure.paint(this.programs.head, {
+    const print = figure.paint(this.programs, {
+      show,
+      seat: one.seat,
       vp,
       eye: director.p,
       raster: this.raster,
       p,
       q: live.q,
-      unit: (size * live.unit) / head.TALL,
+      unit: (size * live.unit) / (own ? head.TALL : 2),
       pose: turn(gaze.yaw, gaze.pitch),
       sway: [
         (px + 0.44) * 1.6 * alive + Math.sin(time * 0.33) * 0.5 * alive,
         py * 1.2 * alive + Math.sin(time * 0.41 + 1) * 0.35 * alive,
         0,
       ],
-      birth: [
-        scan < 0.5 ? 2 * scan * scan : 1 - 2 * (1 - scan) ** 2,
-        1,
-        strike((age - SCAN + 0.2) / 0.5) *
-          (still ? 1 : 0.93 + 0.07 * Math.sin(time * 1.7)),
-      ],
+      birth: own
+        ? [
+            scan < 0.5 ? 2 * scan * scan : 1 - 2 * (1 - scan) ** 2,
+            1,
+            strike((age - SCAN + 0.2) / 0.5) *
+              (still ? 1 : 0.93 + 0.07 * Math.sin(time * 1.7)),
+          ]
+        : [
+            1 - smooth(0.4, JOIN, age),
+            1,
+            still ? 1 : strike((age - JOIN + 0.5) / 0.5),
+          ],
+      age: Math.min(age, 1e3),
+      open: still ? 0 : smooth(0.5, 7, seen),
+      time: still ? 0 : time,
+      now: this.without("hands") ? undefined : Date.now(),
       blur: this.blur(depth),
       most: 1.2 * size * live.unit * this.scaleAt(FOCAL),
     });
     if (!print) return;
     const opacity =
-      (1 - smooth(0.35, 1.4, time - live.gone)) * smooth(1.4, 3, depth);
+      (1 - smooth(0.35, 1.4, time - live.gone)) *
+      smooth(1.4, 3, depth) *
+      left *
+      (own ? 1 : smooth(0, 0.3, age));
     // Pointing at a link dims the rest of the room a little.
     const level = 1 - this.hushed * 0.25;
     list.push({
@@ -1555,25 +1667,40 @@ export class Engine {
   }
 
   /**
-   * Paints the figure once where nobody sees it. The driver finishes a
-   * shader only when it is first used, and that must not happen in the
-   * middle of a flight.
+   * Paints a figure once where nobody sees it. The driver finishes a shader
+   * only when it is first used, and that must not happen in the middle of a
+   * flight.
    */
-  private rehearse() {
-    if (!this.figure.here) return;
-    this.figure.paint(this.programs.head, {
-      vp: multiply(perspective(FOV, 1, 0.2, 90), lookFrom([0, 0, 8], turn(0))),
-      eye: [0, 0, 8],
-      raster: { w: 256, h: 256 },
-      p: [0, 0, 0],
-      q: turn(0),
-      unit: 1,
-      pose: turn(0),
-      sway: [0, 0, 0],
-      birth: [1, 1, 1],
-      blur: 0,
-      most: 256,
-    });
+  private rehearse(show: head.FigureId) {
+    if (!this.figure.has(show)) return;
+    for (const seat of [0, 1] as const)
+      this.figure.paint(this.programs, {
+        show,
+        seat,
+        vp: multiply(
+          perspective(FOV, 1, 0.2, 90),
+          lookFrom([0, 0, 8], turn(0)),
+        ),
+        eye: [0, 0, 8],
+        raster: { w: 256, h: 256 },
+        p: [0, 0, 0],
+        q: turn(0),
+        unit: 1,
+        pose: turn(0),
+        sway: [0, 0, 0],
+        birth: [1, 1, 1],
+        blur: 0,
+        most: 256,
+      });
+  }
+
+  /** The objects of the other pages, one at a time, between frames. */
+  private forgeRest([show, ...rest] = FORGED.slice()) {
+    if (!show) return;
+    setTimeout(() => {
+      if (this.running) this.rehearse(show);
+      this.forgeRest(rest);
+    }, 120);
   }
 
   /* --- Measuring --------------------------------------------------------- */

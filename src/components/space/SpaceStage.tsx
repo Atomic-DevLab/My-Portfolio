@@ -7,7 +7,7 @@ import {
   prefersReducedMotion,
   useReducedMotionPreference,
 } from "@/lib/motion-preference";
-import { onFlight, onStepBack } from "@/lib/space-store";
+import { currentFile, onFile, onFlight, onStepBack } from "@/lib/space-store";
 import type { SpaceContent } from "./screens";
 import type { SpaceHandle } from "./stage";
 
@@ -144,6 +144,8 @@ export function SpaceStage({ content }: { content: SpaceContent }) {
           space.current = null;
         },
       });
+      const file = currentFile();
+      if (file) space.current.send({ type: "file", path: file });
     };
     const idle =
       window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));
@@ -156,11 +158,15 @@ export function SpaceStage({ content }: { content: SpaceContent }) {
     const offStep = onStepBack((on) =>
       space.current?.send({ type: "back", on }),
     );
+    const offFile = onFile((path) =>
+      space.current?.send({ type: "file", path }),
+    );
     return () => {
       closed = true;
       clearTimeout(watching);
       offFlight();
       offStep();
+      offFile();
       space.current?.close();
       space.current = null;
       delete html.dataset.space;

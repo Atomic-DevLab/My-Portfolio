@@ -13,7 +13,8 @@
     "test": "vitest run",
     "verify": "node scripts/verify/checks.mjs",
     "shots": "node scripts/verify/shots.mjs",
-    "scenes": "node scripts/verify/scenes.mjs"
+    "scenes": "node scripts/verify/scenes.mjs",
+    "film": "node scripts/film/record.mjs && node scripts/film/encode.mjs"
   },
   "dependencies": {
     "motion": "14.14.0",

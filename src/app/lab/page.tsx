@@ -27,7 +27,6 @@ export default function LabPage() {
       plate={{
         label: ["Lab", "Elements"],
         title: "Lab",
-        number: "LAB",
         lead: "Every token and component, built and checked here before a page uses it.",
       }}
     >

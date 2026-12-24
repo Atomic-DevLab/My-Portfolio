@@ -30,14 +30,15 @@ const ms = (seconds: number) => Math.round(seconds * 1000);
  * link (the header's) is framed around what shows in it: its text, icons
  * and visible marks. Its own box also holds room for marks that are not
  * showing (another page's transparent square), which would pull the
- * brackets off centre.
+ * brackets off centre. A list's row between hairlines is framed whole too
+ * (data-lock).
  */
 function frameOf(target: Element) {
   const box = target.getBoundingClientRect();
   const whole = { rect: box, pad: { x: PAD_BOX, y: PAD_BOX } };
   if (
     box.height > BLOCK ||
-    target.matches(".hud-outline, input, select, textarea") ||
+    target.matches(".hud-outline, [data-lock], input, select, textarea") ||
     target.querySelector(":scope > .hud-outline")
   )
     return whole;

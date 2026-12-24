@@ -1,5 +1,4 @@
 import { Kit, type Fonts, type Point } from "./kit";
-import { onSheet, PACKED } from "./shards";
 import { SHEET_SIZE, stations, type SheetId, type StationId } from "./world";
 import { TALOS_SHARDS } from "../three/station-point/talos-shards";
 
@@ -74,54 +73,7 @@ const code = (
   });
 };
 
-/** One portrait frame: cut corners, a stepped foot, a heavy side bar. */
-const portrait = (
-  kit: Kit,
-  x: number,
-  y: number,
-  side: -1 | 1,
-  label: string,
-  chip: string,
-) => {
-  const w = 384;
-  const h = 312;
-  const cut = 32;
-  const right = side === 1;
-  const flip = (points: Point[]): Point[] =>
-    right ? points : points.map(([px, py]) => [2 * x + w - px, py]);
-  const shape = flip([
-    [x + cut, y],
-    [x + w, y],
-    [x + w, y + h],
-    [x + w - 16, y + h],
-    [x + w - 30, y + h - 13],
-    [x + 42, y + h - 13],
-    [x + 28, y + h],
-    [x, y + h],
-    [x, y + cut],
-  ]);
-  kit.line(shape, { width: 4, close: true });
-  kit.fill(
-    flip([
-      [x + w, y + 34],
-      [x + w + 12, y + 22],
-      [x + w + 12, y + h - 26],
-      [x + w, y + h - 26],
-    ]),
-  );
-  kit.corners(x + 30, y + 36, w - 60, h - 86, 9);
-  kit.text(label, x + 14, y + h + 44, { size: 24 });
-  kit.chip(chip, x + 14, y + h + 90, 20);
-};
-
 const draw: Record<SheetId, Draw> = {
-  frames(kit) {
-    portrait(kit, 58, 52, 1, "VIEW//01", "BACK");
-    portrait(kit, 570, 52, -1, "VIEW//02", "SIDE");
-    portrait(kit, 58, 564, 1, "VIEW//03", "FRONT");
-    portrait(kit, 570, 564, -1, "VIEW//04", "SIDE");
-  },
-
   intel(kit, { log }) {
     kit.panel(56, 60, 912, 520, { step: 66, weight: 20 });
     kit.rect(28, 214, 7, 128);
@@ -601,11 +553,6 @@ const draw: Record<SheetId, Draw> = {
       kit.text(kit.fit(value, 660, style), 290, y, style);
       kit.rect(60, y - 21, 9, 26, i ? "ink" : "signal");
     });
-  },
-
-  shards(kit) {
-    for (const shard of PACKED)
-      kit.fill(shard.points.map((point) => onSheet(shard, point)));
   },
 
   mark(kit) {

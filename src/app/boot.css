@@ -544,6 +544,7 @@
      slice    [data-boot-slice]    headings shimmer in as soft slices and
                                    pull into focus (an out-of-focus copy
                                    fading out as the sharp text fades in)
+     object   [data-boot-object]   the page's object comes out of the dark
      flick    [data-boot-flick]    small parts power on, in an uneven
                                    cascade (--bi, choreography.ts `place`)
      rows     [data-boot-rows]     a list's hairlines come up with its first
@@ -779,6 +780,15 @@
         both;
     }
 
+    /* A page's object comes out of the dark. It is large, so it only gets
+       brighter and never flickers (choreography.ts, largeFlashes). */
+    & [data-boot-object]:not([data-reveal="wait"] *, [data-reveal="born"] *) {
+      animation: boot-object-in
+        calc(var(--boot-object-duration) * var(--boot-pace))
+        var(--ease-out-strong)
+        calc(var(--t0) + var(--boot-object-start) * var(--boot-pace)) both;
+    }
+
     /* An image in a frame: drawn from the start, under a cover of the
        page's black that scans off it once the shell stands. The cover's top
        is a soft band. */
@@ -857,14 +867,13 @@
     /* Below the first screen: up once the first screen has formed. A
        section whose blocks are born as they are seen is left to them:
        fading it would change nothing visible, and the browser would run
-       that fade on the main thread, every frame. A part of a first-screen
-       block that comes up this late says so itself (data-boot-rest). */
+       that fade on the main thread, every frame. */
     &
       [data-page-body]
       > :not(:first-child, [data-reveal="wait"], [data-reveal="born"]):not(
         :has([data-reveal="wait"], [data-reveal="born"])
       ),
-    & :is([data-cta], [data-boot-rest]) {
+    & [data-cta] {
       animation: boot-fade-in calc(var(--boot-rest-duration) * var(--boot-pace))
         ease-out calc(var(--t0) + var(--boot-rest-start) * var(--boot-pace))
         both;
@@ -989,21 +998,6 @@
         )
         both;
     }
-  }
-
-  /* The hairline a title stands on (PosterTitle.tsx) draws out from the
-     margin, its red start first, before the letters lock in on it. The
-     same in a file's sheet, once that is seen. */
-  :root:is([data-boot], [data-intro="play"]):not([data-motion="reduced"])
-    .title-rule:not([data-reveal="wait"] *, [data-reveal="born"] *),
-  :root:not([data-motion="reduced"]) [data-reveal="born"] .title-rule {
-    transform-origin: left;
-    animation: boot-draw-x calc(var(--boot-line-duration) * var(--boot-pace))
-      var(--ease-glide)
-      calc(
-        var(--t0) + var(--born, 0ms) + var(--boot-line-start) * var(--boot-pace)
-      )
-      both;
   }
 
   /* Type without a frame (poster.css), once seen. An index row: its line
@@ -1149,6 +1143,13 @@
 @keyframes boot-text-in {
   from {
     opacity: 0.01;
+  }
+}
+
+@keyframes boot-object-in {
+  from {
+    opacity: 0.01;
+    transform: scale(0.9);
   }
 }
 

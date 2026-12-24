@@ -14,7 +14,7 @@ import { DataRows } from "@/components/panels/DataRows";
 import { IdCard } from "@/components/panels/IdCard";
 import { Icon, type IconName } from "@/components/panels/icons";
 import { Panel } from "@/components/panels/Panel";
-import { FileSheet } from "@/components/project/FileSheet";
+import { FileCard } from "@/components/project/FileCard";
 import { capabilities } from "@/content/capabilities";
 import { featured } from "@/content/projects";
 import { LabSection } from "../_components/LabSection";
@@ -59,7 +59,7 @@ export function ElementsSection() {
         {/* These answer to the window, not to a box: resize it to see
             them on a phone. */}
         <SectionBar index="01" title="Section bar" tag="03//FILES" as="h3" />
-        <SectionBar index="02" title="A narrow column's bar" as="h3" compact />
+        <SectionBar index="02" title="Over its own column" as="h3" stacked />
         <div className="index-list">
           <IndexRow
             href={`/work/${capabilities[0].file}`}
@@ -71,7 +71,7 @@ export function ElementsSection() {
             {capabilities[0].body}
           </IndexRow>
         </div>
-        <FileSheet project={featured[0]} as="h3" />
+        <FileCard project={featured[0]} as="h3" />
 
         {/* This one fits its box. */}
         <WidthSpecimens>

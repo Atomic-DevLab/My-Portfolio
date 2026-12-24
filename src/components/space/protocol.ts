@@ -29,6 +29,8 @@ export type ToSpace =
   /** Where the page keeps room for its screens, and where its text is: the
    *  opening's words, the sections, the last line and the data. */
   | { type: "page"; slot: Slot | null; text: readonly (Slot | null)[] }
+  /** The archive's current file: its object stands there. */
+  | { type: "file"; path: string }
   /** The visitor points at a link to this page: its screens light up. */
   | { type: "look"; path: string | null }
   /** The phone menu is open: the camera steps back from the page's set. */
