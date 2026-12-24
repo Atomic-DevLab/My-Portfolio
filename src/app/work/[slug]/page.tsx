@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
-import { Reveal } from "@/components/motion/Reveal";
 import { PageShell } from "@/components/page/PageShell";
-import { FileCover } from "@/components/project/FileCover";
+import { DataRows } from "@/components/panels/DataRows";
 import { FileSections } from "@/components/project/FileSections";
-import { NextFile } from "@/components/project/NextFile";
-import { SpecSheet } from "@/components/project/SpecSheet";
 import { projectPlate } from "@/content/pages";
 import { pageMetadata } from "@/lib/metadata";
 import { getProject, nextProject, projects } from "@/content/projects";
@@ -36,7 +33,6 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) notFound();
-  const next = nextProject(slug);
 
   // A project can set its own accent for this page (D2).
   const accent = project.accent
@@ -49,31 +45,24 @@ export default async function FilePage({ params }: PageProps<"/work/[slug]">) {
         as="article"
         path={`/work/${project.slug}`}
         plate={{ ...projectPlate(project), decode: true }}
+        opening={
+          <DataRows
+            bootFrom={3}
+            rows={[
+              ["Role", project.role],
+              ["Focus", project.tools.join(", ")],
+              ["Year", project.year],
+            ]}
+          />
+        }
+        next={nextProject(slug)}
         cta={{
           href: "/contact",
           label: "Start a conversation",
           prompt: "Want to talk about this file?",
         }}
       >
-        <div className="grid grid-cols-1 items-start gap-stack lg:grid-cols-12">
-          <div data-form-plane="left" className="lg:col-span-4">
-            <SpecSheet project={project} />
-          </div>
-          <div data-form-plane="right" className="lg:col-span-8">
-            <FileCover
-              project={project}
-              variant="hero"
-              sizes="(min-width: 1024px) 60vw, calc(100vw - 2rem)"
-              preload
-            />
-          </div>
-        </div>
-
         <FileSections sections={project.sections} />
-
-        <Reveal>
-          <NextFile next={next} />
-        </Reveal>
       </PageShell>
     </div>
   );

@@ -1,15 +1,15 @@
 // Makes each page's poster: a small, soft picture of its own view of the
 // space (D37). It is in the page from the first paint, so the room is there
-// before the live space is, and it stays where that cannot run. The home
-// page's 3D head gets a sharp still of its own, and so do each file
-// (src/content/projects: a cover, and a wide still for its sheet) and each
-// page's share image (src/app/_og): the page's set in the space, large. Run
-// it again when the space or a page's opening changes:
+// before the live space is, and it stays where that cannot run. The solid
+// thing on each page (the head, a chrome object) gets a sharp still of its
+// own, which each file's card uses too (src/content/projects), and each
+// page's share image (src/app/_og) its set in the space, large. Run it again
+// when the space or a page's opening changes:
 //
 //   npm run build && npm run start    (in one terminal)
 //   node scripts/space/build-posters.mjs [http://localhost:3000] [parts]
 //
-// (The parts: "posters", "head", "covers", "share", or some of them with
+// (The parts: "posters", "solids", "share", or some of them with
 // commas; all of them without it.) The pictures come from the site itself,
 // standing still (reduced motion). The posters have the shape of a common
 // browser window. Where the page's slot was in each of them goes into
@@ -37,41 +37,25 @@ const STATIONS = {
 const SHAPES = {
   wide: { width: 1560, height: 730, out: 480, soft: 1.5, dense: 2.4 },
   tall: { width: 390, height: 700, out: 560, soft: 1.3, dense: 4 },
-  cover: { width: 1280, height: 800, out: 1600 },
-  still: { width: 1680, height: 700, out: 2400 },
   share: { width: 1200, height: 630 },
 };
-/**
- * Where a file's set hangs in its two pictures (a CSS inset), and what is
- * left out of it (`skip`). In the wide still it hangs high: the title runs
- * across the picture's foot (FileSheet.tsx).
- */
-const COVERS = {
-  talos: {
-    path: "/work/project-talos",
-    skip: "views frames links",
-    cover: "9% 8% 9% 8%",
-    still: "3% 18% 33% 26%",
-  },
-  nexus: {
-    path: "/work/nexus",
-    skip: "",
-    cover: "10% 6% 12% 8%",
-    still: "2% 17% 27% 25%",
-  },
-  dossier: {
-    path: "/",
-    skip: "",
-    cover: "3% 6% -8% 8%",
-    still: "3% 20% 8% 26%",
-  },
-};
-/** Where the set hangs in a share image: high, and to the right of the
- *  site's name. The title crosses its foot. */
+/** The solid things: whose page, in which windows. The head stands in two
+ *  places in the home page's slot, on a wide and on a narrow window. */
+const SOLIDS = [
+  ["home", "wide", "head-wide"],
+  ["home", "tall", "head-tall"],
+  ["about", "wide", "about-solid"],
+  ["contact", "wide", "contact-solid"],
+  ["project-talos", "wide", "project-talos-solid", "talos"],
+  ["nexus", "wide", "nexus-solid", "nexus"],
+  ["the-dossier", "wide", "the-dossier-solid", "dossier"],
+];
+/** Where a page's ring hangs in its share image (_og/card.tsx): on the right
+ *  half, beside the words. Home's name crosses the whole foot of its image,
+ *  so the head stands above it, in the middle. */
 const SHARE = {
-  home: "2% 6% 14% 40%",
-  "project-talos": "8% 4% 40% 44%",
-  other: "8% 4% 36% 42%",
+  home: "5% 25% 33% 25%",
+  other: "10% 4% 10% 53%",
 };
 
 /**
@@ -166,30 +150,6 @@ async function share() {
   }
 }
 
-/** Each file's pictures, taken larger than they are kept: fine edges. */
-async function covers(name) {
-  await Promise.all(
-    Object.entries(COVERS).map(async ([file, { path, skip, ...rooms }]) => {
-      const page = await open(name, 1.5, skip);
-      try {
-        await hang(page, rooms[name]);
-        await page.goto(base + path, 500);
-        await running(page, path);
-        made.set(
-          `src/content/projects/${file}/${name}.jpg`,
-          await sharp(await picture(page))
-            .removeAlpha()
-            .resize({ width: SHAPES[name].out })
-            .jpeg({ quality: 88, mozjpeg: true })
-            .toBuffer(),
-        );
-      } finally {
-        await page.close();
-      }
-    }),
-  );
-}
-
 /** The page's slot in the window: its middle, and its height. */
 const slotOf = (page) =>
   page.eval(`(() => {
@@ -239,82 +199,104 @@ async function allPosters() {
 }
 
 /**
- * The head's still. The page has no see-through background, so the head is
- * taken twice, on black and on white: where the two agree it is solid, and
- * how far they differ is how much shows through.
+ * Solid things, one after the other. The page has no see-through background,
+ * so each is taken twice, on black and on white: where the two agree it is
+ * solid, and how far they differ is how much shows through.
  */
-async function head(name) {
-  const { dense } = SHAPES[name];
-  const shots = [];
+async function solids(list) {
+  const taken = list.map(() => []);
   for (const skip of ["alone", "alone white"]) {
-    const page = await open(name, dense, skip);
+    const pages = {};
     try {
-      await page.goto(base, 500);
-      await running(page, "/");
-      const slot = await slotOf(page);
-      const side = Math.round(slot.h * 1.15 * dense);
-      // It may reach past the window: more room around it, then cut.
-      const room = side;
-      const { data, info } = await sharp(
-        await sharp(await picture(page))
-          .removeAlpha()
-          .extend({
-            top: room,
-            bottom: room,
-            left: room,
-            right: room,
-            background: skip === "alone" ? "#000" : "#fff",
+      for (const [i, [station, name]] of list.entries()) {
+        const { dense } = SHAPES[name];
+        const page = (pages[name] ??= await open(name, dense, skip));
+        const path = STATIONS[station];
+        await page.goto(base + path, 500);
+        await running(page, path);
+        const slot = await slotOf(page);
+        const side = Math.round(slot.h * 1.15 * dense);
+        // It may reach past the window: more room around it, then cut.
+        const room = side;
+        const { data, info } = await sharp(
+          await sharp(await picture(page))
+            .removeAlpha()
+            .extend({
+              top: room,
+              bottom: room,
+              left: room,
+              right: room,
+              background: skip === "alone" ? "#000" : "#fff",
+            })
+            .toBuffer(),
+        )
+          .extract({
+            left: Math.round(slot.x * dense - side / 2) + room,
+            top: Math.round(slot.y * dense - side / 2) + room,
+            width: side,
+            height: side,
           })
-          .toBuffer(),
-      )
-        .extract({
-          left: Math.round(slot.x * dense - side / 2) + room,
-          top: Math.round(slot.y * dense - side / 2) + room,
-          width: side,
-          height: side,
-        })
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      shots.push({ data, side: info.width });
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        taken[i].push({ data, side: info.width });
+      }
     } finally {
-      await page.close();
+      await Promise.all(Object.values(pages).map((page) => page.close()));
     }
   }
-  const [black, white] = shots;
-  const { side } = black;
-  const all = Buffer.alloc(side * side * 4);
-  for (let i = 0; i < side * side; i++) {
-    let through = 0;
-    for (let k = 0; k < 3; k++)
-      through += (white.data[i * 3 + k] - black.data[i * 3 + k]) / 3;
-    const solid = Math.min(255, Math.max(0, 255 - through));
-    for (let k = 0; k < 3; k++)
-      all[i * 4 + k] = solid
-        ? Math.min(255, (black.data[i * 3 + k] * 255) / solid)
-        : 0;
-    all[i * 4 + 3] = solid;
+  for (const [i, [, , file, project]] of list.entries()) {
+    const [black, white] = taken[i];
+    const { side } = black;
+    const all = Buffer.alloc(side * side * 4);
+    for (let at = 0; at < side * side; at++) {
+      let through = 0;
+      for (let k = 0; k < 3; k++)
+        through += (white.data[at * 3 + k] - black.data[at * 3 + k]) / 3;
+      const solid = Math.min(255, Math.max(0, 255 - through));
+      for (let k = 0; k < 3; k++)
+        all[at * 4 + k] = solid
+          ? Math.min(255, (black.data[at * 3 + k] * 255) / solid)
+          : 0;
+      all[at * 4 + 3] = solid;
+    }
+    const raw = { raw: { width: side, height: side, channels: 4 } };
+    made.set(
+      `${OUT}/${file}.avif`,
+      await sharp(all, raw)
+        .resize(1000)
+        .avif({ quality: 58, effort: 6 })
+        .toBuffer(),
+    );
+    if (!project) continue;
+    // On its card it fills the picture (FileCard.tsx).
+    const cut = await sharp(all, raw)
+      .trim({ background: "#0000", threshold: 24 })
+      .png()
+      .toBuffer();
+    made.set(
+      `src/content/projects/${project}/object.webp`,
+      await sharp(cut)
+        .resize({
+          width: 900,
+          height: 900,
+          fit: "contain",
+          background: "#0000",
+        })
+        .webp({ quality: 88, alphaQuality: 90, effort: 6 })
+        .toBuffer(),
+    );
   }
-  made.set(
-    `${OUT}/head-${name}.avif`,
-    await sharp(all, { raw: { width: side, height: side, channels: 4 } })
-      .resize(1000)
-      .avif({ quality: 58, effort: 6 })
-      .toBuffer(),
-  );
 }
 
 const windows = ["wide", "tall"];
 const wanted = (part) => !only || only.split(",").includes(part);
-// Three browsers at a time are what a small graphics card keeps up with.
-if (wanted("head")) await Promise.all(windows.map(head));
+// Two or three browsers at a time are what a small graphics card keeps up
+// with.
+if (wanted("solids")) await solids(SOLIDS);
 await Promise.all([
   wanted("posters") && allPosters(),
   wanted("share") && share(),
 ]);
-if (wanted("covers")) {
-  await covers("cover");
-  await covers("still");
-}
 
 for (const [file, data] of made) {
   mkdirSync(dirname(file), { recursive: true });

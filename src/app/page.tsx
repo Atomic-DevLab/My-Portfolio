@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageShell } from "@/components/page/PageShell";
-import { PosterTitle, TitleRule } from "@/components/page/PosterTitle";
+import { PosterTitle } from "@/components/page/PosterTitle";
 import { IndexRow } from "@/components/page/IndexRow";
 import { SectionBar } from "@/components/page/SectionBar";
 import { LocalTime } from "@/components/hud/LocalTime";
-import { HeadStill } from "@/components/space/HeadStill";
-import { FileStack } from "@/components/project/FileSheet";
+import { SolidStill } from "@/components/space/SolidStill";
+import { FileCards } from "@/components/project/FileCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { capabilities } from "@/content/capabilities";
@@ -22,8 +22,6 @@ export const metadata: Metadata = pageMetadata({
   path: "/",
 });
 
-/** Home shows the first three capabilities; About shows them all. */
-const SHOWN_CAPABILITIES = 3;
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /*
@@ -51,15 +49,10 @@ export default function HomePage() {
       <section aria-labelledby="hero-title" className="hero">
         <div className="hero-grid">
           <div aria-hidden="true" data-space-slot className="hero-slot">
-            <HeadStill />
+            <SolidStill of="home" />
           </div>
-          <div
-            aria-hidden="true"
-            data-space-text="data"
-            className="hero-band"
-          />
           <PosterTitle id="hero-title" text={site.name} className="hero-name" />
-          <TitleRule className="hero-rule" />
+          <span aria-hidden="true" className="hero-rule" />
           <p
             data-boot-flick
             style={at(2)}
@@ -70,22 +63,10 @@ export default function HomePage() {
           <p
             data-boot-scan
             style={at(1)}
-            className="hero-lead type-lead text-bone"
+            className="hero-lead type-lead text-ash"
           >
             {site.tagline}
           </p>
-          <div
-            data-form-plane="left"
-            data-space-text="words"
-            className="hero-words grid gap-4"
-          >
-            <div data-boot-flick>
-              <Label parts={plates.home.label} />
-            </div>
-            <p data-boot-scan style={at(1)} className="type-body text-ash">
-              {site.intro}
-            </p>
-          </div>
           <div className="hero-actions">
             <ButtonLink href="/work" index="01" data-boot-signal style={at(2)}>
               Explore my work
@@ -100,10 +81,19 @@ export default function HomePage() {
               About me
             </ButtonLink>
           </div>
-          <dl className="hero-facts max-lg:soft-dark max-lg:[--fade-x:var(--spacing-gutter)]">
+          <div
+            aria-hidden="true"
+            data-space-text="words"
+            className="hero-band"
+          />
+          <div data-boot-flick className="hero-label">
+            <Label parts={plates.home.label} />
+          </div>
+          <dl className="hero-facts">
             <div
               data-form-plane="right"
-              className="hero-time lg:soft-dark lg:[--fade-x:var(--spacing-gutter)] lg:[--fade-y:2.5rem]"
+              data-space-text="data"
+              className="hero-time"
             >
               <dt data-boot-flick style={at(11)} className="type-micro">
                 Local time {site.timeZoneLabel}
@@ -116,19 +106,11 @@ export default function HomePage() {
                 <LocalTime zone={false} />
               </dd>
             </div>
-            <div
-              data-boot-flick
-              style={at(12)}
-              className="hero-call lg:soft-dark"
-            >
+            <div data-boot-flick style={at(12)} className="hero-call">
               <dt>Base</dt>
               <dd className="text-bone">{site.base}</dd>
             </div>
-            <div
-              data-boot-flick
-              style={at(13)}
-              className="hero-call lg:soft-dark"
-            >
+            <div data-boot-flick style={at(13)} className="hero-call">
               <dt>Files</dt>
               <dd className="text-bone">{pad(projects.length)}</dd>
             </div>
@@ -142,26 +124,27 @@ export default function HomePage() {
             index="01"
             id="what-i-do"
             title="What I do"
-            tag={`${pad(SHOWN_CAPABILITIES)}//CAPABILITIES`}
+            tag={`${pad(capabilities.length)}//CAPABILITIES`}
           />
+          <p className="section-body section-lead mt-stack type-intro text-bone">
+            {site.intro}
+          </p>
           <ul className="index-list mt-stack">
-            {capabilities
-              .slice(0, SHOWN_CAPABILITIES)
-              .map((capability, index) => (
-                <li key={capability.id}>
-                  <Reveal delay={index * reveal.stagger}>
-                    <IndexRow
-                      href={`/work/${capability.file}`}
-                      number={capability.id}
-                      title={capability.title}
-                      as="h3"
-                      more={`See ${getProject(capability.file)?.title}`}
-                    >
-                      {capability.body}
-                    </IndexRow>
-                  </Reveal>
-                </li>
-              ))}
+            {capabilities.map((capability, index) => (
+              <li key={capability.id}>
+                <Reveal delay={index * reveal.stagger}>
+                  <IndexRow
+                    href={`/work/${capability.file}`}
+                    number={capability.id}
+                    title={capability.title}
+                    as="h3"
+                    more={`See ${getProject(capability.file)?.title}`}
+                  >
+                    {capability.body}
+                  </IndexRow>
+                </Reveal>
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -173,7 +156,7 @@ export default function HomePage() {
             tag={`${pad(featured.length)}//FILES`}
           />
           <div className="mt-stack">
-            <FileStack projects={featured} as="h3" />
+            <FileCards projects={featured} as="h3" />
           </div>
         </section>
       </div>

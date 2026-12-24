@@ -178,10 +178,13 @@ export async function focus({ check, open }) {
     await page.wait(500);
     panes.push(
       await page.eval(`(() => {
-        const shown = [...document.querySelectorAll(".browser > li")].filter((li) => {
-          const { visibility, opacity } = getComputedStyle(li.querySelector(".browser-pane"));
-          return visibility === "visible" && opacity === "1";
-        });
+        // Its object and its summary.
+        const shown = [...document.querySelectorAll(".browser > li")].filter((li) =>
+          [...li.querySelectorAll(".browser-view, .browser-about")].some((part) => {
+            const { visibility, opacity } = getComputedStyle(part);
+            return visibility === "visible" && opacity === "1";
+          }),
+        );
         return shown.length === 1 && shown[0].contains(document.activeElement);
       })()`),
     );

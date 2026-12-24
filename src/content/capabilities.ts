@@ -1,5 +1,4 @@
-// What the owner does, each backed by a real file (D26). Home shows the
-// first three; About shows all four.
+// What the owner does, each backed by a real file (D26). Home shows them.
 
 export type Capability = {
   id: string;

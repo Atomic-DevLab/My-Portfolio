@@ -180,7 +180,7 @@ export function openSpace(
   };
 
   const loadPictures = async () => {
-    for (const id of first<PictureId>(["akira", "dossier", "views"])) {
+    for (const id of first<PictureId>(["akira", "dossier"])) {
       if (closed) return;
       try {
         const blob = await (await fetch(pictures[id])).blob();
@@ -214,9 +214,9 @@ export function openSpace(
     }
   };
 
-  // The head belongs to one page. That page needs it to be complete; from
-  // any other page it is fetched last, for a flight there.
-  const own = station.figure ? loadFigure() : null;
+  // The head belongs to two pages. They need it to be complete; from any
+  // other page it is fetched last, for a flight there.
+  const own = station.figure?.show === "head" ? loadFigure() : null;
   void Promise.all([drawSheets(), loadPictures(), own]).then(() => {
     if (closed) return;
     options.onComplete?.();

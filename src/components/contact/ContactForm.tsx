@@ -13,11 +13,11 @@ import {
 } from "react";
 import { sendMessage } from "@/app/contact/actions";
 import { DecodeText } from "@/components/motion/DecodeText";
-import { Panel } from "@/components/panels/Panel";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { Label } from "@/components/ui/Label";
 import { contact } from "@/content/contact";
+import { bootAt } from "@/lib/choreography";
 import { cn } from "@/lib/cn";
 import {
   fieldNames,
@@ -178,29 +178,32 @@ export function ContactForm({ className }: { className?: string }) {
         ? copy.notice.invalid
         : "";
 
-  return (
-    <Panel corner="triangle" tick="left" className={className}>
-      {/* System voice: decoration that mirrors the state in-world. */}
-      <p aria-hidden="true">
-        <Label
-          parts={[
-            copy.world,
-            <span
-              key={phase}
-              className={cn(phase === "failed" && "text-accent-bright")}
-            >
-              <DecodeText text={copy.phases[phase]} />
-            </span>,
-          ]}
-        />
-      </p>
+  /** System voice: decoration that says the state in the site's own world. */
+  const world = (
+    <p aria-hidden="true">
+      <Label
+        parts={[
+          copy.world,
+          <span
+            key={phase}
+            className={cn(phase === "failed" && "text-accent-bright")}
+          >
+            <DecodeText text={copy.phases[phase]} />
+          </span>,
+        ]}
+      />
+    </p>
+  );
 
+  return (
+    <div data-boot-flick style={bootAt(4)} className={className}>
       {state.status === "received" ? (
-        <div className="mt-8 animate-fade-in motion-safe:animate-swap-in">
+        <div className="animate-fade-in motion-safe:animate-swap-in">
+          {world}
           <h3
             ref={headingRef}
             tabIndex={-1}
-            className="type-heading focus:outline-hidden"
+            className="mt-6 type-title focus:outline-hidden"
           >
             {copy.received.heading}
           </h3>
@@ -225,7 +228,7 @@ export function ContactForm({ className }: { className?: string }) {
           onBlur={(event) => recheck(event, true)}
           noValidate
           aria-label={copy.name}
-          className="mt-8 grid gap-6 sm:grid-cols-2"
+          className="grid gap-5 sm:grid-cols-2"
         >
           <TextField
             id="contact-name"
@@ -271,14 +274,17 @@ export function ContactForm({ className }: { className?: string }) {
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <Button
-              type="submit"
-              aria-disabled={sending || undefined}
-              className="aria-disabled:cursor-progress"
-            >
-              {sending ? copy.sending : copy.submit}
-            </Button>
+          <div className="mt-1 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <Button
+                type="submit"
+                aria-disabled={sending || undefined}
+                className="aria-disabled:cursor-progress"
+              >
+                {sending ? copy.sending : copy.submit}
+              </Button>
+              {world}
+            </div>
             {/* Read aloud as it changes, so it stays in the page even when
                 empty (it just takes no room). "Sending" is already on the
                 button, so that notice is for screen readers only. */}
@@ -298,6 +304,6 @@ export function ContactForm({ className }: { className?: string }) {
           </div>
         </form>
       )}
-    </Panel>
+    </div>
   );
 }

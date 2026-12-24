@@ -38,7 +38,9 @@ export type Section =
       heading: string;
       images: readonly ImageAsset[];
     }
-  | { kind: "code"; heading: string; sample: CodeSample };
+  | { kind: "code"; heading: string; sample: CodeSample }
+  /** The parts something was built from, in the order they came. */
+  | { kind: "steps"; heading: string; items: readonly string[] };
 
 export type Category = "branding" | "software";
 
@@ -47,6 +49,10 @@ export type Project = {
   /** The in-world file ID shown in labels, e.g. "MA-007". */
   fileId: string;
   title: string;
+  /** What it is, in a few plain words: "Brand identity". */
+  kind: string;
+  /** Its object, alone: what stands for the file at a glance. */
+  object?: StaticImageData;
   category: Category;
   /** Short categories shown in the bracket label, e.g. ["Gaming"]. */
   tags: readonly string[];
@@ -57,12 +63,6 @@ export type Project = {
   /** Overrides the accent color on this project's page (D2). */
   accent?: string;
   summary: string;
-  /**
-   * The file's set in the space, large (scripts/space/build-posters.mjs,
-   * "covers"): a cover for the archive and for small screens, and a wide
-   * film still for its sheet. Without them both show the cover below.
-   */
-  picture?: { cover: StaticImageData; still: StaticImageData };
   cover: Cover;
   sections: readonly Section[];
   links?: readonly { label: string; href: string }[];

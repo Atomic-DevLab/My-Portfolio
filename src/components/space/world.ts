@@ -1,5 +1,5 @@
+import type { FigureId } from "./figure";
 import { clamp, random, turn, type Quat, type V3 } from "./math";
-import { PACKED, SHARD_SHEET, shardBox } from "./shards";
 
 /*
   The space behind every page: what hangs where. Plain data and pure
@@ -25,7 +25,6 @@ export const HALF = FOCAL * Math.tan(FOV / 2);
 
 /** The screens drawn in code (screens.ts). */
 export const SHEETS = [
-  "frames",
   "intel",
   "log",
   "files",
@@ -39,14 +38,12 @@ export const SHEETS = [
   "serial",
   "plates",
   "mark",
-  "shards",
   "clock",
 ] as const;
 export type SheetId = (typeof SHEETS)[number];
 
 /** Each screen's size in pixels, which also sets its shape in the space. */
 export const SHEET_SIZE: Record<SheetId, readonly [number, number]> = {
-  frames: [1024, 1024],
   intel: [1024, 640],
   log: [1024, 768],
   files: [1152, 768],
@@ -60,12 +57,11 @@ export const SHEET_SIZE: Record<SheetId, readonly [number, number]> = {
   serial: [256, 1024],
   plates: [1024, 640],
   mark: [1024, 832],
-  shards: [SHARD_SHEET, SHARD_SHEET],
   clock: [1024, 1024],
 };
 
 /** The owner's artwork (assets/). */
-export const PICTURES = ["views", "dossier", "akira"] as const;
+export const PICTURES = ["dossier", "akira"] as const;
 export type PictureId = (typeof PICTURES)[number];
 export type TextureId = SheetId | PictureId;
 
@@ -92,11 +88,6 @@ export type Piece = {
   edge?: -1 | 0 | 1;
   /** Left out on narrow screens, where the page's words begin below. */
   wide?: boolean;
-  /**
-   * Hangs this many times as far away along the resting camera's line of
-   * sight, and as many times as big: the same from there, and only there.
-   */
-  ray?: number;
 };
 
 /** A line between pieces: 45-degree bends, a node at each end. */
@@ -123,8 +114,10 @@ export type Station = {
   /** The slot plane's centre, and the way the station faces. */
   at: V3;
   yaw: number;
-  /** How bright the space stays behind the page's text (0 to 1). */
+  /** How bright the space stays behind the page's text (0 to 1), and on a
+   *  narrow screen, if the text covers all of it there. */
   behind: number;
+  narrow?: number;
   /** The screens that light up when the visitor points at a link here. */
   signs: readonly TextureId[];
   /** The slot's shape (width / height) that the set was arranged for. */
@@ -132,29 +125,21 @@ export type Station = {
   pieces: readonly Piece[];
   edges: readonly Piece[];
   links: readonly Link[];
-  /** The 3D head (figure.ts): its middle, its height, and when it is born. */
-  figure?: { at: V3; size: number; born: number };
+  /** Its solid thing (figure.ts): the 3D head or a chrome object, its
+   *  middle, its height, and when it is born. */
+  figure?: Solid;
+};
+
+export type Solid = {
+  show: FigureId;
+  at: V3;
+  size: number;
+  born: number;
+  /** Left out on narrow screens, like a piece. */
+  wide?: boolean;
 };
 
 const deg = Math.PI / 180;
-
-/** One of the four side portraits: its frame, and the picture in it. */
-function view(index: 0 | 1 | 2 | 3, at: V3, w: number, born: number, yaw = 0) {
-  const column = index % 2;
-  const row = Math.floor(index / 2);
-  const part: Part = [column / 2, row / 2, 0.5, 0.5];
-  return [
-    {
-      show: "views",
-      part,
-      at: [at[0], at[1] + w * 0.082, at[2] - 0.012],
-      w: w * 0.74,
-      yaw,
-      born: born + 0.25,
-    },
-    { show: "frames", part, at, w, yaw, born },
-  ] satisfies Piece[];
-}
 
 /**
  * Hangs the pieces of a set, written down the way they are seen: x, y and
@@ -183,339 +168,123 @@ const home: Station = {
   id: "home",
   at: [0, 0, 0],
   yaw: 0,
-  behind: 0.2,
+  behind: 0,
   signs: ["intel", "log"],
   shape: 1.5,
-  figure: { at: [0, 0, 0], size: 2, born: 0.1 },
-  // The name is the page's word, and the head its picture: the rest of the
-  // set is only a halo and one screen in the distance.
+  figure: { show: "head", at: [0, 0, 0], size: 2, born: 0.1 },
+  // The head is the picture: around it only a ring.
   pieces: [
-    hungAtHome("dial", [0.02, 0.1, -1.3], 2.2, 0.1, {
+    hungAtHome("dial", [0, 0.12, -0.3], 1.9, 0.1, {
       spin: 0.028,
       level: 0.5,
     }),
-    hungAtHome("map", [-1.15, 0.5, -2.7], 1.35, 0.5, {
-      yaw: 20 * deg,
-      level: 0.6,
-    }),
   ],
   edges: [],
   links: [],
 };
 
-const work: Station = {
-  id: "work",
-  at: [21, -3, -17],
-  yaw: -34 * deg,
-  behind: 0.14,
-  signs: ["files", "dossier", "http", "source"],
-  shape: 1.5,
+/**
+ * An inner page's station: on the right one ring, and in it the page's own
+ * object (poster.css, `.stage`). Nothing else is near, so nothing competes
+ * with the words on the left. `object` is how large it is in its slot.
+ */
+const stage = (
+  station: Pick<Station, "id" | "at" | "yaw" | "signs" | "narrow">,
+  show?: FigureId,
+  object = 1.5,
+  wide = false,
+): Station => ({
+  ...station,
+  behind: 0,
+  shape: 1,
   pieces: [
-    hung("files", [-1.0, 0.16, -3.3], 1.4, 0.35, {
-      yaw: 20 * deg,
-      level: 0.55,
-    }),
-    hung("akira", [1.12, 0.52, -2.4], 1.45, 0.25, {
-      yaw: -24 * deg,
-      level: 0.85,
-    }),
-    hung("dossier", [0.04, 0.1, 0], 1.82, 0.1, { yaw: -7 * deg }),
-    hung("http", [-0.62, -0.66, 0.6], 0.92, 0.6, { yaw: 15 * deg }),
-    hung("source", [0.98, -0.64, 0.8], 0.84, 0.75, { yaw: -17 * deg }),
-  ],
-  edges: [],
-  links: [
-    {
-      points: [
-        [-0.72, -0.28, 0],
-        [-0.86, -0.36, 0.3],
-        [-0.86, -0.42, 0.6],
-      ],
-      born: 0.6,
-      signal: true,
-    },
-    {
-      points: [
-        [0.78, -0.34, 0],
-        [0.92, -0.42, 0.5],
-        [0.92, -0.46, 0.8],
-      ],
-      born: 0.8,
-    },
-  ],
-};
-
-const about: Station = {
-  id: "about",
-  at: [-22, 4, -15],
-  yaw: 36 * deg,
-  behind: 0.14,
-  signs: ["links", "intel", "log"],
-  shape: 1.5,
-  pieces: [
-    hung("source", [-1.05, 0.62, -3], 1.3, 0.5, {
-      yaw: 20 * deg,
-      level: 0.7,
-    }),
-    hung("map", [1.2, 0.5, -3.2], 1.5, 0.4, {
-      yaw: -22 * deg,
-      level: 0.7,
-    }),
-    hung("dial", [0.02, 0.02, -1.5], 2.05, 0.1, {
-      spin: -0.03,
-      level: 0.45,
-    }),
-    hung("links", [-0.2, 0.08, 0], 1.62, 0.15, { yaw: -6 * deg }),
-    hung("channels", [-0.66, -0.7, 0.7], 0.8, 0.8, { yaw: 14 * deg }),
-    hung("log", [1.05, -0.6, 0.6], 0.82, 0.65, { yaw: -14 * deg }),
-  ],
-  edges: [],
-  links: [
-    {
-      points: [
-        [0.5, -0.46, 0],
-        [0.58, -0.54, 0.3],
-        [0.66, -0.54, 0.6],
-      ],
-      born: 0.6,
-      signal: true,
-    },
-    {
-      points: [
-        [-0.7, -0.4, 0],
-        [-0.84, -0.5, 0.4],
-        [-0.9, -0.5, 0.7],
-      ],
-      born: 0.8,
-    },
-  ],
-};
-
-const contact: Station = {
-  id: "contact",
-  at: [3, 12, -34],
-  yaw: 6 * deg,
-  behind: 0.14,
-  signs: ["map", "clock", "channels"],
-  shape: 1.5,
-  pieces: [
-    hung("map", [-1.1, 0.56, -3.1], 1.4, 0.5, {
-      yaw: 20 * deg,
-      level: 0.7,
-    }),
-    hung("log", [1.3, 0.62, -3], 1.2, 0.55, {
-      yaw: -22 * deg,
-      level: 0.65,
-    }),
-    hung("dial", [0, 0.02, -1.1], 2.2, 0.3, { spin: 0.05, level: 0.5 }),
-    hung("clock", [0, 0.02, 0], 1.7, 0.1, { yaw: -5 * deg }),
-    hung("channels", [0.98, -0.66, 0.7], 0.9, 0.65, { yaw: -12 * deg }),
-    hung("serial", [-1.02, 0.3, 0.5], 0.24, 0.8, {
-      yaw: 16 * deg,
-      level: 0.8,
-    }),
-  ],
-  edges: [
-    {
-      show: "plates",
-      edge: 1,
-      at: [0.3, 1.9, 5.3],
-      w: 2.4,
-      yaw: -26 * deg,
-      level: 0.4,
-      born: 0.8,
-    },
-  ],
-  links: [
-    {
-      points: [
-        [0.6, -0.36, 0],
-        [0.7, -0.46, 0.4],
-        [0.7, -0.52, 0.7],
-      ],
-      born: 0.6,
-      signal: true,
-    },
-  ],
-};
-
-/** The Talos mark, `w` slot units wide, as shards that line up at rest. */
-function mark(x: number, y: number, w: number, born: number): Piece[] {
-  return PACKED.map((shard, i) => {
-    const box = shardBox(shard);
-    return {
-      show: "shards",
-      part: [
-        shard.x / SHARD_SHEET,
-        shard.y / SHARD_SHEET,
-        shard.w / SHARD_SHEET,
-        shard.h / SHARD_SHEET,
-      ],
-      at: [x + (box.x * w) / 2, y + (box.y * w) / 2, 0],
-      w: (box.w * w) / 2,
-      ray: shard.ray,
-      born: born + (i % 9) * 0.07,
-    };
-  });
-}
-
-const talosFile: Station = {
-  id: "project-talos",
-  at: [40, 2, -31],
-  yaw: -58 * deg,
-  behind: 0.14,
-  signs: ["dossier", "akira", "mark"],
-  shape: 1.5,
-  pieces: [
-    hung("dossier", [1.2, 0.5, -3.4], 1.5, 0.45, {
-      yaw: -22 * deg,
-      level: 0.7,
-    }),
-    hung("intel", [-1.16, 0.44, -3.2], 1.2, 0.4, {
-      yaw: 20 * deg,
-      level: 0.6,
-    }),
-    hung("dial", [0, 0, -1.4], 2.1, 0.2, { spin: -0.035, level: 0.5 }),
-    ...mark(0, 0.02, 1.72, 0.1),
-    ...view(2, [1.06, -0.58, 0.7], 0.5, 0.7, -14 * deg),
-    ...view(0, [-1.02, -0.58, 0.6], 0.48, 0.85, 14 * deg),
-  ],
-  edges: [
-    {
-      show: "plates",
-      edge: 1,
-      at: [0.3, 1.8, 5.2],
-      w: 2.4,
-      yaw: -28 * deg,
-      level: 0.4,
-      born: 0.8,
-    },
-  ],
-  links: [
-    {
-      points: [
-        [0.42, -0.34, 0],
-        [0.62, -0.52, 0.4],
-        [0.9, -0.52, 0.7],
-      ],
-      born: 0.7,
-      signal: true,
-    },
-    {
-      points: [
-        [-0.42, -0.34, 0],
-        [-0.6, -0.52, 0.4],
-        [-0.84, -0.52, 0.6],
-      ],
-      born: 0.85,
-    },
-  ],
-};
-
-const nexusFile: Station = {
-  id: "nexus",
-  at: [36, -9, -40],
-  yaw: -40 * deg,
-  behind: 0.14,
-  signs: ["pool", "http"],
-  shape: 1.5,
-  pieces: [
-    hung("links", [-1.1, 0.5, -3.2], 1.4, 0.5, {
-      yaw: 20 * deg,
-      level: 0.7,
-    }),
-    hung("files", [1.26, 0.56, -3.2], 1.3, 0.45, {
-      yaw: -22 * deg,
-      level: 0.7,
-    }),
-    hung("dial", [0.1, 0.05, -1.6], 2.0, 0.2, { spin: 0.03, level: 0.4 }),
-    hung("pool", [0.06, 0.1, 0], 1.95, 0.1, { yaw: -7 * deg }),
-    hung("http", [-0.7, -0.74, 0.7], 0.8, 0.6, { yaw: 14 * deg }),
-    hung("serial", [1.26, -0.44, 0.6], 0.22, 0.8, {
-      yaw: -18 * deg,
-      level: 0.8,
+    hung("dial", [0, 0, -0.1], 1.96, 0.1, {
+      spin: 0.028,
+      level: 0.5,
+      wide,
     }),
   ],
   edges: [],
-  links: [
-    {
-      points: [
-        [-0.7, -0.34, 0],
-        [-0.84, -0.42, 0.4],
-        [-0.84, -0.46, 0.7],
-      ],
-      born: 0.7,
-      signal: true,
-    },
-    {
-      points: [
-        [0.94, -0.3, 0],
-        [1.12, -0.42, 0.4],
-        [1.2, -0.42, 0.6],
-      ],
-      born: 0.85,
-    },
-  ],
-};
+  links: [],
+  figure: show && { show, at: [0, 0, 0], size: object, born: 0.1, wide },
+});
 
-const dossierFile: Station = {
-  id: "the-dossier",
-  at: [26, 9, -46],
-  yaw: -18 * deg,
-  behind: 0.14,
-  signs: ["source", "map", "files"],
-  shape: 1.5,
-  pieces: [
-    hung("files", [-1.1, 0.52, -3.2], 1.4, 0.5, {
-      yaw: 20 * deg,
-      level: 0.7,
-    }),
-    hung("dossier", [1.26, 0.54, -3], 1.4, 0.45, {
-      yaw: -22 * deg,
-      level: 0.75,
-    }),
-    hung("map", [0.04, 0.06, 0], 1.84, 0.1, { yaw: -7 * deg }),
-    hung("source", [-0.7, -0.74, 0.7], 0.8, 0.6, { yaw: 14 * deg }),
-    hung("log", [1.14, -0.62, 0.6], 0.74, 0.75, { yaw: -14 * deg }),
-  ],
-  edges: [
-    {
-      show: "plates",
-      edge: 1,
-      at: [0.3, 1.8, 5.2],
-      w: 2.4,
-      yaw: -28 * deg,
-      level: 0.4,
-      born: 0.8,
-    },
-  ],
-  links: [
-    {
-      points: [
-        [-0.68, -0.4, 0],
-        [-0.82, -0.48, 0.4],
-        [-0.82, -0.52, 0.7],
-      ],
-      born: 0.7,
-      signal: true,
-    },
-  ],
-};
+// The current file's object stands here (engine.ts, `file`); this is the
+// first one's. On a narrow screen every file has its own picture.
+const work = stage(
+  {
+    id: "work",
+    at: [21, -3, -17],
+    yaw: -34 * deg,
+    narrow: 0.4,
+    signs: ["files", "dossier", "http", "source"],
+  },
+  "talos",
+  1.62,
+  true,
+);
 
-const lost: Station = {
+const about = stage(
+  {
+    id: "about",
+    at: [-22, 4, -15],
+    yaw: 36 * deg,
+    signs: ["links", "intel", "log"],
+  },
+  "monogram",
+  1.56,
+);
+
+const contact = stage(
+  {
+    id: "contact",
+    at: [3, 12, -34],
+    yaw: 6 * deg,
+    signs: ["map", "clock", "channels"],
+  },
+  "clock",
+  1.3,
+);
+
+const talosFile = stage(
+  {
+    id: "project-talos",
+    at: [40, 2, -31],
+    yaw: -58 * deg,
+    signs: ["dossier", "akira", "mark"],
+  },
+  "talos",
+  1.62,
+);
+
+const nexusFile = stage(
+  {
+    id: "nexus",
+    at: [36, -9, -40],
+    yaw: -40 * deg,
+    signs: ["pool", "http"],
+  },
+  "server",
+  1.5,
+);
+
+const dossierFile = stage(
+  {
+    id: "the-dossier",
+    at: [26, 9, -46],
+    yaw: -18 * deg,
+    signs: ["source", "map", "files"],
+  },
+  "head",
+  1.62,
+);
+
+const lost = stage({
   id: "lost",
   at: [-6, -16, -26],
   yaw: 12 * deg,
-  behind: 0.14,
   signs: [],
-  shape: 1.5,
-  pieces: [
-    hung("dial", [0, 0, -1.2], 2.2, 0.1, { spin: 0.04, level: 0.6 }),
-    hung("map", [0.04, 0.02, 0], 1.7, 0.2, { yaw: -7 * deg }),
-  ],
-  edges: [],
-  links: [],
-};
+});
 
 export const stations: Record<StationId, Station> = {
   home,
@@ -555,8 +324,8 @@ export type Slot = { x: number; y: number; w: number; h: number };
 
 /**
  * Where a page's slot will be, until the page itself is there to measure:
- * the same sums as in poster.css (`.hero-slot`, `.page-head-slot`), so a
- * set that forms during a flight does not move when its page lands.
+ * the same sums as in poster.css (`.hero-slot`, `.stage-slot`), so a set
+ * that forms during a flight does not move when its page lands.
  */
 export function expectedSlot(
   id: StationId,
@@ -571,15 +340,15 @@ export function expectedSlot(
     return id === "home"
       ? {
           x: 0,
-          y: top + 0.5 * rem,
+          y: top + 2.25 * rem,
           w: width,
-          h: Math.min(height * 0.54, width * 1.12) - 0.5 * rem,
+          h: Math.min(height * 0.49, width * 1.04) + 1.5 * rem,
         }
       : {
           x: 0,
-          y: top + rem,
+          y: top + 0.5 * rem,
           w: width,
-          h: clamp(height * 0.36, 13 * rem, 24 * rem),
+          h: Math.min(height * 0.42, width * 0.96),
         };
   // The page's margin, and the room between its margins.
   const gutter = clamp(0.25 * rem + width * 0.035, rem, 3 * rem);
@@ -587,17 +356,18 @@ export function expectedSlot(
   const room = width - margin * 2;
   if (id === "home")
     return {
-      x: margin + room * 0.26,
-      y: top + 0.625 * rem,
+      x: margin + room * 0.2,
+      y: top + 0.75 * rem,
       w: room * 0.6,
-      h: clamp(height - top, 34 * rem, 60 * rem) - 7.625 * rem,
+      h: clamp(height - top, 34 * rem, 60 * rem) - 9.75 * rem,
     };
-  const x = margin + room * 0.3;
+  const tall = clamp(height - top, 38 * rem, 60 * rem);
+  const side = Math.min(room * 0.46, tall - 3.5 * rem);
   return {
-    x,
-    y: top + 0.5 * rem,
-    w: width * 0.98 - x,
-    h: Math.min(37 * rem, height * 0.76) - 11.5 * rem,
+    x: margin + room * 0.75 - side / 2 + 1.5 * rem,
+    y: top + (tall - side) / 2,
+    w: side,
+    h: side,
   };
 }
 
@@ -623,7 +393,7 @@ export const GALLERY = {
       speed: 0.028,
       screens: [
         { show: "files", w: 4.6, level: 0.62 },
-        { show: "akira", w: 5.4, level: 0.28 },
+        { show: "akira", w: 5.4, level: 0.2 },
         { show: "http", w: 4.4, level: 0.62 },
         { show: "map", w: 4.4, level: 0.62 },
         { show: "log", w: 4.4, level: 0.62 },
@@ -636,9 +406,9 @@ export const GALLERY = {
         { show: "pool", w: 4.8, level: 0.62 },
         { show: "clock", w: 3.6, level: 0.62 },
         { show: "intel", w: 4.4, level: 0.62 },
-        { show: "mark", w: 3.8, level: 0.5 },
+        { show: "channels", w: 4.4, level: 0.62 },
         { show: "links", w: 4.6, level: 0.62 },
-        { show: "akira", w: 5.2, level: 0.28 },
+        { show: "akira", w: 5.2, level: 0.2 },
       ],
     },
   ],

@@ -48,6 +48,7 @@ export const end = (span: Span) => span.start + span.duration;
  * - shell, close: the fill extrudes down from that line with the side
  *   edges; the bottom edge and the cut corners close it.
  * - slice: headings converge from soft slices and pull into focus.
+ * - object: a page's object comes out of the dark, in its ring.
  * - flick: small parts power on, in an uneven cascade (--bi, `place`);
  *   rows draw their line lit, then their text powers on (`rowGap` later).
  * - scan: paragraphs fade up; images in a frame come up under a
@@ -65,6 +66,7 @@ export const boot = {
   shell: { start: 300, duration: 560 },
   close: { start: 760, duration: 240 },
   slice: { start: 420, duration: 760 },
+  object: { start: 240, duration: 960 },
   flick: { start: 520, duration: 320 },
   /** Between two places of a cascade (--bi). */
   stagger: 70,

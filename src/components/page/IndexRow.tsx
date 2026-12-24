@@ -20,15 +20,19 @@ export function IndexRow({
   as,
   children,
   more,
+  stacked = true,
 }: {
   href: string;
-  /** Real data: the item's own number, or its file ID. */
+  /** Real data: the item's own number, its file ID, or where it is. */
   number: string;
   title: string;
   as?: "h2" | "h3" | "span";
-  children: string;
-  /** Where the link leads, in plain words, e.g. "See Project Talos". */
-  more: string;
+  children?: string;
+  /** Where the link leads, in plain words, e.g. "See Project Talos", unless
+   *  the title says it. */
+  more?: string;
+  /** One word on each line; otherwise the title stands in one line. */
+  stacked?: boolean;
 }) {
   return (
     <Link
@@ -40,13 +44,15 @@ export function IndexRow({
       </span>
       <ListTitle
         as={as}
-        stacked
-        title={fitTitle(title, "plain")}
+        stacked={stacked}
+        title={fitTitle(title)}
         className="index-row-title"
       />
       <span className="index-row-text">
-        <span className="block type-body text-ash">{children}</span>
-        <span className="index-row-more type-control">{more}</span>
+        {children && (
+          <span className="block type-body text-ash">{children}</span>
+        )}
+        {more && <span className="index-row-more type-control">{more}</span>}
       </span>
       <Arrow className="index-row-arrow" />
     </Link>

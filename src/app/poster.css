@@ -43,43 +43,20 @@
 }
 
 /* ---------------------------------------------------------------------
-   A page's title, and the hairline it stands on (PosterTitle.tsx)
+   A page's title (PosterTitle.tsx)
    --------------------------------------------------------------------- */
-
-.poster {
-  /* A thin dark edge, painted under the letters: it keeps them apart from
-     whatever hangs behind them, even when that is as white as they are. */
-  -webkit-text-stroke: 0.05em var(--color-void);
-  paint-order: stroke fill;
-}
 
 .poster > .fitted-line {
   --born: calc(var(--line) * var(--boot-block) * var(--boot-pace));
 }
 
-.title-rule {
-  position: relative;
-  display: block;
-  height: 1px;
-  background-color: var(--color-line-strong);
-}
-
-.title-rule::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 0;
-  width: 4rem;
-  height: 3px;
-  background-color: var(--color-accent);
-}
-
 /* ---------------------------------------------------------------------
    The home page's first screen
 
-   The figure stands in the middle of the room (data-space-slot), and the
-   name crosses it. The words hang at the top left and the time at the top
-   right; halfway down, two lines point at the figure from both sides.
+   One figure, in the middle, with nothing across it: it comes out of the
+   dark, and the dark is where the words are. Under it the name, in one thin
+   line from margin to margin, and then what he does and where to go. At eye
+   level two lines point at the figure, with the operator's real data.
    --------------------------------------------------------------------- */
 
 .hero {
@@ -89,54 +66,49 @@
 }
 
 .hero-grid {
-  --slot-h: min(54svh, 112vw);
+  --slot-h: min(49svh, 104vw);
+  /* The figure's slot starts under the label. */
+  --slot-top: 2.25rem;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-  /* The name crosses the figure's foot. */
-  padding-top: calc(var(--slot-h) - 2.5rem);
+  padding-top: calc(var(--slot-h) + var(--slot-top));
 }
 
 .hero-slot {
   position: absolute;
   z-index: -1;
   inset-inline: calc((100% - 100vw) / 2);
-  top: 0.5rem;
-  height: calc(var(--slot-h) - 0.5rem);
+  top: var(--slot-top);
+  height: calc(var(--slot-h) + 1.5rem);
   pointer-events: none;
   container-type: size;
   /* The head's still is wider than a phone. */
   overflow-x: clip;
 }
 
-/* On a phone everything stands in one column. The space goes dark behind
-   the name and what follows it, down to the last line of the lead. */
+/* The dark the words stand on. */
 .hero-band {
-  grid-area: 1 / 1 / 5 / 2;
-}
-
-.hero-name {
-  grid-area: 1 / 1;
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--slot-h) + var(--slot-top)) calc((100% - 100vw) / 2) 0;
+  pointer-events: none;
 }
 
 .hero-rule {
-  grid-area: 2 / 1;
-}
-
-.hero-role {
-  grid-area: 3 / 1;
-}
-
-/* One sentence to a line. */
-.hero-lead {
-  grid-area: 4 / 1;
-  max-width: 15em;
+  height: 1px;
+  background-color: var(--color-line-strong);
 }
 
 .hero-actions {
   display: grid;
   gap: 0.5rem;
+}
+
+.hero-label {
+  position: absolute;
+  top: 1rem;
 }
 
 .hero-facts {
@@ -153,9 +125,7 @@
   color: var(--color-steel);
 }
 
-/* A line of data that points at the figure: a small node at its end. Line
-   and node are drawn over the soft dark behind the words, which would cover
-   the element's own border. */
+/* A line of data that points at the figure: a small node at its end. */
 .hero-call {
   @apply type-micro;
   position: relative;
@@ -192,30 +162,44 @@
 
 @media (width >= 64rem) {
   .hero-grid {
-    grid-template-columns: var(--spacing-step) 19rem minmax(0, 1fr) auto;
+    /* The first screen, the figure's slot in it, and the ring round the
+       figure (world.ts: 1.9 slot halves wide, its middle 0.12 up). */
+    --stage: clamp(34rem, 100svh - var(--spacing-plate), 60rem);
+    --slot-h: calc(var(--stage) - 9.75rem);
+    --ring: calc(var(--slot-h) * 0.475);
+    --eye: calc(0.75rem + var(--slot-h) * 0.44);
+    grid-template-columns:
+      minmax(var(--spacing-step), max-content) minmax(0, 1fr)
+      auto;
     grid-template-rows: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
-      "words words . time"
-      "base base . files"
-      "name name name name"
-      "rule rule rule rule"
-      "role lead . actions";
+      "label . time"
+      ". . ."
+      "name name name"
+      "rule rule rule"
+      "role lead actions";
     gap: 0;
-    min-height: clamp(34rem, 100svh - var(--spacing-plate), 60rem);
+    min-height: var(--stage);
     padding-block: min(var(--spacing-stack), 4svh) min(2.25rem, 4.5svh);
   }
 
+  /* The figure stands in the exact middle, a little lower than its place:
+     its neck is in the dark. */
   .hero-slot {
-    top: 0.625rem;
-    bottom: 7rem;
-    left: 26%;
-    right: 14%;
-    height: auto;
+    top: 0.75rem;
+    left: 20%;
+    right: 20%;
+    height: var(--slot-h);
   }
 
-  /* Behind the name and the credits. */
   .hero-band {
-    grid-area: 3 / 1 / -1 / -1;
+    inset: auto calc((100% - 100vw) / 2) 0;
+    height: 12.5rem;
+  }
+
+  .hero-label {
+    position: static;
+    grid-area: label;
   }
 
   .hero-name {
@@ -224,43 +208,35 @@
 
   .hero-rule {
     grid-area: rule;
-    margin-top: 1.5rem;
+    margin-top: 1.75rem;
   }
 
   .hero-role {
     grid-area: role;
+    align-self: center;
     margin-top: 1.5rem;
-    /* One word to a line, their first strokes on the margin. */
-    width: min-content;
-    margin-inline-start: -0.058em;
+    padding-inline-end: 1.5rem;
+    white-space: nowrap;
   }
 
   .hero-lead {
     grid-area: lead;
-    margin-top: 1.375rem;
+    align-self: center;
+    max-width: 28rem;
+    margin-top: 1.5rem;
   }
 
   .hero-actions {
     grid-area: actions;
     grid-template-columns: auto;
-    align-self: end;
     gap: 0.625rem;
-    /* One above the other they are higher than the words beside them. */
-    margin-top: 1.375rem;
-  }
-
-  /* Beside the figure, not across its face. */
-  .hero-words {
-    grid-area: words;
-    max-width: min(26rem, 34cqi);
+    margin-top: 1.5rem;
   }
 
   .hero-facts {
     display: contents;
   }
 
-  /* No wider than its own words: the column is as wide as the two buttons
-     further down, and the dark behind the time would reach the figure. */
   .hero-time {
     grid-area: time;
     display: grid;
@@ -277,15 +253,16 @@
   }
 
   .hero-call {
-    grid-area: base;
-    align-self: center;
-    width: 22cqi;
+    position: absolute;
+    left: 0;
+    bottom: calc(100% - var(--eye));
+    width: calc(50cqi - var(--ring) - 0.75rem);
   }
 
   .hero-call:last-child {
-    grid-area: files;
+    left: auto;
+    right: 0;
     flex-direction: row-reverse;
-    justify-self: end;
   }
 
   .hero-call:last-child > dd::after {
@@ -302,89 +279,157 @@
 }
 
 /* ---------------------------------------------------------------------
-   An inner page's opening (PageHead.tsx)
+   An inner page's stage (Stage.tsx)
 
-   The page's own set of screens fills the room; under it, across the page,
-   the title, its line and the credits.
+   All that is read or used stands on the left, and on the right, as high as
+   the screen, hangs one object in its ring. Nothing crosses the middle. On
+   a narrow screen the object stands above the words. (world.ts,
+   expectedSlot(), does the same sums.)
    --------------------------------------------------------------------- */
 
-.page-head {
+.stage {
+  --slot-h: min(42svh, 96vw);
   container-type: inline-size;
   position: relative;
   /* Up under the header: main starts one block below it. */
   margin-top: calc(-1 * var(--spacing-stack));
+  padding-top: calc(var(--slot-h) + 1.25rem);
 }
 
-.page-head-words {
-  --set-h: clamp(13rem, 36svh, 24rem);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  padding-top: var(--set-h);
-}
-
-.page-head-slot {
+.stage-slot {
   position: absolute;
   z-index: -1;
-  inset-inline: calc((100% - 100vw) / 2);
-  top: 1rem;
-  height: clamp(13rem, 36svh, 24rem);
+  inset: 0.5rem calc((100% - 100vw) / 2) auto;
+  height: var(--slot-h);
+  container-type: size;
   pointer-events: none;
 }
 
-.page-head-credits {
-  position: relative;
+/* In the archive every file has its own picture on a narrow screen, and
+   nothing hangs here; the space still has to know where the page is. */
+.stage:has(> .stage-slot-wide) {
+  padding-top: 1.75rem;
+}
+
+.stage-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.375rem;
+  margin-bottom: 1.75rem;
 }
 
-.page-head-credits > p {
-  grid-column: 1 / -1;
+.stage-head > p {
+  max-width: 43rem;
+  margin-top: 0.5rem;
 }
 
-/* Beside the label, over the lead. */
-.page-head-number {
-  grid-area: 1 / 2;
+.stage-opening {
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-opening > .browser-block {
+  flex: 1;
+}
+
+/* One line in small letters under the ring. */
+.stage-note {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+  color: var(--color-bone);
+}
+
+/* Large thin figures in the ring. */
+.stage-number {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-family: var(--font-title);
+  font-size: 34cqh;
+  font-weight: var(--title-weight);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--color-bone);
 }
 
 @media (width >= 64rem) {
-  .page-head-words {
-    align-content: end;
-    gap: 1.5rem;
-    min-height: min(37rem, 76svh);
+  .stage {
+    --words: 50cqi;
+    --stage: clamp(38rem, 100svh - var(--spacing-plate), 60rem);
+    min-height: var(--stage);
+  }
+
+  .stage,
+  .stage:has(> .stage-slot-wide) {
     padding-top: 0;
   }
 
-  .page-head-slot {
-    top: 0.5rem;
-    left: 30%;
-    right: calc((100% - 100vw) / 2 + 2vw);
-    height: calc(100% - 11.5rem);
+  .stage-words {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: var(--words);
+    min-height: var(--stage);
+    padding-block: min(2rem, 4svh) min(2.25rem, 4.5svh);
   }
 
-  .page-head-credits {
-    grid-template-columns: var(--spacing-step) minmax(0, 36rem) minmax(0, 1fr);
-    gap: 0;
-    min-height: 5.5rem;
+  /* A title has the words' half to itself. */
+  .stage-head {
+    --room: 50cqi;
   }
 
-  .page-head-credits > * {
-    grid-row: 1;
+  /* A file's facts stand at the foot of the screen, like credits. */
+  .stage-opening > dl {
+    margin-top: auto;
   }
 
-  .page-head-credits > :first-child {
-    padding-inline-end: 1.5rem;
+  /* The object's square, in the middle of the right half. */
+  .stage-slot,
+  .browser-view {
+    --side: min(46cqi, var(--stage) - 3.5rem);
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inset: calc((var(--stage) - var(--side)) / 2)
+      calc((50cqi - var(--side)) / 2 - 1.5rem) auto auto;
+    width: var(--side);
+    height: var(--side);
+    pointer-events: none;
   }
 
-  .page-head-credits > p {
-    grid-column: 2;
+  .stage-note {
+    bottom: -0.875rem;
   }
 
-  .page-head-number {
-    grid-column: 3;
-    justify-self: end;
-    margin-inline-end: -0.045em;
+  .stage-number {
+    display: grid;
+  }
+}
+
+/* A laptop's window is wide and low: everything a page opens with still
+   fits in it. */
+@media (width >= 64rem) and (height < 52rem) {
+  .stage-head {
+    gap: 1.125rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .stage-head > p {
+    margin-top: 0.25rem;
+    font-size: calc(var(--text-body) * 0.75 / var(--title-cap));
+    max-width: none;
+  }
+
+  .stage .browser-room {
+    margin-top: 1rem;
+  }
+}
+
+/* The live object stands where the archive's picture is (Archive.tsx). */
+@media (width >= 64rem) {
+  :root[data-space="on"] .browser-view {
+    opacity: 0;
   }
 }
 
@@ -402,6 +447,10 @@
 
 .section-bar > :is(h2, h3) {
   grid-column: 1 / -1;
+}
+
+.section-lead {
+  max-width: 58rem;
 }
 
 /* The figure's first stroke stands on the margin. */
@@ -429,32 +478,44 @@
   }
 }
 
-/* A section of a case study that is words alone (FileSections.tsx): on a
-   wide screen they stand beside their title, in the page's right half,
-   where the second of two open columns starts too. */
-@media (width >= 80rem) {
-  .file-words {
-    display: grid;
-    grid-template-columns: calc((100% + var(--spacing-step) - 3rem) / 2) minmax(
-        0,
-        1fr
-      );
-    column-gap: 3rem;
-    align-items: start;
-  }
+/* A section of a case study (FileSections.tsx) in two halves, on the same
+   middle line as the stage: its title, and what it says. */
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-stack) 3rem;
+}
 
-  .file-words > .section-body {
-    margin-inline-start: 0;
+@media (width >= 64rem) {
+  .file-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  /* A long title may use some of the gap; one of two lines keeps its number
-     beside the first. */
-  .file-words > :first-child {
-    margin-inline-end: -2rem;
-  }
+/* What something was built from, one part on each line. */
+.file-steps {
+  display: grid;
+  column-gap: 3rem;
+  border-bottom: 1px solid var(--color-line-strong);
+}
 
-  .file-words .section-bar {
-    align-items: first baseline;
+.file-steps > li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: 0.6875rem;
+  border-top: 1px solid var(--color-line-strong);
+}
+
+/* Three short things side by side. */
+.trio {
+  display: grid;
+  gap: 2rem 3rem;
+}
+
+@media (width >= 48rem) {
+  .trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -466,8 +527,8 @@
    --------------------------------------------------------------------- */
 
 .ending {
-  /* The footer's height: four rows on a phone, one on a wide screen. */
-  --footer: 24rem;
+  /* The footer's height: a few rows on a phone, one on a wide screen. */
+  --footer: 13rem;
   container-type: inline-size;
   display: grid;
   align-content: center;
@@ -538,7 +599,7 @@
 
 @media (width >= 64rem) {
   .ending {
-    --footer: 11.75rem;
+    --footer: 5rem;
   }
 }
 
@@ -663,284 +724,141 @@
 }
 
 /* ---------------------------------------------------------------------
-   A file as a sheet of the dossier, and the stack (FileSheet.tsx)
-
-   A sheet is a folder with a tab, and what lies in it is a film's title
-   card in small: the picture across the whole sheet, the title in one line
-   over its foot, on a hairline, and the credits under that.
+   The files as cards (FileCard.tsx): three side by side, like the figures
+   of a game's choice screen. One object each, alone and in one light, and
+   under it what it is. Object and words never touch.
    --------------------------------------------------------------------- */
 
-.file-sheet {
-  --strip: 3rem;
+.file-cards {
+  display: grid;
+  gap: 1rem;
+}
+
+.file-card {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
+  height: 100%;
   color: var(--color-bone);
   text-decoration: none;
 }
 
-.file-sheet-strip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 1rem;
-  height: var(--strip);
-  padding-inline-end: 2.5rem;
+.file-card-id {
+  position: absolute;
+  top: 1.125rem;
+  left: 1.375rem;
+  color: var(--color-steel);
 }
 
-/* The tab's far end falls at 45 degrees over the strip's height. */
-.file-sheet-tab {
+/* A little light in the air behind the object: it stands out from the dark
+   as the head does in the room. */
+.file-card-object {
+  position: relative;
   display: grid;
   place-items: center;
-  align-self: stretch;
-  flex: none;
-  padding-inline: 1.25rem calc(var(--strip) * 0.5 + 1.25rem);
-  background-color: var(--color-bone);
-  color: var(--color-void);
-  clip-path: polygon(0 0, calc(100% - var(--strip)) 0, 100% 100%, 0 100%);
-}
-
-.file-sheet-body {
-  container-type: inline-size;
-  position: relative;
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.file-sheet-cover {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  /* It leaves the sheet's own edge lines free. */
-  margin-inline: 1px;
-  background-color: var(--color-void);
-}
-
-/* It fills its place and never asks for more: the sheet sets the height. */
-.file-sheet-cover > * {
-  position: absolute;
-  inset: 0;
-}
-
-/* The picture sinks into the sheet towards its foot, where the words are. */
-.file-sheet-cover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-    to top,
-    var(--color-panel),
-    transparent 40%
+  height: clamp(15rem, 48svh, 24rem);
+  margin: 1px;
+  background-image: radial-gradient(
+    50% 46% at 50% 46%,
+    rgb(46 47 52 / 0.75),
+    transparent
   );
-  pointer-events: none;
 }
 
-.file-sheet-words {
-  --room: calc(100cqi - 2 * var(--spacing-panel));
-  position: relative;
+.file-card-object > img {
+  width: auto;
+  height: 84%;
+  object-fit: contain;
+  mask-image: linear-gradient(to bottom, #000 74%, transparent 96%);
+}
+
+.file-card-words {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.125rem;
-  margin-top: -1.5rem;
-  padding: 0 var(--spacing-panel) var(--spacing-panel);
+  gap: 0.375rem;
+  padding-inline: 1.375rem;
 }
 
-.file-sheet-credits {
-  display: grid;
-  gap: 1.25rem;
+.file-card-words > .type-title {
+  font-size: min(1.75rem, (100cqi - 2.75rem) / var(--fit));
+  line-height: 1.2;
 }
 
-.file-sheet:is(:hover, :focus-visible) .file-sheet-arrow {
+.file-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.125rem 1.375rem 0;
+  padding-block: 1rem 1.125rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.file-card:is(:hover, :focus-visible) .file-card-arrow {
   color: var(--color-accent);
-  transform: translateX(0.5rem);
-}
-
-.file-stack > li + li {
-  margin-top: 1.5rem;
+  transform: translateX(0.375rem);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"]) .file-sheet-arrow {
+  :root:not([data-motion="reduced"]) .file-card-object > img {
+    transition: transform var(--duration-scene) var(--ease-out-expo);
+  }
+
+  :root:not([data-motion="reduced"])
+    .file-card:is(:hover, :focus-visible)
+    .file-card-object
+    > img {
+    transform: scale(1.05);
+  }
+
+  :root:not([data-motion="reduced"]) .file-card-arrow {
     transition:
       transform var(--duration-control) var(--ease-out-strong),
       color var(--duration-control) linear;
   }
 }
 
-@media (width >= 64rem) {
-  .file-sheet {
-    height: clamp(27rem, 70svh, 40rem);
-  }
-
-  .file-sheet-strip {
-    gap: 1.5rem;
-  }
-
-  .file-sheet-body {
-    align-items: end;
-  }
-
-  .file-sheet-cover {
-    position: absolute;
-    inset: 0 6px 6px 1px;
-    aspect-ratio: auto;
-    margin: 0;
-  }
-
-  .file-sheet-cover::after {
-    background-image: linear-gradient(
-      to top,
-      var(--color-panel) 12%,
-      color-mix(in srgb, var(--color-panel) 78%, transparent) 30%,
-      transparent 62%
-    );
-  }
-
-  .file-sheet-words {
-    gap: 1.375rem;
-    margin-top: 0;
-    padding-bottom: 2rem;
-  }
-
-  .file-sheet-credits {
-    grid-template-columns: minmax(0, 36rem) auto;
-    justify-content: space-between;
-    align-items: end;
-  }
-}
-
-/* The stack: every sheet stops under the header, one tab lower than the
-   one before, and as high as the screen lets it be. */
-@media (width >= 64rem) and (height >= 40rem) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"]) .file-stack {
-    --stop: calc(var(--spacing-plate) + 1.25rem);
-    --tabs: calc((var(--files) - 1) * 3rem);
-
-    & > li {
-      position: sticky;
-      top: calc(var(--stop) + var(--file) * 3rem);
-    }
-
-    & .file-sheet {
-      height: min(44rem, 100svh - var(--stop) - var(--tabs) - 1.5rem);
-    }
-
-    /* Folders keep their tabs apart. */
-    & .file-sheet-tab {
-      margin-inline-start: calc(var(--file) * 9rem);
-    }
-
-    /* The whole stack stands still for a moment before it leaves. */
-    &::after {
-      content: "";
-      display: block;
-      height: 14vh;
-    }
-  }
-}
-
-/* A covered sheet sinks back into the space as the next one comes up. */
-@supports (animation-timeline: view()) and (timeline-scope: --a) {
-  @media (width >= 64rem) and (height >= 40rem) and (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="reduced"]) .file-sinks {
-      position: relative;
-      transform-origin: 50% 0;
-      animation: file-sink linear both;
-      animation-range: entry 30% entry 100%;
-
-      /* It gets darker, not see-through: nothing may shine through it. */
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-color: var(--color-void);
-        clip-path: polygon(
-          0 0,
-          calc(100% - 26px) 0,
-          100% 26px,
-          100% 100%,
-          0 100%
-        );
-        pointer-events: none;
-        animation: file-shade linear both;
-        animation-timeline: inherit;
-        animation-range: entry 30% entry 100%;
-      }
-    }
-  }
-}
-
-@keyframes file-sink {
-  to {
-    transform: scale(0.965);
-  }
-}
-
-@keyframes file-shade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.62;
+@media (width >= 48rem) {
+  .file-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 /* ---------------------------------------------------------------------
    The archive (Archive.tsx): a file browser
 
-   Titles in a list, and the file they stand for in a large pane beside
-   them, like the mission list of a game. The current file is the one last
-   pointed at or focused; the first one until then. On a narrow screen
-   every file shows its own pane, one under the other.
+   One line for every file, and for the current one its object and what it
+   is about, like the mission list of a game. The current file is the one
+   last pointed at or focused; the first one until then. On a narrow screen
+   every file is complete, one under the other.
    --------------------------------------------------------------------- */
+
+/* Born after the page's head (boot.css, --born). */
+.browser-block {
+  --born: calc(var(--boot-block) * 2 * var(--boot-pace));
+}
 
 .browser-room {
   container-type: inline-size;
 }
 
-/* What swings up from below (space.css, `hang`). Files that stand one under
-   the other do so each on its own: as one block they are so tall that the
-   tilt would take the first one off the screen. Beside a pane the browser is
-   one piece, because a tilted file would keep its pane inside itself. */
-.browser-room {
-  --hang: none;
-  --lens: calc(var(--container-content) * 2);
-}
-
-.browser > li {
-  --hang: hang;
-}
-
-@media (width >= 64rem) {
-  .browser-room {
-    --hang: hang;
-  }
-
-  .browser > li {
-    --hang: none;
-  }
-}
-
-.browser {
-  position: relative;
-}
-
 .browser-cell {
-  border-top: 1px solid var(--color-line-strong);
+  position: relative;
+  padding-bottom: 2rem;
 }
 
+/* A file's line: its hairline is born with it (boot.css, rows). */
 .browser-file {
-  position: static;
-  display: block;
-  padding-block: 1.25rem 2rem;
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-line-strong);
   color: var(--color-bone);
   text-decoration: none;
 }
 
 .browser-title {
-  margin-top: 0.75rem;
   font-size: min(2.25rem, 100cqi / var(--fit));
 }
 
@@ -951,13 +869,13 @@
 }
 
 .browser-view {
-  margin-top: 1.25rem;
+  display: grid;
+  place-items: center;
 }
 
-.browser-cover {
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background-color: var(--color-void);
+.browser-view > img {
+  width: min(100%, 24rem);
+  height: auto;
 }
 
 .browser-about {
@@ -966,7 +884,18 @@
   padding-top: 1.25rem;
 }
 
-.browser-file:is(:hover, :focus-visible) .browser-arrow {
+.browser-open {
+  @apply type-control;
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 1rem;
+  color: var(--color-bone);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.browser > li:is(:hover, :has(:focus-visible)) .browser-arrow {
   color: var(--color-accent);
   transform: translateX(0.5rem);
 }
@@ -979,89 +908,162 @@
   }
 }
 
-@media (width >= 64rem) {
-  .browser {
-    --list: 41cqi;
-    /* Room for the pane, however few files there are: they share it. */
-    display: flex;
-    flex-direction: column;
-    min-height: calc((59cqi - 3rem) / 1.6 + 8.5rem);
+/* A narrow screen: the link reaches over the whole file. */
+@media (width < 64rem) {
+  .browser-cell > .browser-file {
+    position: static;
   }
 
-  .browser > li {
-    flex: 1 0 auto;
-    display: grid;
-    width: var(--list);
-  }
-
-  .browser-cell {
-    display: grid;
-  }
-
-  .browser > li:last-child > .browser-cell {
-    border-bottom: 1px solid var(--color-line-strong);
-  }
-
-  .browser-file {
-    padding-block: 1.5rem 1.625rem;
-  }
-
-  .browser-title {
-    margin-inline-start: 1.25rem;
-    font-size: min(2.25rem, (var(--list) - 1.25rem) / var(--fit));
-  }
-
-  /* What marks the current file is its red square, and its line: that
-     lights up and runs on to its pane. All titles look the same. */
-  .browser > li[data-on]::before {
+  .browser-file::after {
     content: "";
     position: absolute;
     z-index: 1;
-    width: calc(var(--list) + 3rem);
-    height: 1px;
-    background-color: var(--color-bone);
-    transform-origin: left;
+    inset: 0;
+  }
+}
+
+/* On a tablet: the object beside its words. */
+@media (40rem <= width < 64rem) {
+  .browser-cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    column-gap: 2rem;
+  }
+
+  .browser-file {
+    grid-area: 1 / 1 / 2 / 3;
   }
 
   .browser-view {
-    position: absolute;
-    inset: 0 0 0 calc(var(--list) + 3rem);
-    margin: 0;
-    visibility: hidden;
-  }
-
-  .browser > li[data-on] .browser-view {
-    visibility: visible;
-  }
-
-  .browser-pane {
-    position: sticky;
-    top: calc(var(--spacing-header) + 1rem);
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 1.25rem;
   }
 
   .browser-about {
+    grid-area: 2 / 1;
+    align-self: end;
+  }
+}
+
+/* On a wide screen: the list, and under it what the current file is about.
+   Every file lies over the whole list: each has a row for its own line, and
+   all of them share the last row, which is as high as the longest summary.
+   So nothing can run into anything, at any size. The object hangs on the
+   stage. */
+@media (width >= 64rem) {
+  .browser-block {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  /* Not a box of its own: the object is placed on the stage. */
+  .browser-room {
+    display: grid;
+    container-type: normal;
+  }
+
+  /* Files stand still here: one that swings up (space.css, `hang`) would
+     keep its object inside itself. */
+  .browser {
+    --hang: none;
+    display: grid;
+    grid-template-rows:
+      repeat(var(--files), clamp(3.25rem, 8.2svh, 5.5rem))
+      minmax(max-content, 1fr);
+  }
+
+  .browser > li,
+  .browser-cell {
+    position: static;
+    display: grid;
+    grid-template: subgrid / minmax(0, 1fr);
+    grid-area: 1 / 1 / -1 / -1;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .browser-file {
+    grid-row: var(--file);
+    grid-template-columns: 0.4375rem 4.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding-top: 0;
+    pointer-events: auto;
+  }
+
+  .browser > li:last-child .browser-file {
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .browser > li[data-on] .browser-file {
+    border-top-color: var(--color-bone);
+  }
+
+  /* One size for all, unless a title is too long for its row. */
+  .browser-title {
+    font-size: min(
+      clamp(1.25rem, 2.2cqi, 1.75rem),
+      (var(--words) - 16rem) / var(--fit)
+    );
+  }
+
+  .browser-view,
+  .browser-about {
+    visibility: hidden;
+  }
+
+  .browser > li[data-on] :is(.browser-view, .browser-about) {
+    visibility: visible;
+  }
+
+  .browser-view > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    scale: 0.94;
+  }
+
+  .browser-about {
+    grid-row: -2 / -1;
+    align-self: end;
+    padding-top: 1.75rem;
+  }
+
+  .browser-open {
+    pointer-events: auto;
+  }
+}
+
+@media (width >= 80rem) {
+  .browser-about {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    gap: 2rem;
+    gap: 2.5rem;
   }
 }
 
 @media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"]) .browser > li[data-on] {
-    &::before {
-      animation: boot-draw-x var(--duration-panel) var(--ease-out-strong);
+    & .browser-view > img {
+      animation: browser-object var(--duration-scene) var(--ease-out-expo);
     }
 
-    & .browser-pane {
-      animation: browser-pane var(--duration-panel) var(--ease-out-strong);
+    & .browser-about {
+      animation: browser-words var(--duration-panel) var(--ease-out-strong);
     }
   }
 }
 
-@keyframes browser-pane {
+@keyframes browser-object {
   from {
     opacity: 0;
-    transform: translateX(1.5rem);
+    transform: scale(0.94);
+  }
+}
+
+@keyframes browser-words {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1103,9 +1105,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem 0;
-  font-size: clamp(0.9375rem, 0.75rem + 0.6vw, 1.25rem);
+  font-family: var(--font-title);
+  font-size: clamp(1rem, 0.8rem + 0.6vw, 1.375rem);
   font-weight: 400;
-  letter-spacing: var(--tracking-light);
+  letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
   color: var(--color-bone);
@@ -1124,11 +1127,12 @@
   }
 }
 
-/* A log entry's date (About): the light figures of a readout. */
+/* A log entry's date (About), as thin as a title. */
 .log-when {
-  font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
-  font-weight: 400;
-  letter-spacing: 0;
+  font-family: var(--font-title);
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2.125rem);
+  font-weight: var(--title-weight);
+  letter-spacing: 0.06em;
   line-height: 1;
   text-transform: uppercase;
 }

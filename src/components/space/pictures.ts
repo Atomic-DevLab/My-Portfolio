@@ -4,7 +4,6 @@ import shape from "./assets/head-shape.avif";
 import shapeSmall from "./assets/head-shape-small.avif";
 import skin from "./assets/head-skin.avif";
 import skinSmall from "./assets/head-skin-small.avif";
-import views from "./assets/views.avif";
 import type { PictureId } from "./world";
 
 /*
@@ -17,7 +16,6 @@ import type { PictureId } from "./world";
 const address = (file: unknown) => file as string;
 
 export const pictures: Record<PictureId, string> = {
-  views: address(views),
   dossier: address(dossier),
   akira: address(akira),
 };

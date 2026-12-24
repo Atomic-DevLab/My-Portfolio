@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
-import { setLine } from "@/lib/type-fit";
 import { color, initials } from "./assets";
-import { Lettering } from "./lettering";
+import { Lettering, widthOf } from "./lettering";
 
 /*
   The MA mark as an app icon (Phase 9): the browser tab, bookmarks and a
@@ -45,7 +44,8 @@ export function Plate({
       </svg>
       <Lettering
         text={text}
-        size={(width * 0.76) / setLine(text, "built").width}
+        size={(width * 0.76) / widthOf(text, "mark")}
+        face="mark"
         fill={color.void}
       />
     </div>

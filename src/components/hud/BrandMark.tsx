@@ -27,7 +27,7 @@ export function BrandMark({
     <span
       aria-hidden="true"
       className={cn(
-        "brand-mark relative isolate inline-block px-1.5 py-1 font-title font-black",
+        "brand-mark relative isolate inline-block px-1.5 py-1 font-cut font-black",
         inverse ? "text-bone" : "text-void",
         className,
       )}

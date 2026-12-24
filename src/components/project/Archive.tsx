@@ -1,20 +1,25 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useLayoutEffect, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Arrow } from "@/components/frames/Marks";
-import { chamferClipPath, insetChamfer } from "@/components/frames/geometry";
 import { Outline } from "@/components/frames/Outline";
 import { Reveal } from "@/components/motion/Reveal";
-import { Label } from "@/components/ui/Label";
 import { ListTitle } from "@/components/ui/ListTitle";
 import { bootAt } from "@/lib/choreography";
 import { cn } from "@/lib/cn";
 import { reveal } from "@/lib/motion";
+import { showFile } from "@/lib/space-store";
 import type { FittedTitle } from "@/lib/type-fit";
 import type { Category, Project } from "@/lib/types";
-import { FileCover } from "./FileCover";
 
 type Filter = "all" | Category;
 
@@ -28,44 +33,31 @@ const filters: { value: Filter; label: string; href: string }[] = [
   { value: "software", label: "Software", href: "/work?type=software" },
 ];
 
-const SIZES =
-  "(min-width: 1760px) 42vw, (min-width: 1440px) 740px, (min-width: 1024px) 55vw, 100vw";
-
-/** The pane's cut corner, and the gap between its frame and the cover. */
-const CUT = 22;
-const GAP = 6;
-const coverCut = chamferClipPath({ tr: `${insetChamfer(CUT, GAP)}px` });
-
 /**
  * The archive: the filter tabs and the files. The full list is in the
  * static HTML, before any JavaScript runs. Once the page is awake the
  * filter comes from the address (AddressFilter), and the list stays the
  * same elements: drawn anew, it would be born a second time.
  *
- * Its birth (boot.css): the tabs come on one by one, and the files with
- * everything else below the first screen. If they start below the screen
- * they are left to their own birth, as each is reached (Reveal).
+ * Its birth (boot.css): the tabs come on one by one, then the files, line
+ * by line, while the first one's object comes out of the dark. A file that
+ * starts below the screen is born as it is reached (Reveal).
  */
 export function Archive({ projects }: { projects: readonly ArchiveFile[] }) {
   const [active, setActive] = useState<Filter>("all");
-  const [below, setBelow] = useState(false);
-  const attach = useCallback((node: HTMLDivElement | null) => {
-    if (node && node.getBoundingClientRect().top > window.innerHeight)
-      setBelow(true);
-  }, []);
   const shown =
     active === "all"
       ? projects
       : projects.filter((project) => project.category === active);
 
   return (
-    <div data-form-plane="bottom">
+    <div className="browser-block">
       {/* HUD tabs (T-012 tags, SurveilTrack tabs): cut-corner hairline
           boxes, the current one in bone with a red square. On a phone their
           letters stand closer, so all of them fit one row. */}
       <div
         data-boot-rows
-        className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b border-line pb-4"
+        className="flex flex-wrap items-center justify-between gap-4"
       >
         <div
           role="group"
@@ -123,11 +115,7 @@ export function Archive({ projects }: { projects: readonly ArchiveFile[] }) {
           <span aria-hidden="true"> ]</span>
         </p>
       </div>
-      <div
-        ref={attach}
-        data-boot-rest={below ? undefined : true}
-        className="browser-room mt-stack"
-      >
+      <div className="browser-room mt-6">
         <Files projects={shown} />
       </div>
       <Suspense>
@@ -153,11 +141,15 @@ function AddressFilter({ onChange }: { onChange: (filter: Filter) => void }) {
 }
 
 /**
- * The archive as a file browser (D38, D39, poster.css `.browser`): the titles in
- * a list, and beside them, large, the file of the current one: the last one
- * pointed at or focused. Every file and its cover are in the HTML from the
- * start; on a narrow screen they stand one under the other. A whole entry,
- * its pane included, is one link, and is born on its own as it is reached.
+ * The archive as a file browser (D38, D41, poster.css `.browser`): one line
+ * for every file, and for the current one its object, large, and what it is
+ * about. The current file is the last one pointed at or focused. All of it
+ * is in the HTML from the start; on a narrow screen the files stand one
+ * under the other, each complete.
+ *
+ * The link is the line, so its name is short and its box is what it looks
+ * like. On a narrow screen it reaches over the whole file; on a wide one
+ * the arrow is a second way in for the pointer only.
  */
 function Files({ projects }: { projects: readonly ArchiveFile[] }) {
   const [current, setCurrent] = useState(projects[0]?.slug);
@@ -165,73 +157,87 @@ function Files({ projects }: { projects: readonly ArchiveFile[] }) {
   const on = projects.some((project) => project.slug === current)
     ? current
     : projects[0]?.slug;
+  // Its object stands in the space behind the page (engine.ts); the picture
+  // here is for where that cannot run, and for narrow screens.
+  useEffect(() => {
+    if (on) showFile(`/work/${on}`);
+  }, [on]);
   return (
-    <ul className="browser">
+    <ul
+      className="browser"
+      style={{ "--files": projects.length } as CSSProperties}
+    >
       {projects.map((project, index) => {
+        const href = `/work/${project.slug}`;
         const show = () => setCurrent(project.slug);
         const isOn = project.slug === on;
+        // Only the first file is part of the page's own birth.
+        const first = index === 0 ? "" : undefined;
         return (
-          <li key={project.slug} data-on={isOn ? "" : undefined}>
+          <li
+            key={project.slug}
+            data-on={isOn ? "" : undefined}
+            style={{ "--file": index + 1 } as CSSProperties}
+          >
             <Reveal className="browser-cell" delay={index * reveal.stagger}>
               <Link
-                href={`/work/${project.slug}`}
+                href={href}
                 onPointerEnter={show}
                 onFocus={show}
-                className="browser-file group focus-visible:outline-offset-4"
+                data-lock
+                data-boot-row
+                style={bootAt(filters.length + 1 + index)}
+                className="browser-file"
               >
-                <span className="flex items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "browser-mark hidden lg:block",
-                      isOn && "bg-accent",
-                    )}
-                  />
-                  <Label
-                    parts={[
-                      project.fileId,
-                      ...project.tags,
-                      String(project.year),
-                    ]}
-                  />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "browser-mark hidden lg:block",
+                    isOn && "bg-accent",
+                  )}
+                />
+                <span aria-hidden="true" className="type-micro text-steel">
+                  {project.fileId}
                 </span>
                 <ListTitle
                   as="h2"
                   title={project.fitted}
                   className="browser-title"
                 />
-                <div className="browser-view">
-                  <div className="browser-pane">
-                    <Outline
-                      cuts={{ tr: CUT }}
-                      tone="steel"
-                      fill="panel"
-                      style={{ padding: GAP }}
-                    >
-                      <div
-                        className="browser-cover"
-                        style={{ clipPath: coverCut }}
-                      >
-                        {/* The first file is near the Work page's first
-                            screen. */}
-                        <FileCover
-                          project={project}
-                          variant="pane"
-                          sizes={SIZES}
-                          preload={index === 0}
-                        />
-                      </div>
-                    </Outline>
-                    <div className="browser-about">
-                      <p className="type-body text-ash">{project.summary}</p>
-                      <span className="flex items-center gap-4 type-control whitespace-nowrap text-bone">
-                        Open the file
-                        <Arrow className="browser-arrow" />
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <span className="browser-kind type-body text-ash">
+                  {project.kind}
+                </span>
               </Link>
+              <div data-boot-object={first} className="browser-view">
+                {project.object && (
+                  <Image
+                    src={project.object}
+                    alt=""
+                    sizes="(min-width: 64rem) 40vw, 24rem"
+                    preload={index === 0}
+                  />
+                )}
+              </div>
+              <div className="browser-about">
+                <p
+                  data-boot-scan={first}
+                  style={bootAt(filters.length + projects.length)}
+                  className="type-body text-ash"
+                >
+                  {project.summary}
+                </p>
+                <Link
+                  href={href}
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  data-boot-flick={first}
+                  style={bootAt(filters.length + projects.length + 4)}
+                  className="browser-open"
+                >
+                  Open the file
+                  <Arrow className="browser-arrow" />
+                </Link>
+              </div>
             </Reveal>
           </li>
         );

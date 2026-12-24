@@ -39,15 +39,16 @@
   --font-*: initial;
 
   /*
-    Fonts (D40, src/lib/fonts.ts): next/font defines --font-orbitron,
-    --font-orbitron-cut and --font-martian on <html>. One typeface sets
-    everything but code. In a page's own title, three of its letters come in
-    their second drawing: the cut stands first and holds nothing but those.
+    Fonts (D42, src/lib/fonts.ts): next/font defines --font-title-face
+    (Jura), --font-orbitron, --font-orbitron-cut and --font-martian on
+    <html>. The cut is the MA mark's: it holds three letters, and the rest
+    comes from the face behind it.
   */
   --font-sans:
     var(--font-orbitron), "Orbitron Stand-in", ui-sans-serif, system-ui,
     sans-serif;
-  --font-title: var(--font-orbitron-cut), var(--font-sans);
+  --font-title: var(--font-title-face), var(--font-sans);
+  --font-cut: var(--font-orbitron-cut), var(--font-sans);
   --font-mono:
     var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
@@ -80,9 +81,14 @@
     A title fills the line it stands on (`--fit`, src/lib/type-fit.ts), up
     to --text-giant. Everything else is far smaller: the page has one loud
     voice and many quiet ones. Orbitron's letters are wide and its small
-    ones tall, so every size here is a step smaller than it looks.
+    ones tall, so its sizes here are a step smaller than they look.
   */
-  --text-giant: 7rem;
+  /* The title face: how high its capitals are, how thin, how far apart. */
+  --title-cap: 0.633;
+  --title-weight: 300;
+  --title-stretch: 100%;
+  --title-track: 0.12em;
+  --text-giant: calc(4.75rem / var(--title-cap));
   --text-giant--line-height: 0.96;
   --text-title: clamp(1.25rem, 1rem + 1.2vw, 2rem);
   --text-title--line-height: 1.1;
@@ -259,37 +265,43 @@
   a hairline, an arrow, the target lock. A button may turn over as a whole,
   dark letters on a bright plate.
 */
-/* A page's own title. It and the MA mark (hud.css) are the only places for
-   the built M, N and W: smaller, an arched N is hard to read. */
+/* A page's own title. */
 @utility type-giant {
   font-family: var(--font-title);
   font-size: min(var(--text-giant), var(--room, 100cqi) / var(--fit, 12));
   line-height: var(--text-giant--line-height);
-  font-weight: 900;
-  letter-spacing: 0;
+  font-weight: var(--title-weight);
+  font-stretch: var(--title-stretch);
+  letter-spacing: var(--title-track);
   text-transform: uppercase;
   /* Every step of width counts here: no rounding to whole pixels. */
   text-rendering: geometricPrecision;
-  /* The block is as high as its capitals (0.72 em), which stand in the
-     middle of their line: what the line adds above and below is off. */
-  margin-block: calc((0.72 - var(--text-giant--line-height)) / 2 * 1em);
+  /* The block is as high as its capitals, which stand in the middle of
+     their line: what the line adds above and below is off. */
+  margin-block: calc(
+    (var(--title-cap) - var(--text-giant--line-height)) / 2 * 1em
+  );
 }
 
 @utility type-title {
-  font-size: var(--text-title);
+  font-family: var(--font-title);
+  font-size: calc(var(--text-title) * 0.72 / var(--title-cap));
   line-height: var(--text-title--line-height);
-  font-weight: 900;
-  letter-spacing: 0;
+  font-weight: var(--title-weight);
+  font-stretch: var(--title-stretch);
+  letter-spacing: var(--title-track);
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
 @utility type-section {
-  font-size: var(--text-section);
+  font-family: var(--font-title);
+  font-size: calc(var(--text-section) * 0.72 / var(--title-cap));
   line-height: var(--text-section--line-height);
-  font-weight: 900;
-  letter-spacing: 0;
+  font-weight: var(--title-weight);
+  font-stretch: var(--title-stretch);
+  letter-spacing: var(--title-track);
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -317,10 +329,11 @@
 
 /* The light voice, for a line of words (the role, a tool)… */
 @utility type-light {
-  font-size: var(--text-light);
+  font-family: var(--font-title);
+  font-size: calc(var(--text-light) * 0.72 / var(--title-cap));
   line-height: var(--text-light--line-height);
   font-weight: 400;
-  letter-spacing: var(--tracking-light);
+  letter-spacing: var(--title-track);
   text-transform: uppercase;
 }
 
@@ -333,19 +346,31 @@
   text-transform: uppercase;
 }
 
-@utility type-lead {
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
+/* The first thing a section says. */
+@utility type-intro {
+  font-family: var(--font-title);
+  font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5625rem);
+  line-height: 1.45;
   font-weight: 400;
-  letter-spacing: var(--tracking-text);
+  letter-spacing: 0.02em;
+  text-wrap: pretty;
+}
+
+@utility type-lead {
+  font-family: var(--font-title);
+  font-size: calc(var(--text-lead) * 0.72 / var(--title-cap));
+  line-height: 1.55;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-wrap: pretty;
 }
 
 @utility type-body {
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  font-weight: 400;
-  letter-spacing: var(--tracking-text);
+  font-family: var(--font-title);
+  font-size: calc(var(--text-body) * 0.75 / var(--title-cap));
+  line-height: 1.6;
+  font-weight: 500;
+  letter-spacing: 0.015em;
   text-wrap: pretty;
 }
 

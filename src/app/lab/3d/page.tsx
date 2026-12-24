@@ -19,7 +19,6 @@ export default function ThreeLabPage() {
       plate={{
         label: ["Lab", "Phase 10"],
         title: "3D concepts",
-        number: "LAB",
         lead: "Each concept runs inside the real home hero, so it is judged in the page it is for.",
       }}
     >

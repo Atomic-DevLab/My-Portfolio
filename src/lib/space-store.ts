@@ -1,9 +1,9 @@
 /*
   The wire between the site and the space behind it (src/components/space).
-  A scene cut says where the camera should go, and the phone menu when it
-  should step back; SpaceStage, if the space is running, does it. Neither
-  knows how the other works, and nothing ever waits for the space: without
-  it, a cut and the menu work the same.
+  A scene cut says where the camera should go, the phone menu when it should
+  step back, and the archive which file is the current one; SpaceStage, if
+  the space is running, does it. None of them knows how the others work, and
+  nothing ever waits for the space: without it, they all work the same.
 */
 
 export type Flight = {
@@ -30,6 +30,9 @@ function wire<News>() {
 
 const flights = wire<Flight>();
 const steps = wire<boolean>();
+const files = wire<string>();
+/** The archive's current file: the space may start after it was chosen. */
+let file: string | null = null;
 
 export const flyTo = flights.tell;
 export const onFlight = flights.hear;
@@ -37,3 +40,11 @@ export const onFlight = flights.hear;
 /** The menu opened (true) or closed (false). */
 export const stepBack = steps.tell;
 export const onStepBack = steps.hear;
+
+/** The archive's current file changed: the path of its page. */
+export function showFile(path: string) {
+  file = path;
+  files.tell(path);
+}
+export const onFile = files.hear;
+export const currentFile = () => file;

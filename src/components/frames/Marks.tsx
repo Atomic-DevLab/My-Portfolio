@@ -105,18 +105,18 @@ export function Cross({
   );
 }
 
-/** The arrow of the typeface: a bar into a 45-degree head (D38). */
+/** The arrow: one thin line into a 45-degree head, like the letters. */
 export function Arrow({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
       focusable="false"
       width={44}
-      height={22}
-      viewBox="0 0 44 22"
-      className={cn("shrink-0 fill-current", className)}
+      height={18}
+      viewBox="0 0 44 18"
+      className={cn("shrink-0 fill-none stroke-current", className)}
     >
-      <path d="M0 9h33v4H0z M26 0h7l11 11-11 11h-7l11-11z" />
+      <path d="M0 9h42M34.5 1.5 42 9l-7.5 7.5" strokeWidth={1.75} />
     </svg>
   );
 }

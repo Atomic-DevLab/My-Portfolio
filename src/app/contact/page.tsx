@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import { ContactForm } from "@/components/contact/ContactForm";
-import { PageShell } from "@/components/page/PageShell";
-import { SectionBar } from "@/components/page/SectionBar";
-import { DataRows } from "@/components/panels/DataRows";
-import { Panel } from "@/components/panels/Panel";
 import { LocalTime } from "@/components/hud/LocalTime";
+import { Reveal } from "@/components/motion/Reveal";
+import { PageShell } from "@/components/page/PageShell";
 import { contact } from "@/content/contact";
-import { bootAt } from "@/lib/choreography";
 import { plates } from "@/content/pages";
+import { site } from "@/content/site";
+import { bootAt } from "@/lib/choreography";
 import { pageMetadata } from "@/lib/metadata";
+import { reveal } from "@/lib/motion";
 
 export const metadata: Metadata = pageMetadata({
   title: plates.contact.title,
@@ -30,65 +30,44 @@ const breakable = (address: string) =>
     </Fragment>
   ));
 
+/*
+  Contact (D25, D42): the form is what the page is for, so it is on the
+  first screen, under the title. Beside it hangs a chrome clock that shows
+  the operator's local time, and under both stand the other channels.
+*/
 export default function ContactPage() {
   return (
-    <PageShell path="/contact" plate={plates.contact}>
-      <div className="grid grid-cols-1 items-start gap-section lg:grid-cols-12 lg:gap-x-12">
-        <section
-          aria-labelledby="send-a-message"
-          data-form-plane="left"
-          className="lg:col-span-7"
-        >
-          <SectionBar
-            compact
-            index="01"
-            id="send-a-message"
-            title={contact.form.name}
-          />
-          <div data-boot-flick style={bootAt(2)}>
-            <ContactForm className="mt-stack" />
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="channels"
-          data-form-plane="right"
-          className="lg:col-span-5"
-        >
-          <SectionBar
-            compact
-            index="02"
-            id="channels"
-            title={contact.channelsHeading}
-          />
-          <Panel
-            data-boot-frame
-            corner="dots"
-            tick="right"
-            className="mt-stack"
-          >
-            <DataRows
-              bootFrom={2}
-              rows={[
-                ...contact.channels.map(
-                  (channel) =>
-                    [
-                      channel.label,
-                      channel.href ? (
-                        <a key={channel.label} href={channel.href}>
-                          {breakable(channel.value)}
-                        </a>
-                      ) : (
-                        channel.value
-                      ),
-                    ] as const,
-                ),
-                ["Local time", <LocalTime key="time" />] as const,
-              ]}
-            />
-          </Panel>
-        </section>
-      </div>
+    <PageShell
+      path="/contact"
+      plate={plates.contact}
+      inside={
+        <p className="stage-note type-micro" data-boot-flick style={bootAt(10)}>
+          <span className="text-steel">{site.base}</span> <LocalTime />
+        </p>
+      }
+      opening={<ContactForm />}
+    >
+      <section aria-labelledby="channels">
+        <h2 id="channels" className="sr-only">
+          {contact.channelsHeading}
+        </h2>
+        <dl className="trio">
+          {contact.channels.map((channel, index) => (
+            <Reveal key={channel.label} delay={index * reveal.stagger}>
+              <div className="open-panel h-full">
+                <dt className="type-micro text-steel">{channel.label}</dt>
+                <dd className="mt-3 type-lead text-bone">
+                  {channel.href ? (
+                    <a href={channel.href}>{breakable(channel.value)}</a>
+                  ) : (
+                    channel.value
+                  )}
+                </dd>
+              </div>
+            </Reveal>
+          ))}
+        </dl>
+      </section>
     </PageShell>
   );
 }

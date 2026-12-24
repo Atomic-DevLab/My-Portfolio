@@ -8,7 +8,7 @@ import type { FittedTitle } from "@/lib/type-fit";
  * weight for good. What says that a title is pointed at, or the current
  * one, is the lines around it, never its letters (globals.css, Type roles).
  *
- * `title` comes from `fitTitle` ("plain"), worked out on the server: its
+ * `title` comes from `fitTitle`, worked out on the server: its
  * width lets CSS keep it inside the room it has (poster.css, `.fitted`). On
  * a narrow screen its words stand one under the other; `stacked` keeps them
  * so on a wide one.

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ImageFrame } from "@/components/frames/ImageFrame";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionBar } from "@/components/page/SectionBar";
@@ -36,25 +37,64 @@ function unhandled(section: never): never {
   throw new Error(`Unhandled section: ${JSON.stringify(section)}`);
 }
 
+/**
+ * A section in two halves, like the stage above it (poster.css `.file-row`):
+ * its title on the left, what it says on the right.
+ */
+function Row({
+  index,
+  title,
+  children,
+}: {
+  index: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="file-row">
+      <SectionBar stacked index={index} title={title} />
+      <Reveal>{children}</Reveal>
+    </section>
+  );
+}
+
 function FileSection({ section, index }: { section: Section; index: string }) {
   switch (section.kind) {
     case "text":
       return (
-        <section className="file-words">
-          <SectionBar index={index} title={section.heading} />
-          <Reveal className="section-body mt-stack xl:mt-0">
-            <div className="max-w-prose space-y-5">
-              {section.body.map((paragraph, at) => (
-                <p
-                  key={paragraph}
-                  className={cn("type-lead", at ? "text-ash" : "text-bone")}
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </Reveal>
-        </section>
+        <Row index={index} title={section.heading}>
+          <div className="space-y-6">
+            {section.body.map((paragraph, at) => (
+              <p
+                key={paragraph}
+                className={at ? "type-lead text-ash" : "type-intro text-bone"}
+              >
+                {paragraph}
+              </p>
+            ))}
+          </div>
+        </Row>
+      );
+    case "steps":
+      return (
+        <Row index={index} title={section.heading}>
+          <ol className="file-steps">
+            {section.items.map((item, at) => (
+              <li key={item}>
+                <span aria-hidden="true" className="type-micro text-steel">
+                  {pad(at + 1)}
+                </span>
+                <span className="type-lead text-bone">{item}</span>
+              </li>
+            ))}
+          </ol>
+        </Row>
+      );
+    case "code":
+      return (
+        <Row index={index} title={section.heading}>
+          <CodeWindow sample={section.sample} />
+        </Row>
       );
     case "image":
       return (
@@ -71,11 +111,7 @@ function FileSection({ section, index }: { section: Section; index: string }) {
       const whole = wholeRows(section.images);
       return (
         <section>
-          <SectionBar
-            index={index}
-            title={section.heading}
-            tag={`${pad(section.images.length)}//FRAMES`}
-          />
+          <SectionBar stacked index={index} title={section.heading} />
           <ul className="mt-stack grid grid-cols-1 gap-8 md:grid-cols-2">
             {section.images.map((image, at) => (
               <li key={image.alt} className={cn(whole[at] && "md:col-span-2")}>
@@ -92,19 +128,6 @@ function FileSection({ section, index }: { section: Section; index: string }) {
         </section>
       );
     }
-    case "code":
-      return (
-        <section>
-          <SectionBar
-            index={index}
-            title={section.heading}
-            tag={`SRC: ${section.sample.file.toUpperCase()}`}
-          />
-          <Reveal className="section-body mt-stack">
-            <CodeWindow sample={section.sample} />
-          </Reveal>
-        </section>
-      );
     default:
       return unhandled(section);
   }

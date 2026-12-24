@@ -126,7 +126,7 @@ const STRUCTURE = `(() => {
     skips,
     fake: (text.match(${FAKE}) || [""])[0],
     placeholder: /PLACEHOLDER/.test(text),
-    opening: Boolean(document.querySelector("main .hero, main .page-head")),
+    opening: Boolean(document.querySelector("main .hero h1, main .page-head h1, main .stage h1")),
     textures,
     loudSvg,
     mainWidth: Math.round(document.querySelector("main").getBoundingClientRect().width),
