@@ -11,6 +11,9 @@ import {
   type TextureId,
 } from "./world";
 
+/** Only true in the build a film is made of (film.ts). */
+const FILM = process.env.FILM === "1";
+
 /*
   The page's side of the space: opens it, draws its screens and tells it
   what the visitor does. Everything here runs in small steps between the
@@ -118,9 +121,11 @@ export function openSpace(
   link.canvas.className = "size-full";
   root.append(link.canvas);
 
-  const small = matchMedia("(max-width: 63.99rem), (pointer: coarse)").matches;
+  const small =
+    !FILM && matchMedia("(max-width: 63.99rem), (pointer: coarse)").matches;
   // The head's own still is made at the sharpest there is.
-  const finest = options.skip?.includes("alone") ? 4 : small ? 1.4 : 1.5;
+  const finest =
+    FILM || options.skip?.includes("alone") ? 4 : small ? 1.4 : 1.5;
   const size = () => ({
     width: root.clientWidth,
     height: root.clientHeight,
@@ -175,7 +180,8 @@ export function openSpace(
     for (const id of first<SheetId>(SHEETS)) {
       await idle();
       if (closed) return;
-      hand(id, await drawSheet(id, content, fonts, small ? 0.5 : 1));
+      const size = FILM ? 2 : small ? 0.5 : 1;
+      hand(id, await drawSheet(id, content, fonts, size));
     }
   };
 

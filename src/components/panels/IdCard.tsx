@@ -1,42 +1,26 @@
-import Image from "next/image";
-import { chamferClipPath, insetChamfer } from "@/components/frames/geometry";
 import { Barcode, DotMatrix } from "@/components/frames/Marks";
 import { Outline } from "@/components/frames/Outline";
+import { BrandMark } from "@/components/hud/BrandMark";
 import { LocalTime } from "@/components/hud/LocalTime";
-import { portrait } from "@/content/operator";
 import { projects } from "@/content/projects";
 import { site } from "@/content/site";
 import { bootAt as at } from "@/lib/choreography";
 import { cn } from "@/lib/cn";
-import { preview } from "@/lib/image-preview";
 import { DataRows } from "./DataRows";
 
 const SERIAL = "MA-000";
 
-/** The portrait slot's cut corners, and the photo's gap inside its frame. */
-const PORTRAIT_CUT = 12;
-const PORTRAIT_GAP = 3;
-const portraitClip = chamferClipPath({
-  tl: `${insetChamfer(PORTRAIT_CUT, PORTRAIT_GAP)}px`,
-  br: `${insetChamfer(PORTRAIT_CUT, PORTRAIT_GAP)}px`,
-});
+/** The cut corners of the slot that holds the mark. */
+const SLOT_CUT = 12;
 
 /**
  * The operator's identification card (the T-012 ID card): a side strip
- * with vertical text, a chamfered portrait slot holding the operator's
- * portrait (src/content/operator), real data rows (with the live local
- * time), a dot field, a barcode and a serial. `focal` marks it as the
- * first screen's card: its portrait loads early. In the page birth (D33)
- * its frame draws and extrudes, its parts power on, its rows fill one by
- * one and a band sweeps down them (boot.css).
+ * with vertical text, a chamfered slot holding the MA mark, real data rows
+ * (with the live local time), a dot field, a barcode and a serial. In the
+ * page birth (D33) its frame draws and extrudes, its parts power on, its
+ * rows fill one by one and a band sweeps down them (boot.css).
  */
-export function IdCard({
-  focal = false,
-  className,
-}: {
-  focal?: boolean;
-  className?: string;
-}) {
+export function IdCard({ className }: { className?: string }) {
   const files = String(projects.length).padStart(2, "0");
 
   return (
@@ -65,25 +49,12 @@ export function IdCard({
         <div className="flex items-center gap-4 sm:gap-5">
           <div data-boot-flick style={at(1)} className="relative shrink-0">
             <Outline
-              cuts={{ tl: PORTRAIT_CUT, br: PORTRAIT_CUT }}
+              cuts={{ tl: SLOT_CUT, br: SLOT_CUT }}
               tone="steel"
               fill="void"
-              className="size-24 sm:size-32"
+              className="grid size-24 place-items-center sm:size-32"
             >
-              <Image
-                src={portrait.image}
-                alt={portrait.alt}
-                sizes="128px"
-                placeholder={preview(portrait.image)}
-                preload={focal}
-                className="absolute object-cover"
-                style={{
-                  inset: PORTRAIT_GAP,
-                  width: `calc(100% - ${PORTRAIT_GAP * 2}px)`,
-                  height: `calc(100% - ${PORTRAIT_GAP * 2}px)`,
-                  clipPath: portraitClip,
-                }}
-              />
+              <BrandMark className="scale-200" />
             </Outline>
             <span
               aria-hidden="true"

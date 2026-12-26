@@ -8,12 +8,12 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 ## Project
 
-- This is the professional portfolio of **Muhammad Abdullah**. It contains six brand identity projects (cyberpunk, futuristic and gaming) and **Nexus**, a multithreaded HTTP server written in C++.
+- This is the professional portfolio of **Muhammad Abdullah**. It shows three projects: **Project Talos**, a cyberpunk brand identity; **Nexus**, a multithreaded HTTP server written in C++; and **The Dossier**, this site. More join when their real content is ready.
 - Purpose: get the owner hired. Audience: recruiters, studios and clients.
 - Experience: a dossier with the *feel* of a game. Motion and pacing create that feel: an intro, cinematic scene cuts and a page boot. At rest the pages read as a dossier; the cinematic layer is openly game-inspired, after the game UI showreel in `MoodBoard/` and the "Three FUIs" reference (D29, D31 in `docs/PLAN.md`).
 - Goals:
   - The main goal is the look: the owner's Subject 25 and Tactical Ink work, cyberpunk in subject and minimal in execution.
-    - Crisp white hairlines on black, big extended type and lots of empty space.
+    - Crisp white hairlines on black, big thin type and lots of empty space.
     - A few meaningful labels, and red used rarely as a signal.
     - When look and game mechanics conflict, the look wins.
   - Immersion is the goal of the motion layer.
@@ -38,7 +38,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 - Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, Motion (`motion/react`), Vitest, Zod (`zod/mini`), Vercel, Node.js LTS.
 - Email goes through Resend's REST API with `fetch`, with no SDK (D25).
-- 3D: three (Phase 10, D35). React Three Fiber and drei were removed in D36, because they doubled the 3D download.
+- 3D: raw WebGL2 on a worker thread (D37, `src/components/space/`). three is only on `/lab/3d` (D35). React Three Fiber and drei were removed in D36, because they doubled the 3D download.
 - Any other dependency needs a clear reason. Record the reason in the decision log and tell the owner.
 - Not used: GSAP, smooth-scroll libraries, UI kits, global state libraries, CSS-in-JS.
 
@@ -54,7 +54,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 - Components are Server Components by default. Use `"use client"` only for components that animate, handle events or use browser APIs.
 - Keep Client Components small and low in the tree. Pass server-rendered children into them.
 - Content is typed data in `src/content/`. Pages never hard-code project content.
-- Every `page.tsx` renders its content inside `<PageShell>` (`src/components/page/`), the one page template: backdrop, title plate, sections, call to action. It renders `<Scene>`, so navigating to the page plays the scene cut (D24, D26 in `docs/PLAN.md`).
+- Every `page.tsx` renders its content inside `<PageShell>` (`src/components/page/`), the one page template: backdrop, first screen, sections, call to action. An inner page's first screen is a `Stage` (D42). It renders `<Scene>`, so navigating to the page plays the scene cut (D24, D26 in `docs/PLAN.md`).
 - Scene cuts (D31): `SceneDirector` holds a link's own navigation and starts the cut at the click; `src/lib/cut-store.ts` runs it (cover, then the push, when nothing on screen moves, then the reveal) and navigates itself with the transition type "cut"; `SceneHud` renders the overlay; `src/app/boot.css` animates it and the page assembly. What the overlay says comes from content (`src/lib/cut-targets.ts`) and must be real data.
 - Every page's first screen is built from planes (`data-form-plane`: left, right, top, bottom), and its headings use `SliceText`, so the page assembly reaches every page.
 - Project images sit next to their content and are imported statically.
@@ -68,18 +68,25 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
   - The measured SVG `Frame` is for notches, tabs and bars, and for frames that draw themselves in.
 - Design frames yourself in code. When the owner supplies SVG frame vectors, convert them into components with the process in `docs/PLAN.md` section 5.5.
 - Build and check new visual components on `/lab` before pages use them.
-- 3D (D35) lives in `src/components/three/`. Build new 3D concepts on `/lab/3d` inside `HeroLab` (the real home hero) and compare them with `/lab/3d/baseline`.
-  - Load scenes with `next/dynamic` (`ssr: false`), only after the intro and any scene cut have ended, and hold them still while a cut runs.
+- The 3D space (D37) lives in `src/components/space/` and stays mounted in the root layout. `world.ts` says what hangs where, `engine.ts` draws it, `forge.ts` cuts the chrome objects.
+  - A new page gets a station in `world.ts`, a still from `scripts/space/build-posters.mjs`, and one object that is about that page.
+  - Run the stills script again whenever the space or a page's first screen changes.
+- Lab 3D (D35) lives in `src/components/three/`, shown on `/lab/3d` inside `HeroLab`.
   - Every scene has a server-rendered still that shows from the first paint, so the slot is never empty on a slow network. The 3D's first frame matches the still and replaces it (D36). The still stays for no JavaScript, no WebGL2 and reduced motion.
   - Use plain three.js with named imports, and keep imperative three.js code in plain modules (like `station.ts`); React only mounts it.
   - Draw lines as native WebGL lines (one device pixel). Use no post-processing, `flat` (no tone mapping) and the device's own pixel ratio, and draw frames only on demand.
 
 ## Design
 
-The direction is D26 in `docs/PLAN.md` (2026-12-04): a dossier built from HUD panels, after the T-012 sheets and the КИБЕРСИСТЕМ site in `MoodBoard/`. Futuristic and clean: dense, but ordered.
+The direction is D37, D41 and D42 in `docs/PLAN.md` (approved 2026-12-24): one 3D space behind every page, with a dossier of HUD panels (D26) in front of it. Futuristic and clean.
+
+- **Only one thing on a screen is sharp.** The room is sharp while the camera flies and melts into soft, dim light once there is something to read.
+- **Words never stand on a picture.** Text gets clear black behind it.
+- **One live chrome object per page**, in one ring, and it is about that page. On inner pages the words are on the left and the object on the right.
+- Every card and list must be understood at first glance.
 
 - Four layers, in this contrast order:
-  - **Backdrop:** the crosshair grid, the giant outlined word, traces and dot fields. Never brighter than the `line` colour.
+  - **Backdrop:** the 3D space, out of focus and dim behind anything that is read.
   - **Structure:** title plates, section bars, panels with cut corners, tabs, ticks, barcodes and serials, in steel and `line-strong`.
   - **Content:** the operator's words, in panels, first in the reading order.
   - **Signal:** red.
@@ -106,10 +113,12 @@ The direction is D26 in `docs/PLAN.md` (2026-12-04): a dossier built from HUD pa
   - Diagonals are SVG strokes one device pixel wide (`--hair`).
   - Check visual changes at 125% display scaling, the owner's setting, as well as at 100% (`npm run shots`).
 - Type:
-  - Michroma for display, headings and controls. It has one weight, so never ask it for bold.
-  - Saira for body text.
-  - Martian Mono only for real data and the system voice.
-  - Sizes come from the scale in `globals.css`: the home name at most 64 px, page titles at most 44 px.
+  - Jura for titles (thin, 300, widely spaced capitals) and for every sentence.
+  - Orbitron for labels, buttons, numbers and the MA mark, never for big titles.
+  - Martian Mono for code only.
+  - Letters never change weight, width or colour under the pointer (the owner's rule, 2026-12-23). The frame, the line or the arrow answers instead.
+  - Titles are fitted to their line at build time (`src/lib/type-fit.ts`). Other sizes come from the scale in `globals.css`. The font files come from `scripts/type/build.mjs`.
+  - Judge type on the real page, on the background it stands on. Rejected for big titles: Michroma, Science Gothic, Orbitron, and a typeface drawn in code.
 - Design at 360 px first. Every layout and frame must work from 360 px to wide desktop with no horizontal scroll. Page grids start from `grid-cols-1` so long content (code) never widens a phone layout.
 
 ## Motion
@@ -160,9 +169,8 @@ Motion has two layers, and each follows its own rules:
 - `.claude/skills/` holds Emil Kowalski's skills and Impeccable. They are advisory, and when they conflict with this file, this file wins.
 - Use Impeccable's craft floor. Its `quieter` and `distill` guidance applies inside the D26 direction: dense is intended, but every element sits in a layer and in the library, and decoration never outshines content. Its warnings about glow and fake data apply here.
 - Only the identity choices are protected from "fixing":
-  - the Michroma and Saira type pairing (D26)
+  - the Jura and Orbitron type pairing (D41)
   - bracket labels that carry real metadata
-  - Martian Mono for real data
   - 45-degree cuts and the HUD panel library
 - Impeccable's automatic detector hook stays off. Run its detector manually only when asked.
 
@@ -192,7 +200,7 @@ Motion has two layers, and each follows its own rules:
 
 - Work phase by phase from `docs/PLAN.md` section 8. Each phase ends with a review point.
 - Before every review point, run `lint`, `typecheck`, `test` and `build`, then `npm run verify` against the running build, and report failures honestly.
-- The owner granted standing permission to commit and push (2026-11-30). Commit after each finished phase or cohesive chunk and push it.
+- Commit and push only what the owner has reviewed or asked for (their rule since 2026-12-06, which replaced the standing permission of 2026-11-30).
 - Never force-push, rewrite published history, or delete branches or tags without asking.
 - Chain several phases in one session when the checks stay green and quality holds.
 - Make architecture and implementation decisions yourself and explain them. Record them in the decision log in `docs/PLAN.md`, and mark finished phases there.
@@ -220,3 +228,4 @@ From Phase 1 on:
 - Checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
 - Browser checks need the site running (`npm run build` then `npm run start`): `npm run verify` for accessibility, layout and restraint, and `npm run shots` for screenshots at 100%, 125% and 150% in `.verify/shots/`. They drive Edge or Chrome; set `BROWSER_PATH` if neither is found.
 - Scene review: open any page with `?scenes` for the scene console (replay, slow motion, pause, frame steps; local and preview builds only). `npm run scenes -- storyboard` and `-- cut /about full` save frozen storyboards in `.verify/scenes/`; `-- frames` and `-- cutframes` measure smoothness. `npm run dev` is slower than production by design: judge smoothness on `npm run build` plus `npm run start`.
+- Film: `npm run film` records the running production site as a 1080p, 60 fps video in `.verify/film/` (about 25 minutes, and 5 GB of pictures to delete afterwards). Never record the screen in real time: it drops frames.

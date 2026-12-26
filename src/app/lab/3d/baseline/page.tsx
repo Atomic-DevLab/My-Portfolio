@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Today's home hero, unchanged: the reference every concept is judged against. */
+/** The home hero before the 3D (D35): the reference every concept was judged against. */
 export default function BaselinePage() {
-  return <HeroLab right={<IdCard focal />} />;
+  return <HeroLab right={<IdCard />} />;
 }
