@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   env: {
     BUILD_VERSION: process.env.npm_package_version ?? "dev",
     BUILD_COMMIT: buildCommit(),
+    // "1" only while a film is made (src/components/space/film.ts).
+    FILM: process.env.FILM ?? "",
   },
   // Unknown files go to the static 404 page. Rendered on demand instead,
   // they returned an empty page body that only drew in the browser (D16).

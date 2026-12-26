@@ -186,6 +186,33 @@
       await settle();
       return window.film.state();
     },
+    /**
+     * One picture of a film that directs its own shots (song.mjs). `moments`
+     * are the times its shutter sees, each `ms` after the one before, with
+     * the space's camera at that moment (src/components/space/film.ts).
+     */
+    async shoot({ moments, y, words }) {
+      if (y !== undefined && Math.abs(scrollY - y) > 0.01) {
+        scrollTo({ top: y, behavior: "instant" });
+        await drawn();
+      }
+      const { style } = document.documentElement;
+      style.setProperty("--film-words", String(words ?? 1));
+      await new Promise((done) =>
+        real.frame(() => {
+          moments.forEach(({ ms, shot }, i) => {
+            window.spaceShot = shot ?? null;
+            // Never a long step: the site's springs would feel it.
+            const steps = Math.max(1, Math.ceil(ms / 12));
+            for (let k = 0; k < steps; k++) move(ms / steps);
+            window.filmExpose?.(i, moments.length);
+          });
+          done();
+        }),
+      );
+      await settle();
+      return window.film.state();
+    },
     settle,
     state: () => ({
       now,

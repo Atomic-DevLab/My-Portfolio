@@ -1,5 +1,7 @@
 import { Director } from "./director";
 import * as head from "./figure";
+import { Extras } from "./extras";
+import { filmPose, shotNow, type Shot } from "./film";
 import { FORGED } from "./forge";
 import {
   add,
@@ -47,6 +49,9 @@ import {
   type Station,
   type TextureId,
 } from "./world";
+
+/** Only true in the build a film is made of (film.ts). */
+const FILM = process.env.FILM === "1";
 
 /*
   Draws the space, frame by frame, with WebGL2 and no library. Far things
@@ -267,8 +272,12 @@ export class Engine {
   /** Layers left out while measuring (the lab's ?skip=), and for the stills
    *  (build-posters.mjs): "alone" leaves out all but the figure. */
   private readonly skip: ReadonlySet<string>;
+  /** A film is being made (film.ts): what it wants to see now. */
+  private shot: Shot | null = null;
   /** The bare background, without the dark: black, or white for a still. */
   private paper = 0;
+  /** What a film adds to the space. */
+  private extras: Extras | null = null;
   private stats = { frames: 0, since: 0, gpu: 0, samples: 0, screens: 0 };
 
   constructor(
@@ -897,7 +906,7 @@ export class Engine {
     const forming = this.live.some(
       (live) => live.gone !== NEVER || this.time < live.born + 3.4,
     );
-    const busy = this.director.busy || forming || this.awake > 0;
+    const busy = this.director.busy || forming || this.awake > 0 || FILM;
     // Only the drift moves: every second frame is enough.
     if (!busy && gap < 30) {
       this.next();
@@ -908,7 +917,7 @@ export class Engine {
     // almost where the last one was reads as a slower moment; catching up
     // would read as a jump.
     if (busy && gap < 50) this.usual = lerp(this.usual, gap, 0.08);
-    const step = Math.min(gap, busy ? this.usual * 1.5 : 50);
+    const step = FILM ? gap : Math.min(gap, busy ? this.usual * 1.5 : 50);
     const dt = step / 1000 / this.slow;
     this.awake -= gap / 1000;
     this.time += dt;
@@ -935,6 +944,13 @@ export class Engine {
 
   /** Whether a layer is left out. */
   private without(layer: string) {
+    if (FILM && this.shot?.bare) {
+      // A film's empty stage (film.ts).
+      if (layer === "hands") return false;
+      if (layer === "head") return !!this.shot.gone;
+      const air = layer === "dark" || layer === "dust";
+      return !air || this.shot.paper !== undefined;
+    }
     return this.skip.has(layer) || (this.skip.has("alone") && layer !== "head");
   }
 
@@ -979,9 +995,10 @@ export class Engine {
       back: this.back,
       still: this.still,
     });
+    const aspect = canvas.width / canvas.height;
+    if (FILM) this.film(aspect);
     const forward = rotate(director.q, [0, 0, -1]);
     const view = lookFrom(director.p, director.q);
-    const aspect = canvas.width / canvas.height;
     const vp = multiply(perspective(director.fov, aspect, 0.2, 90), view);
     const { far, whole } = this;
     if (!far || !whole) return;
@@ -990,7 +1007,7 @@ export class Engine {
     // page's exit: it asks the most of the graphics card, which idled until
     // the click and is still at its slowest (measured 2026-12-22).
     const swift = Math.max(smooth(0.04, 0.3, director.pace), director.leaving);
-    const fine = scale ?? this.quality * lerp(1, SWIFT, swift);
+    const fine = FILM ? 1 : (scale ?? this.quality * lerp(1, SWIFT, swift));
     const full = fine > 0.99;
     const near = {
       w: full ? canvas.width : Math.ceil(canvas.width * fine),
@@ -998,7 +1015,7 @@ export class Engine {
     };
 
     this.raster = near;
-    this.writeText();
+    this.writeText(dt);
     this.light(dt);
     const list: Drawable[] = [];
     if (!this.without("field")) this.collectField(list, forward);
@@ -1011,6 +1028,7 @@ export class Engine {
       .flatMap((live) => live.figures.map((one) => [live, one] as const))
       .slice(-2))
       this.collectFigure(list, live, figure, vp, dt);
+    if (FILM) this.collectExtras(list, vp, forward);
     list.sort((a, b) => b.depth - a.depth);
     // Behind the plane in focus, the further away the more blurred: what
     // belongs in the far picture comes first in the list.
@@ -1026,7 +1044,8 @@ export class Engine {
     gl.disable(gl.BLEND);
     if (!this.without("dark")) this.drawDark(vp);
     else {
-      gl.clearColor(this.paper, this.paper, this.paper, 1);
+      const paper = this.shot?.paper ?? this.paper;
+      gl.clearColor(paper, paper, paper, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.clearColor(0, 0, 0, 0);
     }
@@ -1063,6 +1082,63 @@ export class Engine {
     this.report(list.length);
   }
 
+  /** A film's shot takes over the camera (film.ts). */
+  private film(aspect: number) {
+    if (!FILM) return;
+    const { director } = this;
+    this.shot = shotNow();
+    const live = this.live.at(-1);
+    const solid = live && this.solidOf(live.station);
+    if (!this.shot?.hold || !live || !solid) return;
+    const [side, up] = rotate(
+      [-live.q[0], -live.q[1], -live.q[2], live.q[3]],
+      sub(live.centre, live.station.at),
+    );
+    const pose = filmPose(
+      this.shot,
+      director,
+      { at: live.centre, q: live.q, tall: solid.size * live.unit, side, up },
+      aspect,
+    );
+    director.p = pose.p;
+    director.q = pose.q;
+    director.fov = pose.fov;
+    director.focus = pose.focus;
+  }
+
+  /** The objects, pictures and words a film's shot brings along. */
+  private collectExtras(list: Drawable[], vp: Mat4, forward: V3) {
+    if (!FILM) return;
+    const live = this.live.at(-1);
+    const solid = live && this.solidOf(live.station);
+    const cast = this.shot?.cast;
+    if (!cast || !live || !solid) return;
+    this.extras ??= new Extras(this.gl, this.figure, this.programs, (from) =>
+      this.program(this.link(from)),
+    );
+    const { director } = this;
+    this.extras.collect(list, cast, {
+      vp,
+      p: director.p,
+      forward,
+      lens: () => {
+        const px = this.raster.h / 1080;
+        return [
+          1 / director.focus,
+          this.nearBlur * px,
+          this.farBlur * px,
+          LENS.limit * px,
+        ];
+      },
+      blur: (depth) => this.blur(depth),
+      raster: () => this.raster,
+      at: live.centre,
+      q: live.q,
+      tall: solid.size * live.unit,
+      time: this.time,
+    });
+  }
+
   /** Fills the picture with the part of a buffer that was drawn on. */
   private copy(from: Buffer, part: { w: number; h: number }) {
     const { gl } = this;
@@ -1081,17 +1157,24 @@ export class Engine {
 
   /** The room behind the words goes dark as they are born, which is before
    *  the camera has quite landed. */
-  private writeText() {
+  private writeText(dt: number) {
     const reading =
       this.slotKnown !== null &&
       !this.back &&
       (this.words || this.director.landed > 0.55);
+    const share = this.still ? 1 : this.words ? 0.2 : 0.06;
     this.textLevel = lerp(
       this.textLevel,
       reading ? 1 : 0,
-      this.still ? 1 : this.words ? 0.2 : 0.06,
+      // A film draws the space several times for one picture.
+      FILM ? 1 - (1 - share) ** (dt * 60) : share,
     );
     this.farBlur = lerp(LENS.far, LENS.rest, this.textLevel);
+    if (FILM && this.shot) {
+      // A film's shot shows the room, not the page's words.
+      this.textLevel *= 1 - (this.shot.clear ?? 0);
+      this.farBlur *= this.shot.blur ?? 1;
+    }
   }
 
   /** The visitor points at a link: its page's screens come up to light, and
@@ -1183,7 +1266,8 @@ export class Engine {
         x / 2 + 0.5,
         y / 2 + 0.5,
         0.52,
-        on * 0.95,
+        // A film's shot can put it out.
+        on * 0.95 * (this.shot?.air ?? 1),
       );
     } else gl.uniform4f(dark.at("uLight"), 0.5, 0.5, 0.6, 0.35);
     gl.drawArrays(gl.TRIANGLES, 0, glsl.DARK_VERTICES);
@@ -1205,7 +1289,8 @@ export class Engine {
 
   /** A small screen's foreground is blurred a little less. */
   private get nearBlur() {
-    return this.small ? 90 : LENS.near;
+    const near = this.small ? 90 : LENS.near;
+    return FILM ? near * (this.shot?.near ?? 1) : near;
   }
 
   /** The blur radius at a distance, as the shaders work it out (pixels). */
@@ -1261,6 +1346,7 @@ export class Engine {
         depth,
         level:
           item.level *
+          (this.shot?.room ?? 1) *
           lerp(1, LOW, this.textLevel) *
           lerp(0.62, 1.15, Math.max(director.pace, director.adrift * 0.6)),
         opacity: fade,
@@ -1358,7 +1444,10 @@ export class Engine {
         bend: piece.bend ?? 0,
         depth,
         // The set is the page's own: it answers, but quietly.
-        level: (piece.level ?? 1) * lerp(1, lamp.level, 0.4),
+        level:
+          (piece.level ?? 1) *
+          (this.shot?.ring ?? 1) *
+          lerp(1, lamp.level, 0.4),
         opacity: opacity * near,
         phase: (i * 0.37) % 1,
         birth,
@@ -1445,7 +1534,11 @@ export class Engine {
           w: screen.w,
           bend: 0.32,
           depth,
-          level: screen.level * lamp.level * lerp(1, LOW, this.textLevel),
+          level:
+            screen.level *
+            lamp.level *
+            (this.shot?.room ?? 1) *
+            lerp(1, LOW, this.textLevel),
           opacity: fade,
           phase: (i * 0.29 + r * 0.5) % 1,
           birth: this.still
@@ -1552,16 +1645,23 @@ export class Engine {
     const { station } = live;
     const { show, at, size, wide } = one.solid;
     if (!figure.has(show) || this.without("head")) return;
-    if (wide && this.size.w < 1024) return;
+    // (A film for phones shows them all.)
+    if (wide && this.size.w < 1024 && !(FILM && this.shot?.hold)) return;
     // One that gives way to another is out of its way at once.
-    const left = 1 - smooth(0, 0.32, time - one.gone);
+    // (In a film that cuts from one to the next on a beat, sooner still.)
+    const leaves = this.shot?.age === undefined ? 0.32 : 0.1;
+    const left = 1 - smooth(0, leaves, time - one.gone);
     if (left <= 0) return;
     const own = show === "head";
     const pose = own ? HEAD_POSE : figure.poseOf(show);
-    const age = still
-      ? NEVER
-      : (time - Math.max(one.born, own ? this.figureSince + 0.05 : LONG_AGO)) *
-        one.pace;
+    const shot = one.gone === NEVER ? this.shot : null;
+    const age =
+      shot?.age ??
+      (still
+        ? NEVER
+        : (time -
+            Math.max(one.born, own ? this.figureSince + 0.05 : LONG_AGO)) *
+          one.pace);
     if (age < 0) return;
     const p = add(live.centre, rotate(live.q, scale(at, live.unit)));
     const forward = rotate(director.q, [0, 0, -1]);
@@ -1605,7 +1705,14 @@ export class Engine {
       Math.sin(time * 0.23 + 1) * sway * 0.4 * alive +
       clamp(seen * 0.03, 0, 0.2);
     let { gaze } = one;
-    if (!gaze || still || !dt || age < 0.05)
+    if (shot?.turned) {
+      // It turns to you from here, once the shot lets go of it.
+      const [aside, down] = shot.turned;
+      gaze = {
+        ...{ yaw: pose.yaw + aside, vYaw: 0 },
+        ...{ pitch: pose.pitch + down, vPitch: 0 },
+      };
+    } else if (!gaze || still || !dt || age < 0.05)
       gaze = { yaw, vYaw: 0, pitch, vPitch: 0 };
     else {
       const [toYaw, vYaw] = spring(gaze.yaw, gaze.vYaw, yaw, 0.5, dt);
@@ -1625,7 +1732,7 @@ export class Engine {
       q: live.q,
       unit: (size * live.unit) / (own ? head.TALL : 2),
       pose: turn(gaze.yaw, gaze.pitch),
-      sway: [
+      sway: shot?.sway ?? [
         (px + 0.44) * 1.6 * alive + Math.sin(time * 0.33) * 0.5 * alive,
         py * 1.2 * alive + Math.sin(time * 0.41 + 1) * 0.35 * alive,
         0,
@@ -1633,21 +1740,23 @@ export class Engine {
       birth: own
         ? [
             scan < 0.5 ? 2 * scan * scan : 1 - 2 * (1 - scan) ** 2,
-            1,
-            strike((age - SCAN + 0.2) / 0.5) *
+            shot?.light ?? 1,
+            (shot?.signal ?? 1) *
+              strike((age - SCAN + 0.2) / 0.5) *
               (still ? 1 : 0.93 + 0.07 * Math.sin(time * 1.7)),
           ]
         : [
             1 - smooth(0.4, JOIN, age),
-            1,
-            still ? 1 : strike((age - JOIN + 0.5) / 0.5),
+            shot?.light ?? 1,
+            (shot?.signal ?? 1) *
+              (still ? 1 : strike((age - JOIN + 0.5) / 0.5)),
           ],
       age: Math.min(age, 1e3),
-      open: still ? 0 : smooth(0.5, 7, seen),
+      open: shot?.open ?? (still ? 0 : smooth(0.5, 7, seen)),
       time: still ? 0 : time,
-      now: this.without("hands") ? undefined : Date.now(),
+      now: this.without("hands") ? undefined : (shot?.now ?? Date.now()),
       blur: this.blur(depth),
-      most: 1.2 * size * live.unit * this.scaleAt(FOCAL),
+      most: FILM ? Infinity : 1.2 * size * live.unit * this.scaleAt(FOCAL),
     });
     if (!print) return;
     const opacity =

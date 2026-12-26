@@ -21,6 +21,9 @@ import {
 import { upload, type Model, type Shape } from "./model";
 import { FRAG } from "./shaders";
 
+/** Whether this build is for a film (film.ts). */
+const FILM = process.env.FILM === "1";
+
 /*
   The one solid thing on each page, in a photo studio: the home page's 3D
   head (model.ts), and the chrome objects of the other pages (forge.ts).
@@ -410,12 +413,15 @@ type Program = {
 /** What can sit for a picture. */
 export type FigureId = "head" | ForgedId;
 
+type Seat = 0 | 1 | 2;
+
 /** What one picture of a figure shows. */
 export type Sitting = {
   show: FigureId;
-  /** Which of the two canvases it is painted on: during a flight there are
-   *  two figures, the one that goes and the one that forms. */
-  seat: 0 | 1;
+  /** Which canvas it is painted on: during a flight there are two figures,
+   *  the one that goes and the one that forms. A film's extras (extras.ts)
+   *  share the third. */
+  seat: Seat;
   /** The camera, and the size in pixels of the picture it takes. */
   vp: Mat4;
   eye: V3;
@@ -448,7 +454,7 @@ export type Sitting = {
 
 /** A painted figure: where it goes, and which part of the buffer it is. */
 export type Print = {
-  seat: 0 | 1;
+  seat: Seat;
   box: readonly [number, number, number, number];
   used: readonly [number, number];
   soft: readonly [number, number];
@@ -483,7 +489,7 @@ export class Figure {
   private model: Model | null = null;
   private maps: WebGLTexture[] = [];
   private readonly casts = new Map<ForgedId, Cast>();
-  private readonly targets: [Target | null, Target | null] = [null, null];
+  private readonly targets: (Target | null)[] = [null, null, null];
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -559,7 +565,7 @@ export class Figure {
   }
 
   /** A picture with room for this many pixels. It only ever grows. */
-  private room(seat: 0 | 1, w: number, h: number): Target {
+  private room(seat: Seat, w: number, h: number): Target {
     const { gl } = this;
     const target = this.targets[seat];
     if (target && target.w >= w && target.h >= h) return target;
@@ -641,7 +647,13 @@ export class Figure {
         clip[row + 8] * c[2] +
         clip[row + 12];
       const w = at(3);
-      if (w < 0.25) return null;
+      if (w < 0.25) {
+        if (!FILM || sitting.seat < 2) return null;
+        // A film may fly right through an extra: it can be anywhere, then.
+        low.fill(0);
+        high.splice(0, 2, raster.w, raster.h);
+        break;
+      }
       [raster.w, raster.h].forEach((size, i) => {
         const value = ((at(i) / w + 1) / 2) * size;
         low[i] = Math.min(low[i], value);
@@ -678,7 +690,14 @@ export class Figure {
     // Cleared and (below) made into one picture as a whole: doing only the
     // part in use costs the driver 1.5 ms more (measured 2026-12-22).
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.many);
+    // (A crowd of small extras is another matter.)
+    const few = FILM && sitting.seat === 2;
+    if (few) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, w, h);
+    }
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (few) gl.disable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, w, h);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
@@ -735,15 +754,16 @@ export class Figure {
     // The four samples of each pixel become one: smooth edges.
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.many);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.one);
+    const all = few ? [w, h] : [target.w, target.h];
     gl.blitFramebuffer(
       0,
       0,
-      target.w,
-      target.h,
+      all[0],
+      all[1],
       0,
       0,
-      target.w,
-      target.h,
+      all[0],
+      all[1],
       gl.COLOR_BUFFER_BIT,
       gl.NEAREST,
     );
