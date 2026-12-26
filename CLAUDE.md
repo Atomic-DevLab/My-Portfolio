@@ -8,7 +8,7 @@ These rules replace all instructions from the vanilla HTML/CSS/JS phase, as of 2
 
 ## Project
 
-- This is the professional portfolio of **Muhammad Abdullah**. It contains six brand identity projects (cyberpunk, futuristic and gaming) and **Nexus**, a multithreaded HTTP server written in C++.
+- This is the professional portfolio of **Muhammad Abdullah**. It shows three projects: **Project Talos**, a cyberpunk brand identity; **Nexus**, a multithreaded HTTP server written in C++; and **The Dossier**, this site. More join when their real content is ready.
 - Purpose: get the owner hired. Audience: recruiters, studios and clients.
 - Experience: a dossier with the *feel* of a game. Motion and pacing create that feel: an intro, cinematic scene cuts and a page boot. At rest the pages read as a dossier; the cinematic layer is openly game-inspired, after the game UI showreel in `MoodBoard/` and the "Three FUIs" reference (D29, D31 in `docs/PLAN.md`).
 - Goals:
@@ -200,7 +200,7 @@ Motion has two layers, and each follows its own rules:
 
 - Work phase by phase from `docs/PLAN.md` section 8. Each phase ends with a review point.
 - Before every review point, run `lint`, `typecheck`, `test` and `build`, then `npm run verify` against the running build, and report failures honestly.
-- The owner granted standing permission to commit and push (2026-11-30). Commit after each finished phase or cohesive chunk and push it.
+- Commit and push only what the owner has reviewed or asked for (their rule since 2026-12-06, which replaced the standing permission of 2026-11-30).
 - Never force-push, rewrite published history, or delete branches or tags without asking.
 - Chain several phases in one session when the checks stay green and quality holds.
 - Make architecture and implementation decisions yourself and explain them. Record them in the decision log in `docs/PLAN.md`, and mark finished phases there.

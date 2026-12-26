@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Third-party skills ship their own scripts; they are not our code.
     ".claude/**",
+    // Pictures, films and scratch copies of the site, kept out of git.
+    ".verify/**",
   ]),
 ]);
 
